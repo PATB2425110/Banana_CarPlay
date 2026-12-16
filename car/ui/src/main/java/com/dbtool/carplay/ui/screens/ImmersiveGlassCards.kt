@@ -1496,8 +1496,8 @@ private fun drawLanes(
         val multiBranch = items.map { it.second }.distinct().size > 1
         Triple(lane, items, multiBranch)
     }
-    val maximumHalfWidth = laneGlyphs.flatMap { (_, items, multiBranch) ->
-        items.map { (_, glyph) -> icons.laneHalfWidth(glyph, multiBranch) }
+    val maximumHalfWidth = laneGlyphs.flatMap { (lane, items, multiBranch) ->
+        items.map { (bearing, glyph) -> icons.laneHalfWidth(glyph, multiBranch, bearing == lane.highlight) }
     }.maxOrNull() ?: 0f
     val scale = GlassLaneLayout.rowScale(lanes.size, maximumHalfWidth)
     val laneCenterY = (GlassLaneLayout.TOP + GlassLaneLayout.BOTTOM) / 2f
@@ -1517,7 +1517,7 @@ private fun drawLanes(
         // the phone's highlighted branch draws last without shifting/changing any other bearing.
         items.forEach { (bearing, glyph) ->
             icons.drawLane(c, glyph, GlassLaneLayout.centerX(index, lanes.size), scale,
-                if (bearing == lane.highlight) activeTint else mutedTint, multiBranch, bottomY = centeredBottomY)
+                if (bearing == lane.highlight) activeTint else mutedTint, multiBranch, bearing == lane.highlight, bottomY = centeredBottomY)
         }
         // Keep empty/unknown lane slots, but never manufacture an arrow/recommendation for them.
     }
@@ -2049,9 +2049,9 @@ private class OsnIconPainter(private val context: Context) {
         c.drawBitmap(icon.bitmap, drawLeft, drawTop, paint)
     }
 
-    /** 多方向同车道时掉头改用同杆宽的矮弯钩分支，其余转向分支压低至直行箭头下方杆子中心分叉。 */
-    private fun laneGlyphIcon(glyph: OsnLaneIcon, multiBranch: Boolean): Pair<Icon, Float> {
-        if (!multiBranch || glyph.resource == R.drawable.osn_navi_turn_front) {
+    /** 实心高亮分支与直行主杆保持整行高度；仅多方向同车道中的虚位转向分支压低至杆子中心分叉。 */
+    private fun laneGlyphIcon(glyph: OsnLaneIcon, multiBranch: Boolean, highlighted: Boolean): Pair<Icon, Float> {
+        if (!multiBranch || highlighted || glyph.resource == R.drawable.osn_navi_turn_front) {
             return vectorIcon(glyph.resource) to 1f
         }
         if (glyph.resource != R.drawable.osn_navi_turn_back) {
@@ -2064,8 +2064,8 @@ private class OsnIconPainter(private val context: Context) {
         return branch to (branchHeight / fullHeight)
     }
 
-    fun laneHalfWidth(glyph: OsnLaneIcon, multiBranch: Boolean = false): Float {
-        val (icon, ratio) = laneGlyphIcon(glyph, multiBranch)
+    fun laneHalfWidth(glyph: OsnLaneIcon, multiBranch: Boolean = false, highlighted: Boolean = false): Float {
+        val (icon, ratio) = laneGlyphIcon(glyph, multiBranch, highlighted)
         return icon.ink.halfWidth * ratio
     }
 
@@ -2076,9 +2076,10 @@ private class OsnIconPainter(private val context: Context) {
         rowScale: Float,
         tint: Int,
         multiBranch: Boolean = false,
+        highlighted: Boolean = false,
         bottomY: Float = GlassLaneLayout.BOTTOM,
     ) {
-        val (icon, ratio) = laneGlyphIcon(glyph, multiBranch)
+        val (icon, ratio) = laneGlyphIcon(glyph, multiBranch, highlighted)
         val scale = icon.ink.scaleToLaneHeight * rowScale * ratio
         val save = c.save()
         c.translate(centerX, bottomY)

@@ -94,7 +94,7 @@ class GlassLaneGeometryTest {
         assertTrue(xmlText.contains("android:viewportHeight=\"64\""))
         val code = File(root, "car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCards.kt").readText()
         assertTrue(code.contains("R.drawable.osn_navi_turn_back_branch"))
-        assertTrue(code.contains("if (!multiBranch || glyph.resource == R.drawable.osn_navi_turn_front)"))
+        assertTrue(code.contains("if (!multiBranch || highlighted || glyph.resource == R.drawable.osn_navi_turn_front)"))
         assertTrue(code.contains("if (glyph.resource != R.drawable.osn_navi_turn_back)"))
         assertTrue(code.contains("return vectorIcon(glyph.resource) to 0.64f"))
     }
