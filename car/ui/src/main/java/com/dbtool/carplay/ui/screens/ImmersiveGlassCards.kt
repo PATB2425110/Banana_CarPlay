@@ -1961,11 +1961,11 @@ private fun drawCenteredGuidanceBlock(
     val blockTop = zoneCenterY - totalTextH / 2f
 
     val distBaseline = blockTop - distInk.top
-    c.drawText(distance, zoneLeft, distBaseline, distPaint)
+    c.drawText(distance, zoneLeft - distInk.left, distBaseline, distPaint)
 
     if (roadText.isNotEmpty()) {
         val roadBaseline = blockTop + distHeight + gap - roadInk.top
-        c.drawText(roadText, zoneLeft, roadBaseline, roadPaint)
+        c.drawText(roadText, zoneLeft - roadInk.left, roadBaseline, roadPaint)
     }
 }
 
