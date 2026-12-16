@@ -1502,11 +1502,7 @@ private fun drawLanes(
     val scale = GlassLaneLayout.rowScale(lanes.size, maximumHalfWidth)
     val laneCenterY = (GlassLaneLayout.TOP + GlassLaneLayout.BOTTOM) / 2f
     val centeredBottomY = laneCenterY + (GlassLaneLayout.HEIGHT * scale) / 2f
-    val activeTint = when {
-        iosLight -> IOS_BLUE
-        iosNight -> IOS_NIGHT_BLUE
-        else -> Color.WHITE
-    }
+    val activeTint = if (iosLight) IOS_BLUE else Color.WHITE
     val mutedTint = when {
         iosLight -> IOS_MUTED_LANE_INK
         iosNight -> IOS_NIGHT_MUTED_LANE_INK
