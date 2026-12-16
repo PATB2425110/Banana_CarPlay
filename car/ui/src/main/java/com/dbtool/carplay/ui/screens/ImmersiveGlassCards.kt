@@ -182,14 +182,14 @@ internal fun ImmersiveGlassCards(
                         val infoRight = infoLeft + infoMaxWidth
                         val upperTop = 20f
                         val upperBottom = GlassLaneLayout.TOP - 8f
-                        // 大转向箭头在左侧专属区域 [32..174] × [20..156] 内水平+垂直居中，与右边距离/路名同高不靠下也不贴字
+                        // 大转向箭头在左侧对称红框 [0..infoLeft] × [20..156] 内水平+垂直居中，左缘到箭头中心与箭头中心到路线首字等距
                         osnGlassManeuverIcon(model.navigation)?.let {
                             icons.drawCenteredInRect(
                                 c,
                                 it,
-                                zoneLeft = 32f,
+                                zoneLeft = 0f,
                                 zoneTop = upperTop,
-                                zoneRight = infoLeft - 14f,
+                                zoneRight = infoLeft,
                                 zoneBottom = upperBottom,
                                 tintColor = if (iosLight) IOS_DARK_INK else Color.WHITE,
                             )
@@ -1929,7 +1929,6 @@ private fun drawCenteredGuidanceBlock(
     iosNight: Boolean = false,
 ) {
     val availableWidth = (zoneRight - zoneLeft).coerceAtLeast(1f)
-    val zoneCenterX = (zoneLeft + zoneRight) / 2f
     val zoneCenterY = (zoneTop + zoneBottom) / 2f
 
     val distPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1940,7 +1939,6 @@ private fun drawCenteredGuidanceBlock(
     distPaint.textSize = ImmersiveGlassCardLayout.distanceTextSize(distPaint.measureText(distance), availableWidth)
     val distInk = Rect()
     distPaint.getTextBounds(distance, 0, distance.length, distInk)
-    val distWidth = distPaint.measureText(distance)
     val distHeight = distInk.height().toFloat().coerceAtLeast(1f)
 
     val roadMax = minOf(availableWidth, ImmersiveGlassCardLayout.ROAD_MAX_WIDTH)
@@ -1956,7 +1954,6 @@ private fun drawCenteredGuidanceBlock(
     }
     val roadInk = Rect()
     roadPaint.getTextBounds(roadText, 0, roadText.length, roadInk)
-    val roadWidth = if (roadText.isEmpty()) 0f else roadPaint.measureText(roadText)
     val roadHeight = if (roadText.isEmpty()) 0f else roadInk.height().toFloat().coerceAtLeast(1f)
 
     val gap = if (roadText.isEmpty()) 0f else 14f
@@ -1964,11 +1961,11 @@ private fun drawCenteredGuidanceBlock(
     val blockTop = zoneCenterY - totalTextH / 2f
 
     val distBaseline = blockTop - distInk.top
-    c.drawText(distance, zoneCenterX - distWidth / 2f, distBaseline, distPaint)
+    c.drawText(distance, zoneLeft, distBaseline, distPaint)
 
     if (roadText.isNotEmpty()) {
         val roadBaseline = blockTop + distHeight + gap - roadInk.top
-        c.drawText(roadText, zoneCenterX - roadWidth / 2f, roadBaseline, roadPaint)
+        c.drawText(roadText, zoneLeft, roadBaseline, roadPaint)
     }
 }
 
@@ -2052,10 +2049,13 @@ private class OsnIconPainter(private val context: Context) {
         c.drawBitmap(icon.bitmap, drawLeft, drawTop, paint)
     }
 
-    /** 多方向同车道时掉头改用同杆宽的矮弯钩分支；单独掉头车道保持整行高度。 */
+    /** 多方向同车道时掉头改用同杆宽的矮弯钩分支，其余转向分支压低至直行箭头下方杆子中心分叉。 */
     private fun laneGlyphIcon(glyph: OsnLaneIcon, multiBranch: Boolean): Pair<Icon, Float> {
-        if (!multiBranch || glyph.resource != R.drawable.osn_navi_turn_back) {
+        if (!multiBranch || glyph.resource == R.drawable.osn_navi_turn_front) {
             return vectorIcon(glyph.resource) to 1f
+        }
+        if (glyph.resource != R.drawable.osn_navi_turn_back) {
+            return vectorIcon(glyph.resource) to 0.64f
         }
         val full = vectorIcon(R.drawable.osn_navi_turn_back)
         val branch = vectorIcon(R.drawable.osn_navi_turn_back_branch)

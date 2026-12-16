@@ -17,7 +17,7 @@ internal object ImmersiveGlassCardLayout {
     const val ARROW_OFFSET_X = -15f
     const val ARROW_SIZE = 110
     const val ARROW_LEFT = 65f + ARROW_OFFSET_X
-    const val INSTRUCTION_LEFT = 188f
+    const val INSTRUCTION_LEFT = 184f
     const val DISTANCE_BASELINE = 105f + INSTRUCTION_OFFSET_Y
     const val DISTANCE_TEXT_SIZE = 55f
     const val ROAD_BASELINE = 151f + INSTRUCTION_OFFSET_Y
@@ -170,7 +170,7 @@ internal fun glassLaneBearing(angle: Int): Int? {
 }
 
 internal fun glassLanes(snapshot: CarNavigationSnapshot?): List<GlassLane> =
-    snapshot?.takeIf { it.routeActive && it.guidanceState !in 3..5 }?.lanes.orEmpty().sortedBy { it.index }.take(16).map { lane ->
+    snapshot?.takeIf { it.routeActive && it.guidanceState !in 3..5 }?.lanes.orEmpty().sortedBy { it.index }.take(7).map { lane ->
         val angles = lane.angles.take(8)
         GlassLane(
             bearings = angles.mapNotNull(::glassLaneBearing).distinct(),

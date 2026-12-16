@@ -4,8 +4,8 @@ internal data class LanePoint(val x: Float, val y: Float)
 
 /** Lane arrows share a baseline and a common maximum height. */
 internal object GlassLaneLayout {
-    const val LEFT = 188f
-    const val WIDTH = 326f
+    const val LEFT = 32f
+    const val WIDTH = 482f
     const val TOP = 164f
     const val BOTTOM = 212f
     const val HEIGHT = BOTTOM - TOP

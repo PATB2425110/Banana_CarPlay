@@ -206,7 +206,7 @@ class ImmersiveGlassCardsTest {
         val source = CarNavigationSnapshot(routeActive = false, lanes = listOf(CarHudLane(0, listOf(0), 0)))
         assertTrue(glassLanes(source).isEmpty())
         assertTrue(glassLanes(null).isEmpty())
-        assertEquals(16, glassLanes(source.copy(routeActive = true,
+        assertEquals(7, glassLanes(source.copy(routeActive = true,
             lanes = List(30) { CarHudLane(it, List(20) { n -> n }, null) })).size)
         assertEquals(8, glassLanes(source.copy(routeActive = true,
             lanes = listOf(CarHudLane(0, (0..20).toList(), null)))).single().bearings.size)
