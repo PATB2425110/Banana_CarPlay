@@ -66,12 +66,13 @@ jobs:
           fi
 
       - name: Run unit tests
-        run: >-
-          ./gradlew
-          :car:api:testDebugUnitTest
-          :car:ui:testDebugUnitTest
-          --no-configuration-cache
-          --stacktrace
+        run: |
+          chmod +x gradlew
+          ./gradlew \
+            :car:api:testDebugUnitTest \
+            :car:ui:testDebugUnitTest \
+            --no-configuration-cache \
+            --stacktrace
 
       - name: Build Debug APK
         run: >-
