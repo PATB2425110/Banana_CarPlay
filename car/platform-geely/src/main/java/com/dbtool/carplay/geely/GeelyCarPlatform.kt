@@ -9,6 +9,7 @@ import com.dbtool.carplay.api.vehicle.CarVehicleStatusSource
 import com.dbtool.carplay.ecarx.EcarxCarPlatform
 import com.dbtool.carplay.geely.hud.GeelyHudProjection
 import com.dbtool.carplay.geely.vehicle.GeelyFuelVehicleStatusSource
+import com.dbtool.carplay.geely.vehicle.GeelyLocalFuelStatusSource
 
 /**
  * 吉利车机平台适配（含仪表 HDMI2 副屏）。
@@ -79,6 +80,10 @@ class GeelyCarPlatform(
         GeelyFuelVehicleStatusSource(context) { message ->
             diagnostics.log("XCExt.vehicle-status", message)
         }
+    }
+
+    override val localFuelStatus: CarVehicleStatusSource by lazy {
+        GeelyLocalFuelStatusSource(context) { message -> diagnostics.log("dbplay-vehicle", message) }
     }
 
 

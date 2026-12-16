@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1168" height="848" viewBox="0 0 1168 848">
+  <defs>
+    <linearGradient id="background" x2=".8" y2="1">
+      <stop stop-color="#718993"/><stop offset=".48" stop-color="#b6aaa0"/><stop offset="1" stop-color="#b9a155"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".8" y2="1">
+      <stop stop-color="#39444d" stop-opacity=".79"/><stop offset=".5" stop-color="#514b4b" stop-opacity=".79"/><stop offset="1" stop-color="#514b35" stop-opacity=".86"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".7" y2="1">
+      <stop stop-color="#ffffff" stop-opacity=".5"/><stop offset=".4" stop-color="#ffffff" stop-opacity=".07"/><stop offset="1" stop-color="#ffffff" stop-opacity=".27"/>
+    </linearGradient>
+    <linearGradient id="album" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#e7ddd0"/><stop offset=".48" stop-color="#aab7b3"/><stop offset="1" stop-color="#425c65"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".12" cy="0" r="1">
+      <stop stop-color="#e2eff8" stop-opacity=".12"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur"><feGaussianBlur stdDeviation="19"/></filter>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#17212a" flood-opacity=".32"/>
+    </filter>
+    <filter id="albumShadow" x="-30%" y="-20%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="13" flood-color="#17212a" flood-opacity=".35"/>
+    </filter>
+    <clipPath id="card"><rect x="25" y="25" width="1118" height="798" rx="91"/></clipPath>
+    <clipPath id="cover"><rect x="438" y="88" width="292" height="292" rx="25"/></clipPath>
+    <clipPath id="progress"><rect x="99" y="585" width="970" height="17" rx="8.5"/></clipPath>
+  </defs>
+  <!-- Matches the navigation preview: original vector artwork, no external assets. -->
+  <rect width="1168" height="848" fill="url(#background)"/>
+  <g filter="url(#blur)" opacity=".76">
+    <path d="M-100 748 410 448 780 505 1260 114" fill="none" stroke="#e9e8d9" stroke-width="75"/>
+    <path d="M95-100 405 352 510 979M819-100 689 363 1320 734" fill="none" stroke="#d8d9d2" stroke-width="40"/>
+    <path d="m-100 748 510-300 370 57 480-391" fill="none" stroke="#78b9d2" stroke-width="22"/>
+    <path d="m805 154 170 75-61 110-160-87z" fill="#648a75"/>
+  </g>
+  <rect x="25" y="25" width="1118" height="798" rx="91" fill="url(#glass)" filter="url(#shadow)"/>
+  <g clip-path="url(#card)">
+    <rect x="25" y="25" width="1118" height="798" fill="url(#glow)"/>
+    <path d="M45 113Q45 44 118 44H1053" fill="none" stroke="white" stroke-opacity=".09" stroke-width="8"/>
+  </g>
+  <rect x="26.5" y="26.5" width="1115" height="795" rx="89.5" fill="none" stroke="#18252c" stroke-opacity=".5" stroke-width="3"/>
+  <rect x="31" y="31" width="1106" height="786" rx="85" fill="none" stroke="url(#rim)" stroke-width="2"/>
+  <!-- Placeholder album art drawn specifically for this mockup. -->
+  <rect x="438" y="88" width="292" height="292" rx="25" fill="url(#album)" filter="url(#albumShadow)"/>
+  <g clip-path="url(#cover)">
+    <circle cx="643" cy="150" r="70" fill="#fff2d5" opacity=".64"/>
+    <path d="M421 300Q498 224 570 285T749 276V402H421Z" fill="#607977" opacity=".66"/>
+    <path d="M421 337Q519 282 596 326T749 299V402H421Z" fill="#2c4c57" opacity=".85"/>
+    <path d="M448 349Q530 323 607 352T744 337" fill="none" stroke="#d3ddd3" stroke-opacity=".33" stroke-width="2"/>
+    <g fill="#fbf7ee" font-family="'Segoe UI','Microsoft YaHei UI','Microsoft YaHei',sans-serif" text-anchor="middle">
+      <text x="584" y="179" font-size="37" font-weight="300" letter-spacing="12">失语者</text>
+      <text x="584" y="211" font-size="11" letter-spacing="5">TANYA CHUA</text>
+    </g>
+  </g>
+  <rect x="439" y="89" width="290" height="290" rx="24" fill="none" stroke="#fffdf2" stroke-opacity=".55" stroke-width="2"/>
+  <g fill="#fffefb" font-family="'Segoe UI','Microsoft YaHei UI','Microsoft YaHei',sans-serif" text-anchor="middle">
+    <text x="584" y="470" font-size="64" font-weight="550" letter-spacing="2">失语者</text>
+    <text x="584" y="530" font-size="43" font-weight="400" opacity=".76">蔡健雅 / 失语者</text>
+  </g>
+  <rect x="99" y="585" width="970" height="17" rx="8.5" fill="#ffffff" fill-opacity=".13"/>
+  <g clip-path="url(#progress)"><rect x="99" y="585" width="408" height="17" fill="#fffefb" fill-opacity=".94"/></g>
+  <!-- Previous, pause, next. No boxed buttons, keeping the reference's visual simplicity. -->
+  <g fill="#fffefb">
+    <path d="M307 674Q311 671 311 677V728Q311 734 306 731L265 707Q260 704 265 701Z"/>
+    <path d="M261 674Q265 671 265 677V728Q265 734 260 731L219 707Q214 704 219 701Z"/>
+    <rect x="554" y="664" width="22" height="79" rx="6"/>
+    <rect x="592" y="664" width="22" height="79" rx="6"/>
+    <path d="M861 674Q857 671 857 677V728Q857 734 862 731L903 707Q908 704 903 701Z"/>
+    <path d="M907 674Q903 671 903 677V728Q903 734 908 731L949 707Q954 704 949 701Z"/>
+  </g>
+</svg>

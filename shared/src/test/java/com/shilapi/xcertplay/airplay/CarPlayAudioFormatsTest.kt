@@ -1,4 +1,4 @@
-package com.shilapi.xcertplay.airplay
+﻿package com.shilapi.xcertplay.airplay
 
 import org.junit.Assert.*
 import org.junit.Test
@@ -27,9 +27,9 @@ class CarPlayAudioFormatsTest {
     }
     @Test fun voiceCapsAndChannelsAreSeparateFromMusic() {
         val q = AudioQualitySettings(assistantRate = 24000, phoneRate = 16000, navigationChannels = 1)
-        assertEquals(0x7000c3fc, output(q, name = "default", type = 100))
+        assertEquals(0x7000c000, output(q, name = "default", type = 100))
         assertEquals(0x70004154, output(q, name = "telephony", type = 100))
-        assertEquals(0xc7fc, output(q, wireless = false, name = "default", type = 101))
+        assertEquals(0xc400, output(q, wireless = false, name = "default", type = 101))
         assertEquals(0xc00000, output(q))
     }
     @Test fun microphoneDisabledOmitsAllInputsAndEnabledRetainsLegacyCapabilities() {
@@ -48,7 +48,7 @@ class CarPlayAudioFormatsTest {
             for (entry in CarPlayAudioFormats.build(q, true, wireless, false))
                 assertNotEquals(0, entry["audioOutputFormats"])
         }
-        assertEquals(0x7000c3fc, output(q, name = "default", type = 101))
+        assertEquals(0x7000c000, output(q, name = "default", type = 101))
     }
     @Test fun defaultOfferContainsAllLegacyNonMediaBitsWithoutDroppingCurrentOnes() {
         for (wireless in listOf(false, true)) {
@@ -58,7 +58,7 @@ class CarPlayAudioFormatsTest {
                     val all = CarPlayAudioFormats.build(AudioQualitySettings(), mic, wireless, lpcm)
                     for (item in all.filter { it["audioType"] != "media" }) {
                         val name = item["audioType"] as String
-                        val old = (if (name in listOf("telephony", "speechRecognition")) 0x4154 else 0xc3fc) or
+                        val old = (if (name in listOf("telephony", "speechRecognition")) 0x4154 else 0xc000) or
                             (if (name == "compatibility") 0 else opus)
                         val actual = item["audioOutputFormats"] as Int
                         assertEquals("$wireless/$mic/$name", old, actual and old)

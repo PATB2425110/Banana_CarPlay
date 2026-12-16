@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:height="64dp"
+    android:width="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- 多方向同车道时的掉头分支：与 osn_navi_turn_back 同宽竖杆（8/64），但弯钩更矮，避免与左转/直行箭头重叠。 -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M39.6,22C47.332,22 53.6,28.268 53.6,36V60H45.6V36C45.6,32.686 42.914,30 39.6,30C36.286,30 33.6,32.686 33.6,36V43.6L37.4,39.8L41.6,44L29.6,56L17.6,44L21.8,39.8L25.6,43.6V36C25.6,28.268 31.868,22 39.6,22Z"
+        android:fillAlpha="0.9"/>
+</vector>

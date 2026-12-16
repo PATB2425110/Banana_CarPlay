@@ -1,4 +1,4 @@
-package com.dbtool.carplay.bridge.vehicle
+﻿package com.dbtool.carplay.bridge.vehicle
 
 import android.os.Handler
 import android.os.IBinder
@@ -18,6 +18,8 @@ import kotlin.math.roundToInt
 fun interface PropertySource {
     fun int(id: Int): Int?
 
+    fun float(id: Int): Float? = int(id)?.toFloat()
+
     fun isAvailable(): Boolean = true
 }
 
@@ -35,12 +37,15 @@ fun interface PropertySource {
 class EcarxVehicleSignals(
     private val propertySource: PropertySource = ReflectivePropertySource(),
     private val clock: () -> Long = { SystemClock.elapsedRealtime() },
+    private val failureBackoffMillis: Long = FAILURE_BACKOFF_MILLIS,
 ) : CarVehicleSignals {
 
     private val lock = Any()
     private var consecutiveFailures = 0
     private var retryAfterMs = 0L
     private var lastRpmSourceId: Int? = null
+    @Volatile
+    private var loggedTiltSignals = false
 
     override fun isAvailable(): Boolean = synchronized(lock) {
         runCatching {
@@ -56,8 +61,8 @@ class EcarxVehicleSignals(
     /**
      * 读一次完整快照。
      *
-     * 五项属性分别取值，任一项失败都不影响其他项。若整次快照一项都没读到，
-     * 视为本轮建链/读数失败，30 秒内不再访问 Binder；任一项读到数据即视为成功，
+     * 各项属性分别取值，任一项失败都不影响其他项。若整次快照一项都没读到，
+     * 视为本轮建链/读数失败，短暂退避后再访问 Binder；任一项读到数据即视为成功，
      * 清空失败计数并解除退避。
      */
     override fun snapshot(): CarVehicleSnapshot = synchronized(lock) {
@@ -81,18 +86,48 @@ class EcarxVehicleSignals(
                 runCatching { Log.d(TAG, "转速源切换：signalId=$sourceId value=$rpm") }
             }
         }
+        val ptGearCode = readInt(SIGNAL_PT_GEAR_ACT)
         val gearCode = readInt(SIGNAL_GEAR)
+        val gearLeverCode = readInt(SIGNAL_GEAR_LEVER)
         val outsideTempC = readInt(SIGNAL_OUTSIDE_TEMP)
+        val lowBeamRaw = readInt(SIGNAL_LOW_BEAM)
+        val nightModeRaw = readInt(SIGNAL_NIGHT_MODE)
+        val highBeamRaw = readInt(SIGNAL_HIGH_BEAM)
+        val flashRaw = readInt(SIGNAL_FLASH)
+        val ahbcRaw = readInt(SIGNAL_AHBC)
+        // 优先使用物理近光 30694；若车机未开放（返回 -1/null），回落到环境日夜 30619（0=夜间/隧道自动近光）。
+        val lowBeamOn = lampOnOrNull(lowBeamRaw) ?: nightModeOnOrNull(nightModeRaw)
+        // 远光灯同时兼容手动远光 30692、手动拉远光/闪灯 30688 与自动远光 30679（AHBC）：任一为 1 即亮。
+        val highBeamOn = when {
+            lampOnOrNull(highBeamRaw) == true || lampOnOrNull(flashRaw) == true || lampOnOrNull(ahbcRaw) == true -> true
+            lampOnOrNull(highBeamRaw) == false || lampOnOrNull(flashRaw) == false || lampOnOrNull(ahbcRaw) == false -> false
+            else -> null
+        }
+        val rollGlobal = readFloat(SIGNAL_ROLL_ANGLE_GLOBAL)
+        val rollComp = readFloat(SIGNAL_ROLL_ANGLE_COMP)
+        val roadIncl = readFloat(SIGNAL_ROAD_INCLINATION)
+        val pitchGlobal = readFloat(SIGNAL_PITCH_ANGLE_GLOBAL)
+        val tiltRaw = rollGlobal ?: rollComp ?: roadIncl ?: pitchGlobal
+        if (tiltRaw != null && !loggedTiltSignals) {
+            loggedTiltSignals = true
+            runCatching {
+                Log.i(TAG, "车辆倾斜角信号：roll=$rollGlobal comp=$rollComp road=$roadIncl pitch=$pitchGlobal")
+            }
+        }
+        val tiltDegrees = tiltRaw?.takeIf { it.isFinite() }?.coerceIn(-24f, 24f)
 
         val speedKph = rawSpeed?.let {
             if (speedUnit == SPEED_UNIT_MPH) mphToKph(it) else it
         }
-        val gear = gearCode?.let(::gearLetter)
+        val gear = gearDisplay(ptGearCode, gearCode, gearLeverCode)
         val snapshot = CarVehicleSnapshot(
             speedKph = speedKph,
             rpm = rpm,
             gear = gear,
             outsideTempC = outsideTempC,
+            lowBeamOn = lowBeamOn,
+            highBeamOn = highBeamOn,
+            tiltDegrees = tiltDegrees,
             atElapsedMs = now,
         )
 
@@ -101,7 +136,7 @@ class EcarxVehicleSignals(
             retryAfterMs = 0L
         } else {
             consecutiveFailures++
-            retryAfterMs = now + FAILURE_BACKOFF_MILLIS
+            retryAfterMs = now + failureBackoffMillis
         }
         snapshot
     }
@@ -112,6 +147,9 @@ class EcarxVehicleSignals(
 
     private fun readInt(id: Int): Int? =
         runCatching { propertySource.int(id) }.getOrNull()
+
+    private fun readFloat(id: Int): Float? =
+        runCatching { propertySource.float(id) }.getOrNull()
 
     /** 转速专用读取：负值（服务端常见的 -1 无效值）一律视为读不到。 */
     private fun readValidRpm(id: Int): Int? = readInt(id)?.takeIf { it >= 0 }
@@ -125,12 +163,36 @@ class EcarxVehicleSignals(
     }.getOrDefault(false)
 
     /**
-     * 档位码映射。
+     * OSN2.0 档位信号语义（来自反编译 `CarSignalManager` + `Sensor.smali`）：
+     * - `31538` (`SignalId_GearLvrIndcn`): 换挡杆位置（0=P, 1=R, 2=N, 3=D, 4=M）。
+     * - `31567` (`SignalId_PtGearAct`, `PtGearAct1`): 动力总成实际挡位（1..12=1–12挡, 13=Drv, 0=Neut, 15=Rvs, 14=Ukwn）。
+     * - `31628` (`SignalId_GearIndcnRecGearIndcn`, `GearIndcnTyp2`): 手动/推荐挡位提示（原厂 `Sensor` 仅在 M 档读取它，D 档常为 0/-1）。
      *
-     * ⚠️ 码值未验证，上车要核。当前按常见 ECarX 档位指示顺序 1→P、2→R、
-     * 3→N、4→D、5→S、6→M 解释；0 和未知值一律返回 null，不用猜测值冒充档位。
+     * 当 D/M 档无具体数字挡位时回落 `"D"` / `"M"`，避免误显示为 `"—"`。
      */
-    private fun gearLetter(code: Int): String? = GEAR_CODES[code]
+    private fun gearDisplay(ptActualCode: Int?, recGearCode: Int?, leverCode: Int?): String? {
+        return when (leverCode) {
+            GEAR_LEVER_P -> "P"
+            GEAR_LEVER_R -> "R"
+            GEAR_LEVER_N -> "N"
+            GEAR_LEVER_D -> when {
+                ptActualCode != null && ptActualCode in 1..12 -> "D$ptActualCode"
+                recGearCode != null && recGearCode in 1..10 -> "D$recGearCode"
+                else -> "D"
+            }
+            GEAR_LEVER_M -> when {
+                recGearCode != null && recGearCode in 1..10 -> "M$recGearCode"
+                ptActualCode != null && ptActualCode in 1..12 -> "M$ptActualCode"
+                else -> "M"
+            }
+            else -> when {
+                ptActualCode == PT_GEAR_R || recGearCode == GEAR_INDICATION_R -> "R"
+                ptActualCode == PT_GEAR_N || recGearCode == GEAR_INDICATION_N -> "N"
+                ptActualCode == PT_GEAR_D -> "D"
+                else -> null
+            }
+        }
+    }
 
     private fun mphToKph(mph: Int): Int = (mph * MPH_TO_KPH).roundToInt()
 
@@ -289,11 +351,20 @@ class EcarxVehicleSignals(
         internal const val SIGNAL_ENGINE_SPEED_SAFE = 31612
 
         /**
-         * 档位指示。
+         * 动力总成实际挡位（`SignalId_PtGearAct = 31567` / `PtGearAct1`）：
+         * 0=Neut, 1..12=Gear1..Gear12, 13=Drv, 14=Ukwn, 15=Rvs。
+         */
+        const val SIGNAL_PT_GEAR_ACT = 31567
+
+        /**
+         * 档位指示（手动/推荐档位）。
          * 来源：ecarx.car.jar，
          * `SignalId_GearIndcnRecGearIndcn = 31628`。
          */
-        internal const val SIGNAL_GEAR = 31628
+        const val SIGNAL_GEAR = 31628
+
+        /** `SignalId_GearLvrIndcn = 31538`: 0=P, 1=R, 2=N, 3=D, 4=M. */
+        const val SIGNAL_GEAR_LEVER = 31538
 
         /**
          * 车外温度。
@@ -302,23 +373,83 @@ class EcarxVehicleSignals(
          */
         internal const val SIGNAL_OUTSIDE_TEMP = 31057
 
+        /** 近光灯状态反馈（`SignalId_ExtrLtgStsLoBeam = 30694`）：0=灭，1=亮。 */
+        const val SIGNAL_LOW_BEAM = 30694
+
+        /** 远光灯状态反馈（`SignalId_ExtrLtgStsHiBeam = 30692`）：0=灭，1=亮。 */
+        const val SIGNAL_HIGH_BEAM = 30692
+
+        /** 手动拉远光/超车闪灯状态反馈（`SignalId_ExtrLtgStsFlash = 30688`）：0=灭，1=亮。 */
+        const val SIGNAL_FLASH = 30688
+
+        /** 自动远光灯状态反馈（`SignalId_ExtrLtgStsAHBC = 30679`）：0=灭，1=亮。 */
+        const val SIGNAL_AHBC = 30679
+
+        /** 自适应远光状态反馈（`SignalId_ExtrLtgStsAHL = 30680`），用于日志探测。 */
+        const val SIGNAL_AHL = 30680
+
+        /** 车辆环境日夜状态（`SignalId_TwliBriSts = 30619`）：0=夜间/隧道（自动开近光），1=白天。 */
+        const val SIGNAL_NIGHT_MODE = 30619
+
+        /** 车辆全局横滚角（`SignalId_RollAgGlbVal = 31667`）。 */
+        const val SIGNAL_ROLL_ANGLE_GLOBAL = 31667
+
+        /** 车辆补偿横滚角（`SignalId_RollAgCmpRollAgCmp = 31665`）。 */
+        const val SIGNAL_ROLL_ANGLE_COMP = 31665
+
+        /** 路面坡度/倾斜角（`SignalId_RoadInclnRoadIncln = 31663`）。 */
+        const val SIGNAL_ROAD_INCLINATION = 31663
+
+        /** 车辆全局俯仰角（`SignalId_PitchAgGlbVal = 31644`）。 */
+        const val SIGNAL_PITCH_ANGLE_GLOBAL = 31644
+
+        internal fun lampOnOrNull(raw: Int?): Boolean? = when (raw) {
+            0 -> false
+            1 -> true
+            else -> null
+        }
+
+        internal fun nightModeOnOrNull(raw: Int?): Boolean? = when (raw) {
+            0 -> true
+            1 -> false
+            else -> null
+        }
+
+        /** [snapshot] 轮询读取的全部 XUI 信号 ID，供事件订阅一次性覆盖、避免未订阅信号走同步 IPC。 */
+        val ALL_SIGNAL_IDS: Set<Int> = setOf(
+            SIGNAL_VEH_SPEED,
+            SIGNAL_SPEED_UNIT,
+            SIGNAL_ENGINE_SPEED_SAFE,
+            SIGNAL_ENGINE_SPEED,
+            SIGNAL_PT_GEAR_ACT,
+            SIGNAL_GEAR,
+            SIGNAL_GEAR_LEVER,
+            SIGNAL_OUTSIDE_TEMP,
+            SIGNAL_LOW_BEAM,
+            SIGNAL_HIGH_BEAM,
+            SIGNAL_FLASH,
+            SIGNAL_AHBC,
+            SIGNAL_NIGHT_MODE,
+            SIGNAL_ROLL_ANGLE_GLOBAL,
+            SIGNAL_ROLL_ANGLE_COMP,
+            SIGNAL_ROAD_INCLINATION,
+            SIGNAL_PITCH_ANGLE_GLOBAL,
+        )
+
         internal const val SPEED_UNIT_MPH = 1
         internal const val FAILURE_BACKOFF_MILLIS = 30_000L
 
         private const val MPH_TO_KPH = 1.609344
 
-        /**
-         * 档位码 → 显示字母。
-         *
-         * ⚠️ 码值未验证，上车要核。
-         */
-        private val GEAR_CODES: Map<Int, String> = mapOf(
-            1 to "P",
-            2 to "R",
-            3 to "N",
-            4 to "D",
-            5 to "S",
-            6 to "M",
-        )
+        internal const val GEAR_LEVER_P = 0
+        internal const val GEAR_LEVER_R = 1
+        internal const val GEAR_LEVER_N = 2
+        internal const val GEAR_LEVER_D = 3
+        internal const val GEAR_LEVER_M = 4
+        internal const val PT_GEAR_N = 0
+        internal const val PT_GEAR_D = 13
+        internal const val PT_GEAR_R = 15
+        internal const val GEAR_INDICATION_N = 14
+        internal const val GEAR_INDICATION_R = 15
     }
 }

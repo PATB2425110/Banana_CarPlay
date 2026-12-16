@@ -55,9 +55,8 @@ import com.dbtool.carplay.api.media.CarNowPlayingSource
  * 结果是"歌名换了、封面永远停在上一首"。所以这里把版本号的语义收紧成
  * **"封面字节的代次"**：
  *
- * - 切歌（歌名变）⇒ 版本 +1 且**清空**本地封面（新封面还没到，宁可暂时没封面，
- *   也不能喂上一首的）；
- * - 收到新封面字节 ⇒ 版本 +1 并写入。
+ * - 元数据先到时继续使用当前 URL。
+ * - 收到内容不同的封面时，写入新字节并发布新的 `?v=`。
  *
  * URL 因此**恰好**在"服务端能拿到的字节变了"的时刻改变，既不会漏刷新，也不会
  * 同一首歌反复重载。
@@ -78,12 +77,11 @@ internal class EcarxCarMediaAdapter(private val context: Context) : AndroidCarMe
     /**
      * 封面**字节**的代次 —— 封面 URL 的 `?v=` 取值。
      *
-     * 只在"喂出去的字节确实变了"时 +1（切歌清空、收到新字节）。见类文档。
+     * 只在收到与当前封面内容不同的字节时 +1。
      */
     private var coverVersion = 0L
 
-    /** Metadata keys are not proof of a track change. Only known queue transitions may flip. */
-    private val queueContinuity = MediaQueueContinuity()
+    private val trackContinuity = MediaTrackContinuity()
 
     /** 标题/歌词变化也要刷新原车卡片，但不能因此重新获取专辑图。 */
     private var lastMediaContentKey: Any? = null
@@ -125,7 +123,7 @@ internal class EcarxCarMediaAdapter(private val context: Context) : AndroidCarMe
                 broadcaster = null
                 coverServer.stop()
                 lastArtwork = null
-                queueContinuity.reset()
+                trackContinuity.reset()
                 lastMediaContentKey = null
                 Log.i(TAG, "媒体卡片上报已关闭")
             }
@@ -138,7 +136,7 @@ internal class EcarxCarMediaAdapter(private val context: Context) : AndroidCarMe
         // `attachNowPlaying` 返回的句柄会 stop 心跳，卡片由服务端 3s 超时清掉。
         if (nowPlaying == null || !nowPlaying.hasContent) return
 
-        val trackChanged = queueContinuity.observe(nowPlaying)
+        val trackChanged = trackContinuity.observe(nowPlaying)
         val mediaContentKey = listOf(
             nowPlaying.title,
             nowPlaying.artist,

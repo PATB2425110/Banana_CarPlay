@@ -13,7 +13,10 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.ArrayDeque
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 data class AirPlayDeviceInfo(
@@ -54,7 +57,7 @@ interface AirPlayMediaHandler {
  */
 class AirPlaySession(
     private val socket: Socket,
-    private val config: AirPlayConfig,
+    @Volatile private var config: AirPlayConfig,
     private val identity: AirPlayIdentity,
     private val pairings: PairingStore,
     private val mfi: MfiAuthenticator?,
@@ -111,7 +114,25 @@ class AirPlaySession(
     private var keepAliveSocket: DatagramSocket? = null
     private var keepAliveThread: Thread? = null
     private val eventWriteLock = Any()
+    private val eventResponseLock = Any()
+    private val pendingEventResponses = ArrayDeque<EventResponseWaiter>()
     private val eventThreads = CopyOnWriteArrayList<Thread>()
+
+    private class EventResponseWaiter {
+        private val latch = CountDownLatch(1)
+        @Volatile var status: Int = -1
+            private set
+
+        fun complete(statusCode: Int) {
+            status = statusCode
+            latch.countDown()
+        }
+
+        fun await(timeoutMillis: Long): Int? {
+            if (!latch.await(timeoutMillis, TimeUnit.MILLISECONDS)) return null
+            return status
+        }
+    }
 
     val host: String = socket.inetAddress?.hostAddress ?: ""
     val localAddress: InetAddress? = socket.localAddress
@@ -137,6 +158,10 @@ class AirPlaySession(
         }
     }
 
+    fun updateConfig(nextConfig: AirPlayConfig) {
+        config = nextConfig
+    }
+
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         safeClose(socket)
@@ -153,9 +178,18 @@ class AirPlaySession(
         sendCommandLocked(command)
     }
 
-    private fun sendCommandLocked(command: Map<String, Any?>): Boolean {
-        val socket = eventSocket ?: return false
-        val cipher = eventCipher ?: return false
+    private fun sendCommandLocked(
+        command: Map<String, Any?>,
+        waiter: EventResponseWaiter? = null,
+    ): Boolean {
+        val socket = eventSocket ?: run {
+            waiter?.complete(-1)
+            return false
+        }
+        val cipher = eventCipher ?: run {
+            waiter?.complete(-1)
+            return false
+        }
         eventCseq++
         val body = BplistCodec.encode(command)
         val head = "POST /command RTSP/1.0\r\n" +
@@ -163,6 +197,10 @@ class AirPlaySession(
             "Content-Length: ${body.size}\r\n" +
             "CSeq: $eventCseq\r\n\r\n"
         trace("airplay event tx bodyBytes=${body.size}")
+        val responseWaiter = waiter ?: EventResponseWaiter()
+        synchronized(eventResponseLock) {
+            pendingEventResponses.addLast(responseWaiter)
+        }
         return try {
             val bytes = cipher.encrypt(head.toByteArray(Charsets.US_ASCII) + body)
             val output = socket.getOutputStream()
@@ -170,10 +208,37 @@ class AirPlaySession(
             output.flush()
             true
         } catch (error: Exception) {
+            synchronized(eventResponseLock) {
+                pendingEventResponses.remove(responseWaiter)
+            }
+            responseWaiter.complete(-1)
             Log.w(TAG, "airplay event command failed type=${command["type"]}", error)
             close()
             false
         }
+    }
+
+    private fun sendCommandAwaitStatus(
+        command: Map<String, Any?>,
+        timeoutMillis: Long = 1_200L,
+    ): Int? {
+        val waiter = EventResponseWaiter()
+        val sent = synchronized(eventWriteLock) {
+            sendCommandLocked(command, waiter)
+        }
+        if (!sent) return null
+        return waiter.await(timeoutMillis)
+    }
+
+    private fun failPendingEventResponses() {
+        val toComplete = synchronized(eventResponseLock) {
+            ArrayList<EventResponseWaiter>(pendingEventResponses.size).also { list ->
+                while (pendingEventResponses.isNotEmpty()) {
+                    list.add(pendingEventResponses.removeFirst())
+                }
+            }
+        }
+        toComplete.forEach { it.complete(-1) }
     }
 
     fun sendTouch(contacts: List<AirPlayContact>): Boolean {
@@ -566,6 +631,49 @@ class AirPlaySession(
         return Triple(content.stream, content.displayed, content.token)
     }
 
+    /** 通知 iPhone 切换主屏（110）或副屏（111）的预设 viewArea 索引（已实测 RTSP/1.0 200）。 */
+    fun setDisplayViewArea(isAlt: Boolean, viewAreaIndex: Int, requestKeyFrame: Boolean = true): Boolean {
+        if (closed.get()) return false
+        if (isAlt && clusterStream <= 0) return false
+        val uuid = if (isAlt) AirPlayInfoPlist.ALT_UUID else AirPlayInfoPlist.MAIN_UUID
+        val display = if (isAlt) config.cluster else config.main
+        val count = display?.viewAreas?.size?.coerceAtLeast(1) ?: 1
+        val allIndices = (0 until count).toList()
+        val payload = linkedMapOf<String, Any?>(
+            "type" to "updateViewArea",
+            "params" to linkedMapOf(
+                "uuid" to uuid,
+                "viewAreaIndex" to viewAreaIndex,
+                "adjacentViewAreas" to allIndices,
+                "animationDurationMillis" to 0,
+            ),
+        )
+        val status = sendCommandAwaitStatus(payload)
+        Log.i(TAG, "airplay tx updateViewArea isAlt=$isAlt uuid=$uuid viewAreaIndex=$viewAreaIndex status=$status")
+        if (status == 200) {
+            if (requestKeyFrame) {
+                sendCommand(mapOf("type" to "forceKeyFrame", "params" to mapOf("uuid" to uuid)))
+            }
+            return true
+        }
+        return false
+    }
+
+    /** 通知 iPhone 显示或隐藏主屏（110）UI，不断开会话。 */
+    fun setMainUiShown(shown: Boolean): Boolean {
+        if (closed.get()) return false
+        val uuid = AirPlayInfoPlist.MAIN_UUID
+        return if (!shown) {
+            sendCommand(mapOf("type" to "stopUI", "params" to mapOf("uuid" to uuid)))
+        } else {
+            val uiSent = sendCommand(mapOf("type" to "showUI", "params" to mapOf("uuid" to uuid)))
+            if (uiSent && !closed.get()) {
+                sendCommand(mapOf("type" to "forceKeyFrame", "params" to mapOf("uuid" to uuid)))
+            }
+            uiSent
+        }
+    }
+
     /**
      * 切换仪表显示的内容（地图 / 转向卡 / 整仪表），**不需要重连**。
      *
@@ -817,6 +925,7 @@ class AirPlaySession(
         safeClose(eventSocket)
         eventSocket = null
         eventCipher = null
+        failPendingEventResponses()
         eventThreads.forEach { it.interrupt() }
         eventThreads.clear()
     }
@@ -882,7 +991,25 @@ class AirPlaySession(
                 val parsed = RtspMessage.parseMessages(plaintext)
                 plaintext = parsed.rest
                 for (message in parsed.messages) {
-                    if (message.method.startsWith("RTSP/") || message.method.startsWith("HTTP/")) continue
+                    if (message.method.startsWith("RTSP/") || message.method.startsWith("HTTP/")) {
+                        val statusCode = message.path.toIntOrNull() ?: -1
+                        val waiter = synchronized(eventResponseLock) {
+                            if (pendingEventResponses.isNotEmpty()) pendingEventResponses.removeFirst() else null
+                        }
+                        waiter?.complete(statusCode)
+                        val bodyDesc = if (message.body.isEmpty()) {
+                            "empty"
+                        } else {
+                            runCatching { BplistCodec.decode(message.body).toString() }
+                                .getOrElse { String(message.body, Charsets.UTF_8).take(160) }
+                        }
+                        Log.i(
+                            TAG,
+                            "airplay event rx response ${message.method} ${message.path} " +
+                                "cseq=${message.headers["cseq"] ?: "-"} body=$bodyDesc",
+                        )
+                        continue
+                    }
                     debugLog(
                         "airplay event rx ${message.method} ${message.path} cseq=${message.headers["cseq"] ?: "-"} body=${message.body.size}",
                     )
@@ -901,6 +1028,7 @@ class AirPlaySession(
             if (!closed.get()) Log.e(TAG, "airplay event read failed", error)
         } finally {
             debugLog("airplay event connection closed")
+            failPendingEventResponses()
             if (eventSocket === socket) eventSocket = null
             eventCipher = null
             safeClose(socket)

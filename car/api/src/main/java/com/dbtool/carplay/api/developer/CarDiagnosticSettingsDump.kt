@@ -188,6 +188,7 @@ object CarDiagnosticSettingsDump {
         appendLine("safeAreaDrawOutside: ${settings.safeAreaDrawOutside}")
         appendLine("clusterSafeAreaDrawOutside: ${settings.clusterSafeAreaDrawOutside}")
         appendLine("fpsOverlayEnabled: ${settings.fpsOverlayEnabled}")
+        appendLine("capsuleSimulationDebug: ${settings.capsuleSimulationDebug}")
         // 沉浸（画面延展到状态栏下）。主屏没画过 mainSafeArea 时，开着就会把
         // 实测状态栏高度报成 safeArea.top。排查主屏位置先看 mainSafeArea，再看这里。
         appendLine("immersiveVideo: ${settings.immersiveVideo}")
@@ -212,6 +213,10 @@ object CarDiagnosticSettingsDump {
         appendLine("immersiveNavigationSafeArea: ${settings.immersiveNavigationSafeArea}")
         appendLine("immersiveNavigationMapLayout: ${settings.immersiveNavigationMapLayout}")
         appendLine("immersiveNavigationDrawOutside: ${settings.immersiveNavigationDrawOutside}")
+        appendLine("splitScreenEnabled: ${settings.splitScreenEnabled}")
+        appendLine("splitScreenMode: ${settings.splitScreenMode}")
+        appendLine("splitScreenSwapped: ${settings.splitScreenSwapped}")
+        appendLine("splitScreenSmoothDock: ${settings.splitScreenSmoothDock}")
         // PATCH-0119（2026-10-14）：导航启动自动投屏（本次口径的主入口）。现场问
         // 「我开了导航，仪表怎么不投」时**先看这一行**：它关着就一帧都不会自动投，
         // 而"关着"与"没选屏 / 没连上 / iPhone 没建流"在仪表上长得一模一样。

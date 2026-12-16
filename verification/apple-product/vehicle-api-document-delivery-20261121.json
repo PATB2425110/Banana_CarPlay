@@ -1,0 +1,13 @@
+{
+  "source": "C:\\Users\\17900\\dbplay-build\\DBPlay-ImmersiveNav\\docs\\OSN2-VEHICLE-API-REFERENCE-20261120.md",
+  "destination": "C:\\Users\\17900\\Desktop\\饺子互联\\Apple CarPlay\\OSN2.0-车辆接口与读写方法-20261121004020.md",
+  "bytes": 7295828,
+  "sha256": "98A06B66223C19B3A60F72074B812742190ADAC745A3836BFC5FD09D5F6529EB",
+  "selectedCarInterfaceFiles": 50,
+  "publicMethodDeclarations": 10198,
+  "publicFieldsAndConstants": 14559,
+  "validationChecks": 24,
+  "contents": "Offline OSN2.0 vehicle API reference, not a vehicle-write authorization.",
+  "apkCreated": false,
+  "installed": false
+}

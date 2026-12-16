@@ -1,44 +1,125 @@
-# Banana_CarPlay
+> **DBPlay-ImmersiveNav 独立工程**：基于DBPLAY1.4.2，新增主屏110/111沉浸切换，已删除仪表主题实现/资源/授权流程。使用与验证说明见 [docs/IMMERSIVE-IMPLEMENTATION-STATUS.md](docs/IMMERSIVE-IMPLEMENTATION-STATUS.md)。以下为继承的上游项目介绍，不是本分支的仪表主题功能说明。本轮未出APK、未实机验收。
 
-维护仓库（现已公开）：当前Apple CarPlay独立工程源码快照。仓库名称不改变应用产品名、包名或签名。
+<div align="center">
+  <img src="https://raw.githubusercontent.com/shilapi/xcertplay/refs/heads/master/asset/xcertplay_small.png" width="180" height="180" alt="xcertplay icon" />
+<h1><strong><font size="6">xcertplay</font></strong></h1>
+  <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a>
+  <p>An Android head-unit CarPlay receiver. It supports connecting to the MFi chip through a CH341 I2C bridge or directly through the board's I2C controller, and supports both wired and wireless CarPlay connections.</p>
+</div>
 
-## 当前布局
+## Features
 
-导航卡右上角信号／电池／百分比三行右对齐；车道复用大转向实心箭头，音乐占位水平居中。详细变更见[本次说明](docs/NAVIGATION-STATUS-LANES-20261121.md)。
+- CarPlay host applications for Android and Android Automotive OS.
+- Support for MFI chips connected through a CH341 bridge or native
+  `/dev/i2c-N` devices, local certificate/private-key files, and Remote MFI
+  authentication (see the API below).
+- Wired and wireless CarPlay connections.
+- CarPlay Ultra triggering (the protocol stack is untested/incomplete, but it
+  can trigger the CarPlay Ultra prompt on an iPhone).
+- Voice, navigation, and music multi-channel audio output mapped to the
+  corresponding Android channels.
+- Dynamic Activity resizing with automatic re-handshaking to the new
+  resolution.
+- Vehicle head-unit location reporting.
+- Android 9 (API 28) support.
 
-## 当前交付
+## Usage
 
-- Apple CarPlay／`io.dushu.car`／1.4.2(code375)，原证书签名、未加固。
-- APK：`AppleCarPlay-1.4.2-375-202611212038.apk`（见本仓库Releases）。
-- SHA256：`1289D7E1A16A640151504F72F02445C1B9AC12B54E71AB727D8846CA57C8C6EA`。
-- 最新本地8模块JUnit：2477项，0失败／错误／跳过；详见`verification/navigation-status-lanes-tests.json`。
-- 燃油车Vehicle Status A100/A101/A102、独立通道lease、严格原车权限／有效性检查。
-- **重要：请保持“读取车辆状态”关闭。当前车辆状态能力声明在已报告iPhone上会触发IdentificationRejected；本次仅调整UI，没有修复握手或自动兼容回退。用户已确认关闭后恢复连接。**
-- 活跃读取未正常退出时下次启动保护性关闭，系统杀进程／断电也可能触发。不保证SDK不崩溃，不是实车验收。
+1. Pair your iPhone with the head unit via Bluetooth.
+2. Before a CarPlay video stream starts, tap the Settings button in the lower-right corner. You can also swipe down with three fingers to open Settings.
+3. Make sure all the settings are configured as desired.
+   To enable another entry gesture, turn on `More gestures to Settings page`. Start with one finger in the upper quarter of the left eighth of the screen, slide down along that strip, and lift in the lower quarter.
+4. Scroll to the bottom and select `Save & Reconnect`.
+5. Connect your MFi chip using the method you selected.
+6. Wait for the connection to complete, then enjoy.
 
-## 构建与签名
+## Current progress
 
-现有工程使用Android Studio JBR、SDK37及NDK（见Gradle配置）。在`local.properties`自行配置SDK路径。
+It works 👍. It has been tested on car head units and phones. If you encounter
+an incompatible car head unit, please open an issue and attach your log from
+`/sdcard/Android/data/com.shilapi.xcertplay/files/logs/xcertplay.log`.
+
+Adapter board: [CH341-to-MFI](https://github.com/shilapi/ch341-to-mfi-chip)
+
+## Local MFI files
+
+Choose `Local files` under `MFI certificate & signing target`, then use the two
+`Choose` buttons to select the certificate and private key with Android's system
+document picker. The supported formats are a DER PKCS#7 certificate (`.p7b`)
+and its matching, unencrypted DER PKCS#8 private key (`.pk8`). The app validates
+that the files match before starting the phone connection and reloads them on
+MFI reconnect.
+
+Store the private key in a protected location. Neither file is copied into app
+preferences; only Android's persistent read permission and document URI are
+saved.
+
+## Project structure
+
+| Path | Purpose |
+| --- | --- |
+| `common/` | Shared CarPlay host activity, settings UI, persistence, and app resources used by both targets. |
+| `mobile/` | Standard Android target using the shared CarPlay host UI. |
+| `automotive/` | Android Automotive OS target with the shared host UI and advanced audio channel mapping. |
+| `shared/` | Car App Library code plus the CH341, I2C, MFi, iPhone, iAP2, NCM, VPN, AirPlay, and media implementations. |
+
+## Remote MFI
+
+The Remote MFi client treats a remote service as an MFi chip for remote calls,
+or uses BAA authentication. Remote authentication avoids the process of
+connecting to a local MFi chip for authentication.
+
+### Endpoints
+
+| Method | Path | Purpose | Request body | Success response | Failure response |
+| --- | --- | --- | --- | --- | --- |
+| `GET` | `/mfi/certificate` | Get the MFi chip version, certificate type, and certificate contents; cached by the client after the first call | None | Certificate JSON | `{"detail":"..."}` |
+| `POST` | `/mfi/sign` | Sign the challenge | `{"challenge":"...","requestId":"..."}` | `{"signature":"..."}` | `{"detail":"..."}` |
+| `POST` | `/mfi/reset` | Request a reset of the remote MFi chip | `{}` | `{"detail":""}` | `{"detail":"..."}` |
+
+(Optional) Standard Bearer Authentication can be used for verification.
+
+**Currently, only BAA Authentication has been tested.**
+
+## Requirements
+
+- JDK 17 or newer to launch Gradle. The daemon resolves Java 25 through the
+  Gradle toolchain.
+- Android SDK Platform 37.
+- Android 9 (API 28) or newer.
+  On Android 9, Wi-Fi P2P 5 GHz mode is unavailable and LocalOnlyHotspot is used instead.
+- Android NDK `28.2.13676358`.
+- A physical USB Host/OTG Android device and MFi hardware are required for
+  hardware validation.
+
+## Build
+
+On Windows PowerShell:
 
 ```powershell
-.\gradlew.bat :shared:testDebugUnitTest :car:api:testDebugUnitTest :car:core-bridge:testDebugUnitTest :car:platform-android:testDebugUnitTest :car:platform-ecarx:testDebugUnitTest :car:platform-geely:testDebugUnitTest :car:ui:testDebugUnitTest :car:app:testDebugUnitTest -PallowRelease=false --no-configuration-cache
-.\gradlew.bat :car:app:assembleRelease -PallowRelease=true -Pdbplay.signingDir=<本机受保护的签名目录> --no-configuration-cache
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+.\gradlew.bat :shared:testDebugUnitTest :common:lintDebug :mobile:lintDebug :automotive:lintDebug :mobile:assembleDebug :automotive:assembleDebug
 ```
 
-APK签名私钥／口令不入库；缺原证书无法制作同证书覆盖包。版本在本独立分支固定为1.4.2/code375，不自动递增。
+On macOS or Linux:
 
-原始APK中内置MFi身份已由仓库所有者明确确认为公开测试身份，并授权上传原APK，仓库随后按所有者要求改为公开。源码快照不提交单独身份文件；按`scripts/install-mfi-identity.ps1`或运行时导入你合法持有的身份。不得将未知来源私钥／签名材料提交入库。
+```bash
+./gradlew :shared:testDebugUnitTest :common:lintDebug :mobile:lintDebug :automotive:lintDebug :mobile:assembleDebug :automotive:assembleDebug
+```
 
-OEM框架JAR为项目既有compileOnly编译依赖，来自用户提供的目标ROM；不随产品APK分发，不代表其有公开再分发许可。GPL声明不覆盖厂商闭源资料。
+Unsigned release APKs:
 
-## 上传快照边界
+```powershell
+.\gradlew.bat :mobile:assembleRelease :automotive:assembleRelease
+```
 
-- 完整保留car/shared/common/mobile/automotive源码、资源、测试、Gradle wrapper及所列编译依赖。
-- 不上传构建缓存、私钥／密码、私人设备日志、agent记忆、跳板服务器脚本或自动CI发布配置。
-- 源码注释／测试及文档中的现场VIN已在本上传副本替换为稳定合成fixture；本地原工程／APK不修改。逐文件差异见`SOURCE-SNAPSHOT.json`。
-- 历史构建记录属于原开发机；不把源码导出后的验证或GitHub上传当成新一轮实车验收。
+## Acknowledgements
 
-## 来源与许可
+Thanks to [LIVI](https://github.com/f-io/LIVI) for providing important
+reference for this project.
+Thanks to the [showcase](https://github.com/amineross/showcase) project for
+providing important reference for the BAA authentication in this project.
 
-基于DBPlay独立分支及GPL-3.0上游[shilapi/xcertplay](https://github.com/shilapi/xcertplay)，保留原作者徐大兵及原文件版权／来源说明。
-许可证见`LICENSE`，架构／继承见`ARCHITECTURE.md`、`UPSTREAM.md`；上游README保留为`README.upstream*.md`。
+## License
+
+Licensed under the [GNU General Public License v3.0](LICENSE).

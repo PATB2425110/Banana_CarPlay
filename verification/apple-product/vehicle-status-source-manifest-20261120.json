@@ -1,0 +1,220 @@
+{
+  "scope": "Read-only Vehicle Status integration and API reference; no APK generated or installed.",
+  "versionName": "1.4.2",
+  "versionCode": 375,
+  "files": [
+    {
+      "path": "car/api/src/main/java/com/dbtool/carplay/api/CarPlatform.kt",
+      "bytes": 4782,
+      "sha256": "93DF29D703BE857329330DA05AA807E223948855E637E4B310C5AB461AEB4549"
+    },
+    {
+      "path": "car/api/src/main/java/com/dbtool/carplay/api/vehicle/CarVehicleStatusSource.kt",
+      "bytes": 1060,
+      "sha256": "0ADCE5ADD8839E507FCAA9F05C96609FAF0165CC754E3578745015DD0E5A8F46"
+    },
+    {
+      "path": "car/app/src/main/AndroidManifest.xml",
+      "bytes": 7020,
+      "sha256": "9A90788208D0BD7CFE07DFEA9840D349098F92611A10B1CB6B63CD4DF92EEEE0"
+    },
+    {
+      "path": "car/core-bridge/src/main/java/com/dbtool/carplay/bridge/CarPlaySessionBridge.kt",
+      "bytes": 191415,
+      "sha256": "84CDFC85483AC0D26AA7223882A8C7B917DF70F4BC9868B520DE3EC9EA3F19D1"
+    },
+    {
+      "path": "car/core-bridge/src/main/java/com/dbtool/carplay/bridge/UpstreamVehicleStatusBridge.kt",
+      "bytes": 2523,
+      "sha256": "A8A8C773C1D7CEBB83C84206FD2694BD9200260ACCF2B8D51288AA0D6CA755BC"
+    },
+    {
+      "path": "car/core-bridge/src/test/java/com/dbtool/carplay/bridge/UpstreamVehicleStatusBridgeTest.kt",
+      "bytes": 1971,
+      "sha256": "B7E882A1F414DABE1AFC2CDF57569D1F9D891DDF39AD702011BB9B5F3689F698"
+    },
+    {
+      "path": "car/core-bridge/src/test/java/com/dbtool/carplay/bridge/VehicleStatusWiringTest.kt",
+      "bytes": 3368,
+      "sha256": "77C331D0A7624EB88D083C1B0DADFF43E330124C931043D1446630F463CD3344"
+    },
+    {
+      "path": "car/platform-geely/src/main/java/com/dbtool/carplay/geely/GeelyCarPlatform.kt",
+      "bytes": 6317,
+      "sha256": "2833F9BA792C0BA15BCC0D4D944F20A5217FBE3C00B9199D8A3EF6685057E9E5"
+    },
+    {
+      "path": "car/platform-geely/src/main/java/com/dbtool/carplay/geely/vehicle/GeelyFuelVehicleStatusSource.kt",
+      "bytes": 1496,
+      "sha256": "D5DF7565738191A29D230BC4B1AEA71DB2FB5DD564814C54D7B676DB2D429668"
+    },
+    {
+      "path": "car/platform-geely/src/main/java/com/dbtool/carplay/geely/vehicle/GeelyOwnedBindingRegistry.kt",
+      "bytes": 4128,
+      "sha256": "8B51CFE540849CF9A417162C9AD4A87036CB384EE6F4C176D8B0C6BBDC4B2712"
+    },
+    {
+      "path": "car/platform-geely/src/main/java/com/dbtool/carplay/geely/vehicle/GeelyStandardCarContext.kt",
+      "bytes": 1915,
+      "sha256": "E3453882948D1946A7308288DE11AA1494BE9D8D36A48FC87C36769AED36BB08"
+    },
+    {
+      "path": "car/platform-geely/src/main/java/com/dbtool/carplay/geely/vehicle/GeelyStandardPropertyGetter.kt",
+      "bytes": 1738,
+      "sha256": "DEFEED302A155AD08E428C69519186D2EB32B6F0F233E6C8D5A563088D4A3F5D"
+    },
+    {
+      "path": "car/platform-geely/src/main/java/com/dbtool/carplay/geely/vehicle/GeelyStandardPropertyPolicy.kt",
+      "bytes": 8098,
+      "sha256": "EA653051A10CBCDE2A54A30181626474A8C3E13DA4A54E0B1D8980E62D6E208E"
+    },
+    {
+      "path": "car/platform-geely/src/main/java/com/dbtool/carplay/geely/vehicle/GeelyStandardVehiclePropertyClient.kt",
+      "bytes": 15859,
+      "sha256": "382C5097E77F0E57747147C0FD7984C4388282228C0DE19F0C9926E4B41327AB"
+    },
+    {
+      "path": "car/platform-geely/src/main/java/com/dbtool/carplay/geely/vehicle/GeelyVehiclePropertyClientReflection.kt",
+      "bytes": 14018,
+      "sha256": "6D9894CFEFC93FCBCF027552ABAC711BE27E9DD629AAFAA4FDE4B7CA8EACCBBE"
+    },
+    {
+      "path": "car/platform-geely/src/main/java/com/dbtool/carplay/geely/vehicle/GeelyVehiclePropertyClients.kt",
+      "bytes": 1310,
+      "sha256": "D086BA3A6804B81A613926C1F7862ADDC1F3D322C6CFDCC83C4FFAE21F72869C"
+    },
+    {
+      "path": "car/platform-geely/src/main/java/com/dbtool/carplay/geely/vehicle/GeelyVehicleStatusLease.kt",
+      "bytes": 6949,
+      "sha256": "FA7DBCF5375C48C29A1115E76F47DE6974929848F471727D1E0EFE05AE1107CD"
+    },
+    {
+      "path": "car/platform-geely/src/main/java/com/dbtool/carplay/geely/vehicle/GeelyVehicleStatusMapping.kt",
+      "bytes": 8467,
+      "sha256": "633FB0CD986AB95BBD2CD28B9D0E27D2E3EE3B556ED9A10A7069F0932358B947"
+    },
+    {
+      "path": "car/platform-geely/src/test/java/com/dbtool/carplay/geely/vehicle/GeelyOwnedBindingRegistryTest.kt",
+      "bytes": 7855,
+      "sha256": "A5A8F4992412C01AE30C9AB694217818E5D6B8FDBAF719233593B4DD79AE7817"
+    },
+    {
+      "path": "car/platform-geely/src/test/java/com/dbtool/carplay/geely/vehicle/GeelyStandardPermissionGateTest.kt",
+      "bytes": 1791,
+      "sha256": "037D8CCB99D34EEE8B4EE0BA4759FD97F1A25BD72EA38CC55E679B3FA99C13E7"
+    },
+    {
+      "path": "car/platform-geely/src/test/java/com/dbtool/carplay/geely/vehicle/GeelyStandardPropertyDecoderTest.kt",
+      "bytes": 2305,
+      "sha256": "0EEC917932A27D40B81810BE1FDC137E76174C40F3CB913EA3171F2ADC80573A"
+    },
+    {
+      "path": "car/platform-geely/src/test/java/com/dbtool/carplay/geely/vehicle/GeelyStandardPropertyGetterTest.kt",
+      "bytes": 5800,
+      "sha256": "D4245EA9495EF10B2FE5528DB667E280FD96364330513DD9FB71413C64088624"
+    },
+    {
+      "path": "car/platform-geely/src/test/java/com/dbtool/carplay/geely/vehicle/GeelyStandardPropertyPolicyTest.kt",
+      "bytes": 9156,
+      "sha256": "E1F547B1C388B1CD9AA788B7698E6B5B839F9BA8CAEA98A2BB385176FF2D053B"
+    },
+    {
+      "path": "car/platform-geely/src/test/java/com/dbtool/carplay/geely/vehicle/GeelyVehiclePropertyClientsTest.kt",
+      "bytes": 2754,
+      "sha256": "D94C9E7A8A970B7374FB5994351CA4762E8C46171D917E7312B5221815AEFE70"
+    },
+    {
+      "path": "car/platform-geely/src/test/java/com/dbtool/carplay/geely/vehicle/GeelyVehiclePropertyDecoderTest.kt",
+      "bytes": 1741,
+      "sha256": "F2D4AD8FFD55B09FD678B6B24DFF03FE8CB04A6779F1E5E353BA0701B6CDD088"
+    },
+    {
+      "path": "car/platform-geely/src/test/java/com/dbtool/carplay/geely/vehicle/GeelyVehicleStatusLeaseTest.kt",
+      "bytes": 12758,
+      "sha256": "0F43C745F951E7F510945A31FC701DD31635E6C016A74FFB8F8EE4E1C2E9D400"
+    },
+    {
+      "path": "car/platform-geely/src/test/java/com/dbtool/carplay/geely/vehicle/GeelyVehicleStatusMappingTest.kt",
+      "bytes": 8366,
+      "sha256": "E61747465D82C74CC07E9035B40E4A228D0229F06488A345A6BB5E15A2F82286"
+    },
+    {
+      "path": "docs/OSN2-VEHICLE-API-REFERENCE-20261120.md",
+      "bytes": 7295828,
+      "sha256": "98A06B66223C19B3A60F72074B812742190ADAC745A3836BFC5FD09D5F6529EB"
+    },
+    {
+      "path": "shared/src/main/java/com/shilapi/xcertplay/iap2/catalog/Iap2Endpoint.kt",
+      "bytes": 36781,
+      "sha256": "599828CD469501B96073E25F8C2A0AD9D11358DBB81BA00AA8174A387EA34773"
+    },
+    {
+      "path": "shared/src/main/java/com/shilapi/xcertplay/mfi/Iap2MfiAuthenticationClient.kt",
+      "bytes": 6161,
+      "sha256": "B503EEF7D465860893F965D1D35928C9C20F65984392EFF37D3358DA986EE178"
+    },
+    {
+      "path": "shared/src/main/java/com/shilapi/xcertplay/orchestration/CarPlayController.kt",
+      "bytes": 137246,
+      "sha256": "4A290D85EE2B45CF01F29871ACF8E04B229C139B1DCA52A910D498E21A62A692"
+    },
+    {
+      "path": "shared/src/main/java/com/shilapi/xcertplay/transport/Iap2IdentificationClient.kt",
+      "bytes": 17712,
+      "sha256": "258E5EA3BCA348D08DAE348C3AAA6513A5EDFEF8496352437C00042F4CC3FAA3"
+    },
+    {
+      "path": "shared/src/main/java/com/shilapi/xcertplay/transport/Iap2VehicleStatusClient.kt",
+      "bytes": 6398,
+      "sha256": "53A11D6D2CA7E4C621359FDC43B807E1D057AEEA7BD90625365512D072B26BBA"
+    },
+    {
+      "path": "shared/src/main/java/com/shilapi/xcertplay/transport/Iap2WiredControlClient.kt",
+      "bytes": 13176,
+      "sha256": "C2E967D30854C5E09E2E1E36013F67DCA20EEFF1E171510C7CCADADC3A6D2525"
+    },
+    {
+      "path": "shared/src/main/java/com/shilapi/xcertplay/transport/Iap2WirelessControlClient.kt",
+      "bytes": 18603,
+      "sha256": "2881DEB41D7B252749FC852A4621B435BB2CB53CF0160E468365C4AA36100FF0"
+    },
+    {
+      "path": "shared/src/test/java/com/shilapi/xcertplay/transport/Iap2VehicleStatusClientTest.kt",
+      "bytes": 12426,
+      "sha256": "76430AB0472951E7361B6335DB8A6A354BC2C24BF6A20FD87562EC3C55FC5F3B"
+    }
+  ],
+  "unchanged2244Layout": [
+    {
+      "path": "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\ImmersiveGlassCards.kt",
+      "sha256": "2FE7D90D1667F6098AC386FBD2478DCF41E43DE17E3CF6B8E70C6136F1F9D8B8",
+      "unchangedSince2244": true
+    },
+    {
+      "path": "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\ImmersiveGlassCardLayout.kt",
+      "sha256": "8C5D934CE49DDF99E587F3816800A4311A1E9585815C4E24CAD67C8CE639DAB2",
+      "unchangedSince2244": true
+    },
+    {
+      "path": "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\SettingsScreen.kt",
+      "sha256": "D07B916D7507BBD5DB306BF4765BC87D650E3B3DB4E096F410AE874332586905",
+      "unchangedSince2244": true
+    },
+    {
+      "path": "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\screens\\PhoneStatusCardTest.kt",
+      "sha256": "E1E7CAD5BFEAE79013F52BF108DA485FFD97D1341AC6F44B0408FCB53C707EB5",
+      "unchangedSince2244": true
+    },
+    {
+      "path": "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\screens\\ImmersiveGlassCardsTest.kt",
+      "sha256": "F0F2925E8E2EC85D329A8DC602276A2A11C3CD907DA2E57FF75A8CE7C5A6E08B",
+      "unchangedSince2244": true
+    }
+  ],
+  "mergedManifest": {
+    "path": "car/app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml",
+    "sha256": "5B373C9CDAC72D0BD86C92DD13D6A24CE7E4E6ABC2C82545897048ED1784D906",
+    "permissionDeclaredNotGranted": true,
+    "optionalCarLibrary": true
+  }
+}

@@ -76,14 +76,14 @@ class ClusterPhysicalSizeContractTest {
         )
     }
 
-    /** ⚠️ 它**必须不同于**上游的 200 —— 那正是本次要修掉的数。 */
+    /** `AirPlayDisplaySettings` 与主/副屏现统一采用 350mm（范围 250..500mm）。 */
     @Test
-    fun `副屏兜底不再走上游的 200`() {
-        assertNotEquals(
+    fun `副屏兜底与 AirPlayDisplaySettings 默认值统一为 350`() {
+        assertEquals(
             AirPlayDisplaySettings.DEFAULT_WIDTH_PHYSICAL_MM,
             CarPlayConfigBuilder.CLUSTER_DEFAULT_WIDTH_PHYSICAL_MM,
         )
-        assertEquals(200, AirPlayDisplaySettings.DEFAULT_WIDTH_PHYSICAL_MM)
+        assertEquals(350, AirPlayDisplaySettings.DEFAULT_WIDTH_PHYSICAL_MM)
     }
 
     // ── 行为契约：面板没报尺寸时 ────────────────────────────────────────────

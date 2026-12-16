@@ -5,6 +5,7 @@ import com.dbtool.carplay.api.display.CarClusterSpec
 import com.dbtool.carplay.api.display.CarClusterSafeAreaInsets
 import com.dbtool.carplay.api.display.CarCustomDisplay
 import com.dbtool.carplay.api.display.CarDisplay
+import com.dbtool.carplay.api.display.SplitScreenLayout
 import com.dbtool.carplay.api.settings.CarDrivingSide
 import com.dbtool.carplay.api.settings.CarHotspotBand
 import com.dbtool.carplay.api.settings.CarHotspotMode
@@ -22,6 +23,7 @@ import com.shilapi.xcertplay.airplay.AirPlayDisplaySettings
 import com.shilapi.xcertplay.airplay.AirPlayIcon
 import com.shilapi.xcertplay.airplay.AirPlayInsets
 import com.shilapi.xcertplay.airplay.AirPlayPhysicalSizeBasis
+import com.shilapi.xcertplay.airplay.AirPlayViewArea
 import com.shilapi.xcertplay.airplay.CarPlayClusterDisplay
 import com.shilapi.xcertplay.airplay.CarPlayDisplayScale
 import com.shilapi.xcertplay.orchestration.CarPlayRuntimeConfig
@@ -345,6 +347,54 @@ object CarPlayConfigBuilder {
         }
         // 主屏安全区：用户画过的 `mainSafeArea` 优先；没画过（或拉满整屏）才用沉浸避让。
         // 仪表那份 `safeArea` 不进这里，避免"只调了仪表，主屏跟着变小"。
+        if (settings.splitScreenEnabled) {
+            val splitResolved = SplitScreenLayout.resolve(
+                settings.splitScreenMode,
+                settings.splitScreenSwapped,
+                settings.splitScreenSmoothDock,
+            )
+            val referenceMm = AirPlayDisplaySettings.sanitizeWidthPhysicalMm(settings.widthPhysicalMm)
+            val basis = settings.physicalSizeBasis.toUpstream()
+            val fullPhysical = AirPlayDisplaySettings.resolvePhysicalSizeMm(
+                currentWidthPixels = SplitScreenLayout.SCREEN_WIDTH,
+                currentHeightPixels = SplitScreenLayout.SCREEN_HEIGHT,
+                maximumWidthPixels = SplitScreenLayout.SCREEN_WIDTH,
+                maximumHeightPixels = SplitScreenLayout.SCREEN_HEIGHT,
+                referenceMillimeters = referenceMm,
+                basis = basis,
+            )
+            val mainDisplay = splitMainDisplayConfig(settings, splitResolved, fps = 60)
+            val altViewAreas = toSplitAirPlayViewAreas(SplitScreenLayout.ALT_PRESETS, referenceMm, settings.physicalSizeBasis)
+            return AirPlayConfig(
+                deviceName = settings.deviceName,
+                deviceId = DEFAULT_DEVICE_ID,
+                btMac = DEFAULT_BT_MAC,
+                sourceVersion = DEFAULT_SOURCE_VERSION,
+                main = mainDisplay,
+                rightHandDrive = settings.drivingSide == CarDrivingSide.RIGHT,
+                hevc = settings.hevc,
+                microphone = settings.microphone,
+                experimentalBufferedLpcm = settings.higherQualityMedia,
+                manufacturer = settings.manufacturer,
+                model = settings.model,
+                oemLabel = settings.oemLabel,
+                icons = listOfNotNull(icon),
+                cluster = AirPlayDisplayConfig(
+                    widthPixels = SplitScreenLayout.SCREEN_WIDTH,
+                    heightPixels = SplitScreenLayout.SCREEN_HEIGHT,
+                    widthPhysicalMm = fullPhysical.widthMm,
+                    heightPhysicalMm = fullPhysical.heightMm,
+                    fps = 60,
+                    initialUrl = CarPlayClusterDisplay.contentUrl(
+                        showNavigationCard = settings.immersiveNavigationCardEnabled,
+                        alignment = settings.immersiveNavigationAlignment,
+                        mapLayoutTrial = settings.immersiveNavigationMapLayout,
+                    ),
+                    viewAreas = altViewAreas,
+                    initialViewAreaIndex = splitResolved.altViewAreaIndex ?: SplitScreenLayout.VIEW_AREA_FULL,
+                ),
+            )
+        }
         val mainSafeArea = resolveMainSafeArea(
             settings = settings,
             canvasWidthPixels = scaled.widthPixels,
@@ -386,10 +436,10 @@ object CarPlayConfigBuilder {
                     alignment = settings.immersiveNavigationAlignment,
                     mapLayoutTrial = settings.immersiveNavigationMapLayout,
                 ),
-                safeArea = settings.immersiveNavigationSafeArea.takeUnless { it.isEmpty }?.toInsets(1920, 1080)?.let {
+                safeArea = CarSessionSettings.DEFAULT_IMMERSIVE_NAVIGATION_SAFE_AREA.toInsets(1920, 1080).let {
                     AirPlayInsets(top = it.top, bottom = it.bottom, left = it.left, right = it.right)
                 },
-                safeAreaDrawOutside = settings.immersiveNavigationDrawOutside,
+                safeAreaDrawOutside = true,
             ) else cluster?.toAirPlayDisplay(
                 // 2026-10-11：副屏内容不再写死地图 —— 按用户设置在「导航卡片 / 仅地图布局 /
                 // 纯地图」之间选 URL（原版 `GeelyClusterContent.url()` 的等价实现）。
@@ -409,6 +459,72 @@ object CarPlayConfigBuilder {
      * 否则回落沉浸避让：开着就报实测状态栏高度，关着就是 0。
      * 拉满整屏算没画过，避免一个"整屏框"把 72px 顶部避让顶掉。
      */
+    /** Builds main display config for split-screen so runtime Dock-group renegotiation preserves physical sizes & maxFPS. */
+    internal fun splitMainDisplayConfig(
+        settings: CarSessionSettings,
+        splitResolved: SplitScreenLayout.Resolved,
+        fps: Int = 60,
+    ): AirPlayDisplayConfig {
+        val referenceMm = AirPlayDisplaySettings.sanitizeWidthPhysicalMm(settings.widthPhysicalMm)
+        val basis = settings.physicalSizeBasis.toUpstream()
+        val fullPhysical = AirPlayDisplaySettings.resolvePhysicalSizeMm(
+            currentWidthPixels = SplitScreenLayout.SCREEN_WIDTH,
+            currentHeightPixels = SplitScreenLayout.SCREEN_HEIGHT,
+            maximumWidthPixels = SplitScreenLayout.SCREEN_WIDTH,
+            maximumHeightPixels = SplitScreenLayout.SCREEN_HEIGHT,
+            referenceMillimeters = referenceMm,
+            basis = basis,
+        )
+        val mainViewAreas = toSplitAirPlayViewAreas(
+            SplitScreenLayout.mainPresetsFor(splitResolved.isMainLandscapeDockGroup),
+            referenceMm,
+            settings.physicalSizeBasis,
+        )
+        return AirPlayDisplayConfig(
+            widthPixels = SplitScreenLayout.SCREEN_WIDTH,
+            heightPixels = SplitScreenLayout.SCREEN_HEIGHT,
+            widthPhysicalMm = fullPhysical.widthMm,
+            heightPhysicalMm = fullPhysical.heightMm,
+            fps = fps,
+            viewAreas = mainViewAreas,
+            initialViewAreaIndex = splitResolved.mainViewAreaIndex ?: SplitScreenLayout.VIEW_AREA_FULL,
+        )
+    }
+
+    private fun toSplitAirPlayViewAreas(
+        presets: List<SplitScreenLayout.Preset>,
+        referenceMm: Int,
+        basis: CarPhysicalSizeBasis,
+    ): List<AirPlayViewArea> = presets.map { preset ->
+        val rightInset = SplitScreenLayout.SCREEN_WIDTH - preset.widthPx
+        val presetPhysical = AirPlayDisplaySettings.resolvePhysicalSizeMm(
+            currentWidthPixels = preset.widthPx,
+            currentHeightPixels = preset.activeHeightPx,
+            maximumWidthPixels = SplitScreenLayout.SCREEN_WIDTH,
+            maximumHeightPixels = SplitScreenLayout.SCREEN_HEIGHT,
+            referenceMillimeters = referenceMm,
+            basis = basis.toUpstream(),
+        )
+        AirPlayViewArea(
+            viewArea = AirPlayInsets(
+                top = preset.topInsetPx,
+                bottom = preset.bottomInsetPx,
+                left = 0,
+                right = rightInset,
+            ),
+            safeArea = AirPlayInsets(
+                top = preset.safeTop,
+                bottom = preset.safeBottom,
+                left = 0,
+                right = rightInset,
+            ),
+            drawUIOutsideSafeArea = preset.topInsetPx == 0 && preset.bottomInsetPx == 0,
+            widthPhysicalMm = presetPhysical.widthMm,
+            heightPhysicalMm = presetPhysical.heightMm,
+            statusBarEdge = preset.statusBarEdge,
+        )
+    }
+
     private fun resolveMainSafeArea(
         settings: CarSessionSettings,
         canvasWidthPixels: Int,

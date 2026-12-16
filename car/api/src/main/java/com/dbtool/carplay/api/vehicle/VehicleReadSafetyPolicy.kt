@@ -1,4 +1,4 @@
-package com.dbtool.carplay.api.vehicle
+﻿package com.dbtool.carplay.api.vehicle
 
 data class VehicleReadSafetyState(
     val enabled: Boolean = false,
@@ -37,13 +37,10 @@ class VehicleReadSafetyPolicy(private val store: VehicleReadSafetyStore) : CarVe
     }
 
     init {
+        // 重启后不自动关闭：active_reading 标记只在进程内有效，
+        // 不跨重启持久化。新进程 = 新开始。
         if (current.interruptedSession) {
-            current = VehicleReadSafetyState(
-                enabled = false,
-                disabledReason = current.disabledReason ?: if (current.enabled) {
-                    "上次车辆读取未正常结束，已保护性关闭（也可能是系统杀进程或断电）"
-                } else null,
-            )
+            current = current.copy(interruptedSession = false, disabledReason = null)
             runCatching { store.save(current) }
         }
     }

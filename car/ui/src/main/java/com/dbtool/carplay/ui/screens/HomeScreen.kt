@@ -2,8 +2,6 @@ package com.dbtool.carplay.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -27,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import com.dbtool.carplay.api.session.CarReconnectState
 import com.dbtool.carplay.api.session.CarSessionPhase
 import com.dbtool.carplay.ui.CarStatusIndicator
@@ -101,24 +100,12 @@ fun HomeScreen(
     var confirmStop by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize()) {
-        // 无标题栏：只有右上角的设置。
+        // 无标题栏：右侧保留导航详情与设置入口。
         // `showDivider = false`：本页顶栏没有标题、正文又是一块居中内容，
         // 分隔线两边并不存在"两个区域"，画出来只是一条横在留白上的线。
         CarTopBar(
             showDivider = false,
             actions = {
-                CarIconButton(
-                    icon = CarIcons.ImmersiveNavigation,
-                    contentDescription = "进入沉浸导航111",
-                    enabled = canEnterImmersiveNavigation(model),
-                    onClick = {
-                        // Explicit local window intent, not a protocol-mode change or instrument projection.
-                        if (canEnterImmersiveNavigation(model)) {
-                            actions.rememberImmersiveNavigationWindow(true)
-                            onNavigate(CarDestination.CarPlay)
-                        }
-                    },
-                )
                 // DBPlay 本地导航卡独立于仪表副屏的 iPhone 导航卡片：由用户开关控制，
                 // 且只在有新鲜路线信息时显示入口。
                 if (model.settings.localNavigationCardEnabled && model.navigation != null) {
@@ -299,6 +286,8 @@ fun HomeScreen(
                     },
                         facts = if (withFacts) session.facts else emptyList(),
                     busy = session.indicator == CarStatusIndicator.WORKING,
+                    progress = session.progress,
+                    progressLabel = session.progressLabel,
                     actionText = primaryActionText,
                     actionIcon = primaryActionIcon,
                     onAction = onPrimaryAction,
@@ -350,13 +339,30 @@ fun HomeScreen(
 
                 if (session.isActive) {
                     Spacer(Modifier.size(dimens.spaceXl))
-                    CarButton(
-                        text = "返回 CarPlay",
-                        onClick = { onNavigate(CarDestination.CarPlay) },
-                        variant = CarButtonVariant.Primary,
-                        size = CarButtonSize.Large,
-                        icon = CarIcons.Play,
-                    )
+                    val gap = with(LocalDensity.current) { 50.toDp() }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CarButton(
+                            text = "返回 CarPlay",
+                            onClick = { onNavigate(CarDestination.CarPlay) },
+                            size = CarButtonSize.Large,
+                            icon = CarIcons.Play,
+                        )
+                        CarButton(
+                            text = "沉浸式导航",
+                            onClick = {
+                                actions.rememberImmersiveNavigationWindow(true)
+                                onNavigate(CarDestination.CarPlay)
+                            },
+                            size = CarButtonSize.Large,
+                            icon = CarIcons.Play,
+                            enabled = canEnterImmersiveNavigation(model),
+                            primaryContainerColor = CarTheme.colors.success,
+                        )
+                    }
                 }
             }
         }

@@ -1,4 +1,4 @@
-package com.shilapi.xcertplay.media
+﻿package com.shilapi.xcertplay.media
 
 import android.media.AudioManager
 
@@ -76,9 +76,9 @@ internal object AudioChannelMapper {
         "speechrecognition" ->
             AudioChannelSelection(AudioChannel.ASSISTANT, AudioContentType.SPEECH)
         "media" -> AudioChannelSelection(AudioChannel.MEDIA, AudioContentType.MUSIC)
-        "ringtone", "ring" ->
+        "ringtone", "ring", "alert" ->
             AudioChannelSelection(AudioChannel.RINGTONE, AudioContentType.SPEECH)
-        "default", "alert", "compatibility" ->
+        "default", "compatibility" ->
             AudioChannelSelection(AudioChannel.NAVIGATION, AudioContentType.SPEECH, navigationStreamType)
         else -> mainHighAudioOrNavigation(payloadType, navigationStreamType)
     }
@@ -95,7 +95,7 @@ internal object AudioChannelMapper {
             AudioChannelSelection(AudioChannel.MEDIA, AudioContentType.MUSIC)
         "ringtone", "ring" ->
             AudioChannelSelection(AudioChannel.RINGTONE, AudioContentType.SPEECH)
-        "alert" -> AudioChannelSelection(AudioChannel.NAVIGATION, AudioContentType.SPEECH, navigationStreamType)
+        "alert" -> AudioChannelSelection(AudioChannel.RINGTONE, AudioContentType.SPEECH)
         else -> mainHighAudioOrNavigation(payloadType, navigationStreamType)
     }
 

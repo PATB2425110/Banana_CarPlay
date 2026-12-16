@@ -1,4 +1,4 @@
-package com.dbtool.carplay.bridge
+﻿package com.dbtool.carplay.bridge
 
 import com.dbtool.carplay.api.vehicle.*
 import com.shilapi.xcertplay.transport.Iap2VehicleStatusSnapshot
@@ -12,7 +12,7 @@ class UpstreamVehicleStatusBridgeTest {
         override fun open(fields: Set<CarVehicleStatusField>): CarVehicleStatusSubscription {
             this.fields += fields
             return object : CarVehicleStatusSubscription {
-                override fun latest() = CarVehicleStatusSnapshot(400, -1, true, false)
+                override fun latest() = CarVehicleStatusSnapshot(fuelRangeKm = 400, outsideTemperatureC = -1, lowFuelWarning = true, nightMode = false)
                 override fun close() { closes++ }
             }
         }

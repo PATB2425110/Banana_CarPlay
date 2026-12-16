@@ -7,10 +7,13 @@ import com.dbtool.carplay.api.vehicle.CarVehicleStatusSource
 import com.dbtool.carplay.api.vehicle.CarVehicleStatusSubscription
 import com.dbtool.carplay.api.vehicle.CarVehicleReadSafety
 import com.dbtool.carplay.api.vehicle.GuardedVehicleStatusSource
+import com.dbtool.carplay.ecarx.vehicle.EcarxIpkSignalReader
 
 /**
- * Geely ICE-only, read-only vehicle inputs. Constructing this source performs no OEM lookup/IPC.
- * Each open owns its worker, normal service binding and cache, not the SDK's process-global Car.
+ * Geely ICE-only, read-only vehicle inputs for CarPlay iAP2 VehicleStatus.
+ * Uses the same authorized XUI `car_service` signal reader as [GeelyLocalFuelStatusSource]
+ * so normal-privilege head-unit installs can read fuel range, low-fuel warning, outside
+ * temperature, and night mode without requiring `CAR_VENDOR_EXTENSION`.
  */
 class GeelyFuelVehicleStatusSource(
     context: Context,
@@ -23,26 +26,46 @@ class GeelyFuelVehicleStatusSource(
         override fun open(fields: Set<CarVehicleStatusField>): CarVehicleStatusSubscription =
             GeelyVehicleStatusLease(
                 fields = fields,
-                clientFactory = { callbacks ->
+                clientFactory = {
                     GeelyProtectedVehicleClient(protection) {
-                        GeelyVehiclePropertyClients(
-                            standard = GeelyStandardVehiclePropertyClient(
-                                context, callbacks, SystemClock::elapsedRealtime,
-                                SystemClock::elapsedRealtimeNanos, log,
-                            ),
-                            legacy = GeelyVehiclePropertyClientReflection(
-                                context, callbacks, SystemClock::elapsedRealtime, log,
-                            ),
-                        )
+                        InstrumentVehicleStatusClient(fields)
                     }
                 },
                 worker = GeelyVehicleExecutor(),
                 nowMillis = SystemClock::elapsedRealtime,
                 log = log,
+                requireFuelAvailability = false,
             )
     }, protection)
 
     override val enabled: Boolean get() = guarded.enabled
     override fun forSession(): CarVehicleStatusSource = guarded.forSession()
     override fun open(fields: Set<CarVehicleStatusField>): CarVehicleStatusSubscription = guarded.open(fields)
+
+    private inner class InstrumentVehicleStatusClient(
+        fields: Set<CarVehicleStatusField>,
+    ) : GeelyVehiclePropertyClient {
+        private val reader = EcarxIpkSignalReader(
+            context,
+            GeelyVehicleStatusMapping.signalsFor(fields).map { it.expectedId }.toSet(),
+        )
+
+        override fun read(signals: Set<GeelyVehicleSignal>): Map<GeelyVehicleSignal, GeelyVehicleReading> =
+            signals.associateWith { signal ->
+                val id = signal.expectedId
+                val property = reader.readInt(id)?.let { value ->
+                    GeelyVehicleProperty(
+                        propertyId = id,
+                        areaId = 1,
+                        value = value,
+                        receiptTimeMillis = SystemClock.elapsedRealtime(),
+                        hasStatus = true,
+                        status = 0,
+                    )
+                }
+                GeelyVehicleReading(id, property)
+            }
+
+        override fun close() = reader.close()
+    }
 }

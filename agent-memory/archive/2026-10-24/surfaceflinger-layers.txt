@@ -1,0 +1,107 @@
+﻿Display Root#3
+mBelowAppWindowsContainers#3
+WallpaperWindowToken{a6bc5ce token=android.os.Binder@d6ecac9}#0
+4cae3ff com.android.systemui.ImageWallpaper#0
+com.android.systemui.ImageWallpaper#0
+com.android.server.wm.DisplayContent$TaskStackContainers@41e0ee7#0
+animationLayer#3
+splitScreenDividerAnchor#3
+WindowToken{5341a3a android.os.BinderProxy@e033d65}#0
+a0906eb DockedStackDivider#0
+Stack=0#0
+animation background stackId=0#0
+Task=202#0
+AppWindowToken{4b28229 token=Token{201a3b0 ActivityRecord{21ac962 u0 com.android.launcher3/.Launcher t202}}}#0
+a909618 com.android.launcher3/com.android.launcher3.Launcher#0
+homeAnimationLayer#3
+Stack=2#0
+animation background stackId=2#0
+Task=204#0
+AppWindowToken{af47625 token=Token{e1b3a1c ActivityRecord{1c9478f u0 cn.cmvideo.car.play/com.example.osnadber.MainActivity t204}}}#0
+9fcc75a cn.cmvideo.car.play/com.example.osnadber.MainActivity#0
+Stack=7#0
+animation background stackId=7#0
+Task=209#0
+AppWindowToken{85640a token=Token{b274c75 ActivityRecord{cb537ac u0 io.dushu.car/com.dbtool.carplay.app.MainActivity t209}}}#0
+Stack=9#0
+animation background stackId=9#0
+Task=211#0
+AppWindowToken{da22cbf token=Token{48da2de ActivityRecord{348b219 u0 com.geely.map/.activity.MainActivity t211}}}#0
+13ac933 com.geely.map/com.geely.map.activity.MainActivity#0
+Background for -SurfaceView - com.geely.map/com.geely.map.activity.MainActivity@66a7192#0
+SurfaceView - com.geely.map/com.geely.map.activity.MainActivity@66a7192#0
+com.geely.map/com.geely.map.activity.MainActivity#0
+boostedAnimationLayer#3
+mAboveAppWindowsContainers#3
+WindowToken{556d6fd android.os.BinderProxy@1e9b754}#0
+28cff2 AssistPreviewPanel#0
+WindowToken{e2bd4bf android.os.BinderProxy@14eade}#0
+e35f78c csd-Dock#0
+csd-Dock#0
+WindowToken{b4aca50 android.os.BinderProxy@c80e813}#0
+25cb449 StatusBar#0
+StatusBar#0
+WindowToken{72aa586 android.os.Binder@812f661}#0
+WindowToken{a819dc9 android.os.Binder@2eee4f6}#0
+WindowToken{900ba17 android.os.Binder@1332e96}#0
+WindowToken{bc97a6e android.os.Binder@3d5ede9}#0
+mImeWindowsContainers#3
+WindowToken{11c6407 android.os.Binder@78c8a46}#0
+Display Overlays#3
+Display Root#2
+mBelowAppWindowsContainers#2
+com.android.server.wm.DisplayContent$TaskStackContainers@af094a6#0
+animationLayer#2
+boostedAnimationLayer#2
+homeAnimationLayer#2
+splitScreenDividerAnchor#2
+mAboveAppWindowsContainers#2
+mImeWindowsContainers#2
+Display Overlays#2
+ecarx_daemon_CameraCapture#0
+ecarx_daemon_OverlayDisplay#1
+ecarx_daemon_OverlayDisplay#0
+Display Root#1
+mBelowAppWindowsContainers#1
+com.android.server.wm.DisplayContent$TaskStackContainers@6ac37e8#0
+animationLayer#1
+homeAnimationLayer#1
+splitScreenDividerAnchor#1
+Stack=1#0
+animation background stackId=1#0
+Task=203#0
+AppWindowToken{599d856 token=Token{5e6f271 ActivityRecord{2cc0818 u0 com.geely.dimmenu/.MainActivity t203}}}#0
+ac97c69 com.geely.dimmenu/com.geely.dimmenu.MainActivity#0
+com.geely.dimmenu/com.geely.dimmenu.MainActivity#0
+Stack=10#0
+animation background stackId=10#0
+Task=212#0
+AppWindowToken{3b10ba token=Token{e89fde5 ActivityRecord{57708dc u0 com.geely.hud/.base.HUDActivity t212}}}#0
+cd91c6a com.geely.hud/com.geely.hud.base.HUDActivity#0
+com.geely.hud/com.geely.hud.base.HUDActivity#0
+Stack=11#0
+animation background stackId=11#0
+Stack=12#0
+animation background stackId=12#0
+boostedAnimationLayer#1
+mAboveAppWindowsContainers#1
+WindowToken{a050382 android.os.BinderProxy@f9c5ecd}#0
+3c04a93 Sys2037:com.geely.map/com.geely.map.activity.MainActivity#0
+Background for -SurfaceView - Sys2037:com.geely.map/com.geely.map.activity.MainActivity@e6f9399#0
+SurfaceView - Sys2037:com.geely.map/com.geely.map.activity.MainActivity@e6f9399#0
+Sys2037:com.geely.map/com.geely.map.activity.MainActivity#0
+mImeWindowsContainers#1
+WindowToken{6e09e84 android.os.BinderProxy@9fd5c97}#0
+c07e66d Sys2051:com.geely.dimmenu/com.geely.dimmenu.MainActivity#0
+Sys2051:com.geely.dimmenu/com.geely.dimmenu.MainActivity#0
+Display Overlays#1
+Display Root#0
+mBelowAppWindowsContainers#0
+com.android.server.wm.DisplayContent$TaskStackContainers@3a94da0#0
+animationLayer#0
+boostedAnimationLayer#0
+homeAnimationLayer#0
+splitScreenDividerAnchor#0
+mAboveAppWindowsContainers#0
+mImeWindowsContainers#0
+Display Overlays#0

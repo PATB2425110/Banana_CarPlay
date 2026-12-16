@@ -183,7 +183,7 @@ internal fun shouldStopRfcommRetry(
 class CarPlayController(
     context: Context,
     private val config: CarPlayRuntimeConfig,
-    private val airPlayConfig: AirPlayConfig,
+    @Volatile private var airPlayConfig: AirPlayConfig,
     private val identity: AirPlayIdentity,
     private val pairings: PairingStore,
     listener: AirPlaySessionListener,
@@ -276,6 +276,9 @@ class CarPlayController(
     @Volatile private var mfiSession: MfiSession? = null
     @Volatile private var mux: Iap2UsbMuxHost? = null
     @Volatile private var csm: Iap2Session? = null
+    @Volatile private var wiredCarPlayEndpoint: Iap2WiredCarPlayEndpoint? = null
+    @Volatile private var suppressSessionEndUntilNs = 0L
+    private val fastRenegotiationRetryGeneration = AtomicInteger(0)
     @Volatile private var activeSession: AirPlaySession? = null
     @Volatile private var hotspot: WirelessHotspotManager? = null
     @Volatile private var bonjour: CarPlayBonjour? = null
@@ -373,6 +376,7 @@ class CarPlayController(
     private val sessionListener = object : AirPlaySessionListener {
         override fun onSessionActive(session: AirPlaySession) {
             activeSession = session
+            fastRenegotiationRetryGeneration.incrementAndGet()
             // iPhone 的反向 AirPlay TCP 已经连上 ⇒ 「等连接」阶段结束，撤销 deadline。
             // 这是本 watchdog 唯一的正常解除点，必须放在最前，避免下面任何一行
             // 抛异常时把已成功的连接误判成超时。
@@ -392,7 +396,11 @@ class CarPlayController(
             debugLog("AirPlay session ended peer=${session.host}")
             uiListener?.onSessionEnded(session)
             if (wasActive && config.transport == CarPlayTransport.WIRED) {
-                finishWiredConnection("AirPlay session ended")
+                if (System.nanoTime() < suppressSessionEndUntilNs) {
+                    debugLog("AirPlay session ended during fast display renegotiation; preserving wired NCM/iAP2")
+                } else {
+                    finishWiredConnection("AirPlay session ended")
+                }
             }
         }
 
@@ -503,6 +511,117 @@ class CarPlayController(
         } else {
             startIphone()
         }
+    }
+
+    /**
+     * Fast display renegotiation for Dock-group switching without tearing down USB NCM, MFi,
+     * Hotspot, Bonjour, or VPN. Preserves HEVC, maxFPS, deviceId, btMac, and transport flags.
+     */
+    fun renegotiateDisplayConfig(nextConfig: AirPlayConfig): Boolean {
+        if (closed) return false
+        val service = vpnService ?: return false
+        if (!service.isAttached()) return false
+        val current = service.currentAttachmentConfig() ?: airPlayConfig
+        val updated = current.withMainDisplayGeometry(
+            widthPixels = nextConfig.main.widthPixels,
+            heightPixels = nextConfig.main.heightPixels,
+            widthPhysicalMm = nextConfig.main.widthPhysicalMm,
+            heightPhysicalMm = nextConfig.main.heightPhysicalMm,
+            viewAreas = nextConfig.main.viewAreas,
+            initialViewAreaIndex = nextConfig.main.initialViewAreaIndex,
+            fps = current.main.fps,
+        ).copy(cluster = nextConfig.cluster ?: current.cluster)
+
+        if (config.transport == CarPlayTransport.WIRED) {
+            val channel = csm
+            val endpoint = wiredCarPlayEndpoint
+            if (channel == null || channel.isClosed || endpoint == null) return false
+            airPlayConfig = updated
+            suppressSessionEndUntilNs = System.nanoTime() + 12_000_000_000L
+            val retryGen = fastRenegotiationRetryGeneration.incrementAndGet()
+            activeSession?.let {
+                runCatching { it.setMainUiShown(false) }
+                sleepQuietly(30L)
+            }
+            service.renegotiateAirPlaySessions(updated, settleMillis = 180L)
+            runCatching {
+                channel.send(Iap2WiredControlClient.carPlayStartSession(endpoint), 2_000L)
+                debugLog("fast display renegotiation: sent wired 0x4301 CarPlayStartSession")
+            }.onFailure { error ->
+                debugLog("fast display renegotiation failed to send 0x4301", error)
+                return false
+            }
+            // Retry 0x4301 briefly if iPhone is still settling AirPlay teardown after TCP close.
+            for (delayMs in longArrayOf(450L, 950L)) {
+                mainHandler.postDelayed({
+                    if (!closed &&
+                        fastRenegotiationRetryGeneration.get() == retryGen &&
+                        activeSession == null &&
+                        System.nanoTime() < suppressSessionEndUntilNs &&
+                        !channel.isClosed
+                    ) {
+                        executor.execute {
+                            if (!closed &&
+                                fastRenegotiationRetryGeneration.get() == retryGen &&
+                                activeSession == null &&
+                                !channel.isClosed
+                            ) {
+                                runCatching {
+                                    channel.send(Iap2WiredControlClient.carPlayStartSession(endpoint), 2_000L)
+                                    debugLog("fast display renegotiation: retried wired 0x4301 CarPlayStartSession")
+                                }
+                            }
+                        }
+                    }
+                }, delayMs)
+            }
+            return true
+        }
+
+        val mfi = mfiSession?.client ?: return false
+        val identification = wirelessIdentification ?: return false
+        val endpoint = wirelessAirPlayEndpoint ?: return false
+        val adapter = bluetoothAdapter ?: return false
+        if (!adapter.isEnabled) {
+            debugLog("fast wireless display renegotiation skipped: Bluetooth adapter disabled")
+            return false
+        }
+        val preferredBt = lastConnectedBluetoothAddress
+        val devices = runCatching { selectWirelessBluetoothDevices(adapter) }.getOrNull()?.let { list ->
+            if (preferredBt == null) list
+            else list.sortedBy { if (it.address.equals(preferredBt, ignoreCase = true)) 0 else 1 }
+        }.orEmpty()
+        if (devices.isEmpty()) {
+            debugLog("fast wireless display renegotiation skipped: no paired iPhone Bluetooth device")
+            return false
+        }
+
+        airPlayConfig = updated
+        suppressSessionEndUntilNs = System.nanoTime() + 12_000_000_000L
+        fastRenegotiationRetryGeneration.incrementAndGet()
+        activeSession?.let {
+            runCatching { it.setMainUiShown(false) }
+            sleepQuietly(30L)
+        }
+        service.renegotiateAirPlaySessions(updated, settleMillis = 150L)
+        closeBluetoothBootstrapTransport()
+        wirelessHandoffRequested.set(false)
+        wirelessTunnelReady.set(false)
+        wirelessActiveReported.set(false)
+        val gen = wirelessGeneration.incrementAndGet()
+        executor.execute {
+            if (!isStaleWirelessRun(gen)) {
+                debugLog("fast wireless display renegotiation: keeping hotspot/VPN/Bonjour and restarting BT iAP2 bootstrap")
+                runWirelessBootstrapLoop(
+                    generation = gen,
+                    devices = devices,
+                    mfi = mfi,
+                    identification = identification,
+                    endpoint = endpoint,
+                )
+            }
+        }
+        return true
     }
 
     fun sendTouch(contacts: List<AirPlayContact>): Boolean {
@@ -648,6 +767,9 @@ class CarPlayController(
             {
                 try {
                     if (config.transport == CarPlayTransport.WIRED) {
+                        closeBestEffort("AirPlay sessions first") {
+                            service?.closeActiveSessionsForWiredTeardown()
+                        }
                         closeBestEffort("USB VPN first") { service?.detachWired() }
                     }
                     if (config.transport == CarPlayTransport.WIRELESS) {
@@ -698,6 +820,7 @@ class CarPlayController(
     /** A closed controller is single-use. Its owner must retire the handle and create a new one. */
     private fun finishWiredConnection(reason: String) {
         if (closed || !wiredDisconnectReported.compareAndSet(false, true)) return
+        wiredCarPlayEndpoint = null
         debugLog("wired connection ended: $reason; retiring controller")
         close()
         // Notify even when AirPlay never became active (there will be no session-ended callback).
@@ -1132,7 +1255,14 @@ class CarPlayController(
             val adapter = bluetoothAdapter
                 ?: throw IOException("Bluetooth adapter is unavailable")
             if (!adapter.isEnabled) throw IOException("Bluetooth is not enabled")
-            val devices = selectWirelessBluetoothDevices(adapter)
+            val preferredBt = lastConnectedBluetoothAddress
+            val devices = selectWirelessBluetoothDevices(adapter).let { list ->
+                if (preferredBt == null) {
+                    list
+                } else {
+                    list.sortedBy { if (it.address.equals(preferredBt, ignoreCase = true)) 0 else 1 }
+                }
+            }
             val hostBluetoothMac = accessoryBluetoothMac(adapter)
             debugLog(
                 "wireless Bluetooth PHONE_SMART candidates=${devices.size} " +
@@ -1143,6 +1273,7 @@ class CarPlayController(
                 btMac = hostBluetoothMac,
                 wirelessAudio = true,
             )
+            airPlayConfig = wirelessAirPlayConfig
 
             onStatus(CarPlayStatus.AttachingNetwork)
             // DiPlay docs/KX11_ROUTED_HOTSPOT.md 第 6 条：监听地址 = 通告地址，
@@ -1204,7 +1335,9 @@ class CarPlayController(
             // 2026-10-21 条件化（PATCH 方案 §1.1）：复用场景大多数时候客户端已经在网上，
             // 无条件 8s 是纯延迟。用已有的只读快照 `hotspotClientCountProvider`
             // （`CarHotspotClientWatcher`）判断：>0 → 2s；=0 或读不到 → 保守 8s。
-            if (hotspotInfo.backend == WirelessHotspotBackend.MANUAL_HOTSPOT) {
+            if (hotspotInfo.backend == WirelessHotspotBackend.MANUAL_HOTSPOT &&
+                config.wirelessHotspotMode != WirelessHotspotMode.SAME_LAN
+            ) {
                 val clientCount = runCatching {
                     config.hotspotClientCountProvider?.invoke()
                 }.getOrNull()
@@ -1469,12 +1602,20 @@ class CarPlayController(
                         onProgress = { message -> debugLog("iAP tunnel $message") },
                     )
                     if (closed || generation != wirelessGeneration.get()) return@execute
+                    if (System.nanoTime() < suppressSessionEndUntilNs) {
+                        debugLog("wireless iAP2 tunnel closed during fast display renegotiation; suppressing Failed state")
+                        return@execute
+                    }
                     when (result.terminal) {
                         Iap2WirelessControlTerminal.CHANNEL_CLOSED ->
                             onStatus(CarPlayStatus.Failed("Wireless iAP2 tunnel closed"))
                     }
                 } catch (error: Throwable) {
                     if (!closed && generation == wirelessGeneration.get()) {
+                        if (System.nanoTime() < suppressSessionEndUntilNs) {
+                            debugLog("tunneled iAP2 control ended during fast display renegotiation: ${error.message}")
+                            return@execute
+                        }
                         debugLog("tunneled iAP2 control failed", error)
                         onStatus(
                             CarPlayStatus.Failed(
@@ -1917,8 +2058,11 @@ class CarPlayController(
                         return@openIap2UsbSessionAsync
                     }
                     try {
-                        val ncm = openNcm(device)
-                        runStack(result.session, ncm)
+                        val ncmReadyAtNanos = java.util.concurrent.atomic.AtomicLong(0L)
+                        val ncm = openNcm(device) {
+                            ncmReadyAtNanos.set(System.nanoTime())
+                        }
+                        runStack(result.session, ncm, ncmReadyAtNanos)
                     } catch (error: Throwable) {
                         result.session.close()
                         fail(error)
@@ -1929,7 +2073,7 @@ class CarPlayController(
         }
     }
 
-    private fun openNcm(device: UsbDevice): NcmUsbBridge {
+    private fun openNcm(device: UsbDevice, onBulkOutReady: () -> Unit = {}): NcmUsbBridge {
         val configuration = IphoneCarPlayConfiguration.find(device)
             ?: throw IphoneUsbException.Protocol(
                 "iPhone exposes no CarPlay configuration for NCM",
@@ -1944,10 +2088,19 @@ class CarPlayController(
         )
         val connection = usbManager.openDevice(device)
             ?: throw IphoneUsbException.DeviceUnavailable("Could not open the iPhone NCM connection")
-        return NcmUsbBridge.open(connection, function, onDiagnostic = { line -> debugLog(line) })
+        return NcmUsbBridge.open(
+            connection,
+            function,
+            onDiagnostic = { line -> debugLog(line) },
+            onBulkOutReady = onBulkOutReady,
+        )
     }
 
-    private fun runStack(usbSession: Iap2UsbSession, ncm: NcmUsbBridge) {
+    private fun runStack(
+        usbSession: Iap2UsbSession,
+        ncm: NcmUsbBridge,
+        ncmReadyAtNanos: java.util.concurrent.atomic.AtomicLong,
+    ) {
         phase = Phase.CONTROL
         var ncmOwnedLocally = true
         try {
@@ -2007,6 +2160,7 @@ class CarPlayController(
                 sourceVersion = airPlayConfig.sourceVersion,
                 deviceIdentifier = ncmHostMac.macString(),
             )
+            wiredCarPlayEndpoint = endpoint
             onStatus(CarPlayStatus.RunningControl)
             debugLog("wired iAP2 control starting")
             val result = Iap2WiredControlClient(csm, Iap2MfiAuthenticationClient(mfi)).run(
@@ -2020,18 +2174,37 @@ class CarPlayController(
                 onStopped = { deactivateMediaRemote(csm) },
                 onIncoming = ::onIap2Incoming,
                 onProgress = { message -> debugLog("wired $message") },
-            )
-            onStatus(
-                when (result.terminal) {
-                    Iap2WiredControlTerminal.CHANNEL_CLOSED ->
-                        CarPlayStatus.Failed("CarPlay control channel closed")
+                shouldRetryCarPlayStart = {
+                    val readyAt = ncmReadyAtNanos.get()
+                    if (readyAt != 0L &&
+                        activeSession == null &&
+                        System.nanoTime() - readyAt >= 150_000_000L
+                    ) {
+                        ncmReadyAtNanos.compareAndSet(readyAt, 0L)
+                    } else {
+                        false
+                    }
                 },
             )
+            if (System.nanoTime() >= suppressSessionEndUntilNs) {
+                onStatus(
+                    when (result.terminal) {
+                        Iap2WiredControlTerminal.CHANNEL_CLOSED ->
+                            CarPlayStatus.Failed("CarPlay control channel closed")
+                    },
+                )
+            } else {
+                debugLog("wired control channel closed during fast display renegotiation; preserving ACTIVE UI for USB rebuild")
+            }
             finishWiredConnection("iAP2 control channel closed")
         } catch (error: Throwable) {
             debugLog("wired bring-up failed", error)
             if (!ncmOwnedLocally) vpnService?.detach()
-            fail(error)
+            if (System.nanoTime() < suppressSessionEndUntilNs) {
+                finishWiredConnection("wired bring-up closed during fast display renegotiation")
+            } else {
+                fail(error)
+            }
         } finally {
             if (ncmOwnedLocally) {
                 runCatching { ncm.close() }
@@ -2415,6 +2588,7 @@ class CarPlayController(
                     debugLog(
                         "wireless RFCOMM connected address=${device.address} round=${round + 1}",
                     )
+                    lastConnectedBluetoothAddress = device.address
                     val stream = BluetoothRfcommDuplexStream(socket).also { bluetoothStream = it }
                     val channel = Iap2Session.openWireless(
                         stream,
@@ -2554,40 +2728,36 @@ class CarPlayController(
         false
     }
 
-    private fun connectedBluetoothDevices(adapter: BluetoothAdapter): Set<BluetoothDevice> =
-        buildSet {
-            addAll(connectedBluetoothDevices(adapter, BluetoothProfile.HEADSET, BluetoothHeadset::class.java))
-            addAll(connectedBluetoothDevices(adapter, BluetoothProfile.A2DP, BluetoothA2dp::class.java))
-        }
-
-    private fun <T : BluetoothProfile> connectedBluetoothDevices(
-        adapter: BluetoothAdapter,
-        profile: Int,
-        profileClass: Class<T>,
-    ): Set<BluetoothDevice> {
-        val latch = CountDownLatch(1)
+    private fun connectedBluetoothDevices(adapter: BluetoothAdapter): Set<BluetoothDevice> {
         val devices = java.util.Collections.synchronizedSet(mutableSetOf<BluetoothDevice>())
-        val listener = object : BluetoothProfile.ServiceListener {
-            override fun onServiceConnected(profileId: Int, proxy: BluetoothProfile) {
-                try {
-                    if (profileClass.isInstance(proxy)) {
-                        devices.addAll(proxy.connectedDevices.orEmpty())
+        val latch = CountDownLatch(2)
+        fun queryProfile(profile: Int, profileClass: Class<out BluetoothProfile>) {
+            val listener = object : BluetoothProfile.ServiceListener {
+                override fun onServiceConnected(profileId: Int, proxy: BluetoothProfile) {
+                    try {
+                        if (profileClass.isInstance(proxy)) {
+                            devices.addAll(proxy.connectedDevices.orEmpty())
+                        }
+                    } catch (error: SecurityException) {
+                        Log.w(IphoneCarPlayConfiguration.TAG, "Could not read connected Bluetooth devices", error)
+                    } finally {
+                        adapter.closeProfileProxy(profileId, proxy)
+                        latch.countDown()
                     }
-                } catch (error: SecurityException) {
-                    Log.w(IphoneCarPlayConfiguration.TAG, "Could not read connected Bluetooth devices", error)
-                } finally {
-                    adapter.closeProfileProxy(profileId, proxy)
+                }
+
+                override fun onServiceDisconnected(profileId: Int) {
                     latch.countDown()
                 }
             }
-
-            override fun onServiceDisconnected(profileId: Int) {
+            if (!adapter.getProfileProxy(appContext, listener, profile)) {
                 latch.countDown()
             }
         }
-        if (!adapter.getProfileProxy(appContext, listener, profile)) return emptySet()
-        if (!latch.await(3, TimeUnit.SECONDS)) {
-            Log.w(IphoneCarPlayConfiguration.TAG, "Timed out reading Bluetooth profile $profile")
+        queryProfile(BluetoothProfile.HEADSET, BluetoothHeadset::class.java)
+        queryProfile(BluetoothProfile.A2DP, BluetoothA2dp::class.java)
+        if (!latch.await(BLUETOOTH_PROFILE_QUERY_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) {
+            Log.w(IphoneCarPlayConfiguration.TAG, "Timed out reading Bluetooth profiles")
         }
         return synchronized(devices) { devices.toSet() }
     }
@@ -2820,6 +2990,8 @@ class CarPlayController(
     }
 
     companion object {
+        @Volatile
+        private var lastConnectedBluetoothAddress: String? = null
         private const val NOW_PLAYING_UPDATE = 0x5001
 
         /**
@@ -2862,7 +3034,7 @@ class CarPlayController(
         private const val CONTROL_BRING_UP_TIMEOUT_MILLIS = 5 * 60_000L
         private const val PERMISSION_POLL_INTERVAL_MILLIS = 500L
         private const val PERMISSION_POLL_TIMEOUT_MILLIS = 120_000L
-        private const val DEVICE_AVAILABILITY_POLL_INTERVAL_MILLIS = 2_000L
+        private const val DEVICE_AVAILABILITY_POLL_INTERVAL_MILLIS = 300L
         private const val WIRELESS_HANDOFF_TIMEOUT_MILLIS = 45_000L
 
         /**
@@ -2929,6 +3101,7 @@ class CarPlayController(
 
         private const val MAXIMUM_REENUMERATION_ATTEMPTS = 2
         private const val EXECUTOR_CLOSE_TIMEOUT_MILLIS = 2_000L
+        private const val BLUETOOTH_PROFILE_QUERY_TIMEOUT_MILLIS = 400L
         private const val ADAPTER_ADDRESS_PLACEHOLDER = "02:00:00:00:00:00"
         private val BLUETOOTH_ADDRESS = Regex("^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$")
     }

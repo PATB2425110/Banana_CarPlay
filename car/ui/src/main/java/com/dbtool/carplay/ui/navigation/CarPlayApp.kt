@@ -1,6 +1,7 @@
 package com.dbtool.carplay.ui.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.exclude
@@ -255,9 +256,11 @@ fun CarPlayApp(
             model.settings.hideBottomBar -> WindowInsets.navigationBars
             else -> WindowInsets(0, 0, 0, 0)
         }
-        // 沉浸时额外把状态栏从避让集合里摘掉 ⇒ 画面页容器铺到 y=0
-        // ⇒ 视频 View 实测高度 = 整屏 ⇒ 协商画布从 1920x1008 变成 1920x1080。
-        val barsToIgnore = if (extendUnderStatusBar) {
+        // 画面页自己始终按设置铺满（不随页面跳转切进/切出设置页而动态增减 60px 顶栏内边距，彻底消除连接和返回时的高度跳变黑块）。
+        val carPlayExtendUnderStatusBar =
+            !model.settings.hideTopBar &&
+                !model.settings.fullscreen
+        val carPlayBarsToIgnore = if (carPlayExtendUnderStatusBar) {
             baseBarsToIgnore.union(WindowInsets.statusBars)
         } else {
             baseBarsToIgnore
@@ -265,58 +268,81 @@ fun CarPlayApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing
-                        .exclude(barsToIgnore)
-                        .union(WindowInsets.ime),
-                )
                 // 输入健康探针（PATCH-0105）：只**读**第一拍按下事件，证明"这一下触摸
                 // 走进了 Compose 命中路径"。与宿主 `dispatchTouchEvent` 的埋点配对，
                 // 用来回答"触摸卡在哪一层"，不参与任何交互判定。见下面对应的 KDoc。
                 .touchHealthProbe(onUiTouch),
         ) {
-            when (current) {
-                CarDestination.Home -> HomeScreen(
-                    model = model,
-                    actions = actions,
-                    onNavigate = ::push,
-                )
+            val keepCarPlayAlive = model.session.showVideo
+            if (keepCarPlayAlive || current == CarDestination.CarPlay) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing
+                                .exclude(carPlayBarsToIgnore)
+                                .union(WindowInsets.ime),
+                        ),
+                ) {
+                    CarPlayScreen(
+                        model = model,
+                        actions = actions,
+                        onBack = ::pop,
+                        showDebugOverlay = model.settings.debugLogs,
+                        isActiveDestination = current == CarDestination.CarPlay,
+                    )
+                }
+            }
+            if (current != CarDestination.CarPlay) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(CarTheme.colors.background)
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing
+                                .exclude(baseBarsToIgnore)
+                                .union(WindowInsets.ime),
+                        ),
+                ) {
+                    when (current) {
+                        CarDestination.Home -> HomeScreen(
+                            model = model,
+                            actions = actions,
+                            onNavigate = ::push,
+                        )
 
-                CarDestination.CarPlay -> CarPlayScreen(
-                    model = model,
-                    actions = actions,
-                    onBack = ::pop,
-                    showDebugOverlay = model.settings.debugLogs,
-                )
+                        CarDestination.CarPlay -> Unit
 
-                CarDestination.Navigation -> NavigationScreen(
-                    model = model,
-                    onBack = ::pop,
-                )
+                        CarDestination.Navigation -> NavigationScreen(
+                            model = model,
+                            onBack = ::pop,
+                        )
 
-                is CarDestination.Settings -> SettingsScreen(
-                    model = model,
-                    actions = actions,
-                    onBack = ::pop,
-                    onOpenAbout = { push(CarDestination.About) },
-                    focus = current.focus,
-                )
+                        is CarDestination.Settings -> SettingsScreen(
+                            model = model,
+                            actions = actions,
+                            onBack = ::pop,
+                            onOpenAbout = { push(CarDestination.About) },
+                            focus = current.focus,
+                        )
 
-                CarDestination.About -> AboutScreen(
-                    model = model,
-                    onBack = ::pop,
-                    onExitApp = actions::exitApp,
-                    onVersionTap = actions::onVersionTap,
-                    onOpenDeveloper = { push(CarDestination.Developer) },
-                    onCheckUpdate = actions::onCheckUpdate,
-                    onToggleSilentUpdate = actions::onToggleSilentUpdate,
-                )
+                        CarDestination.About -> AboutScreen(
+                            model = model,
+                            onBack = ::pop,
+                            onExitApp = actions::exitApp,
+                            onVersionTap = actions::onVersionTap,
+                            onOpenDeveloper = { push(CarDestination.Developer) },
+                            onCheckUpdate = actions::onCheckUpdate,
+                            onToggleSilentUpdate = actions::onToggleSilentUpdate,
+                        )
 
-                CarDestination.Developer -> DeveloperScreen(
-                    model = model,
-                    actions = actions,
-                    onBack = ::pop,
-                )
+                        CarDestination.Developer -> DeveloperScreen(
+                            model = model,
+                            actions = actions,
+                            onBack = ::pop,
+                        )
+                    }
+                }
             }
 
             // ------------------------------------------------------------ 自绘底栏

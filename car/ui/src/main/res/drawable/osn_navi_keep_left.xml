@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 靠左行驶 / 左侧岔路（KEEP_LEFT）：主支左前亮白（0.9）+ 副支右前虚化（0.35），与原厂 64x64 线宽风格一致。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:height="64dp"
+    android:width="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- 副支：右前方虚化岔路 -->
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.35"
+        android:pathData="M56,6H35V14H42.3431L32,24.3431V35.6569L48,19.6569V27H56V6Z"/>
+    <!-- 主支：左前方高亮主路 + 共用底部直杆 -->
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.9"
+        android:pathData="M8,6H29V14H21.6569L34.8284,27.1716C35.5786,27.9217 36,28.9391 36,30V61H28V31.6569L16,19.6569V27H8V6Z"/>
+</vector>

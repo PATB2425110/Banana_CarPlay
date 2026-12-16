@@ -60,8 +60,8 @@ class BlockGateTest {
     @Test
     fun `deviceId 缺失时设备行退回 VIN 掩码`() {
         assertEquals(
-            "设备编号：VIN L6T***111111",
-            BlockedPageCopy.deviceLine("", "L6TTEST1111111111"),
+            "设备编号：VIN L6T***381425",
+            BlockedPageCopy.deviceLine("", "L6T7854ZXPZ381425"),
         )
     }
 }

@@ -1,5 +1,45 @@
 # Apple CarPlay独立工程：改动、排查与踩坑汇总
 
+## 2026-11-21后续：电池／百分比各下移20px，尚未出包
+
+电池中心卡内Y80、百分比可见底Y120（页面Y195），信号／车道／右边缘／尺寸保持，距车道最小44px。仅布局常量与测试两文件变更，8模块2478项通过（39s／182tasks全执行／exit0），原工程1044项hash不变。未出新APK或同步仓库，旧2038包不含本次调整。
+
+当前凭据自动读取仍走LocalSoftApReader/getWifiApConfiguration，运行于本应用UID，权限受厂商ROM检查；null密码保留旧值，看到设置有密码不等于本次成功。用户反馈原车热点正常、Android原生设置能关闭但似乎开不了，暂作入口不一致线索，不能定为硬件或纯权限问题。ADB开启仅可行性核查：标准Android9无cmd wifi start-softap；旧carTethering传null callback也不可原样作为可用实现。后续需按本车正常开启入口核实服务与合法shell权限，不改GEELY_ROUTED、不恢复ADB／自建热点。本轮未设备操作，详见verification/apple-product/navigation-battery-down20-and-native-hotspot-20261121.md。
+
+## 2026-11-21后续：三行手机状态与大转向同资源车道，交付2038
+
+用户明确要直接用上方大转向指示替换旧圆润车道图标。现常见直行／左右转／左右前／掉头复用同一OSN实心vector，左右90°折向、实际可见高度及底边统一；多分支仍按手机数据，灰／白推荐不变，窄空间整排缩小。非常规合法角度同实心头部风格折线后备保留方向，不拿主转向覆盖所有车道；旧cubic绘制从实际renderer移除。
+
+右上信号／电池／百分比改三行右对齐X518，信号和含电极的电池同宽49.6px、百分比25.6px，底100距车道top164净64px，车道不下移；无封面音符按可见字形在封面框水平居中，音乐控制及双卡尺寸位置不变。只9个UI／测试文件变化，协议／车辆读取／连接／踏板不改。
+
+本地8模块2477项0失败／错误／跳过（1m28s／182tasks全执行），签名Release59s／338tasks（30执行、308UP-TO-DATE），原证书SDK28验签／zipalign／入包检查及原工程1044项／历史113文件hash通过。新包`AppleCarPlay-1.4.2-375-202611212038.apk`，6,177,415bytes，SHA256 `1289D7E1A16A640151504F72F02445C1B9AC12B54E71AB727D8846CA57C8C6EA`。公开导出仓库8模块再2477项通过（43s），源码commit `f1a6b3301885d943ce5e1bc7179ead1cbadbdb6f`、交付commit `a373a87011bcae2d6f30b19ceff8ab27957562f7`，Release/tag `v1.4.2-375-202611212038`已latest、回下载hash相同；旧0125／2006及踏板不变。车辆读取仍需关闭、1D03未修；未安装／未Android视觉实车验收。详见`verification/apple-product/navigation-status-lanes-20261121.md`与独立摘要／交付／GitHub核验JSON。
+
+## 2026-11-21后续：手机状态移入导航卡，音乐上移并交付2006
+
+按用户要求，导航箭头可见底边按实际路名字形底部对齐；导航卡右上角上信号0.7倍、下电池图标＋百分比0.8倍，取消独立手机状态卡及取电电流展示。音乐卡545→410，导航仍60/75/550×300、音乐60/410/550×252、净距35，最低双卡视口610×662。必要时距离缩字号避开状态列，不丢数值；音乐卡内封面／进度／74×74点击区不变。不改协议／车辆读取／连接／踏板，不加入实时模糊／视频回读。
+
+首跑旧core三背景计数断言失败，限定更新为两卡且保留无探针／隔离守卫后，本地8模块2472项0失败错误跳过，`BUILD SUCCESSFUL in 41s`／182tasks全执行；Release `BUILD SUCCESSFUL in 1m 3s`／338tasks（30执行／308UP-TO-DATE）。原证书验签／zipalign／新UI入包及原工程1044项／历史109文件hash通过。新增`AppleCarPlay-1.4.2-375-202611212006.apk`，6,173,107bytes，SHA256 `304EF3835BCF843820B69735963A5DD269E98BF6A55918444C633B209E5CDB7E`，原版本／包名／证书不变、未加固／未安装／未Android视觉实车验收。
+
+用户确认出包并同步仓库，公开Banana_CarPlay导出副本8模块再次2472项全绿（39s／182tasks全执行）；源码commit `1d92a31444c6cf3189ab99c1b54d7b9974961626`、交付commit `941014773a62e5863240cec7a90be0fce3d3d59d`、Release/tag `v1.4.2-375-202611212006`已上传且APK回下载hash一致，原0125与踏板仓库不动。README／Release明确车辆读取仍需关闭，**本UI包不含IdentificationRejected修复**。详情`verification/apple-product/navigation-phone-inset-20261121.md`及三份验证JSON。
+
+## 2026-11-21现场：车辆能力开启后识别被拒绝，不能只查热点
+
+后续用户明确反馈“关闭了确实连上了”，关闭读取恢复连接已现场确认，结合下述两列表差异／12次1D03支持新增车辆能力回归定位。用户未明确成功传输类型／未给恢复新日志，不扩大为有线无线分别验收；功能协议及自动兼容回退仍未修复，先保持关闭。本轮只补记录，不改代码／出包／推送。
+
+19:31:12上传的QUALCOMM CX11／Android9／1.4.2完整诊断已保存（服务器全量流240s超时，不冒充已清点全部日志）。同一记录19:29:32／52未带A1时两次IdentificationAccepted、AA05成功及4301发送；19:29:57起新增A101发送／A100+A102接收后12次IdentificationRejected，明确拒绝字段6／7。对照除两消息列表外的已解码参数一致，直接阻断来自新增车辆状态能力声明，早于OEM读取。现有崩溃保护不覆盖此类握手拒绝，通用重试还误导为Wi-Fi提示。未带A1前亦已有20s未收到AirPlay的独立问题，不能说关开关保证全部恢复。
+
+用户补充有线也失败，两通道共享声明代码，在机制上均受影响；但本次日志只见WIRELESS，没有有线NCM／iAP2失败证据，不能伪称有线同错已证。建议先关闭读取并完整手动重连，用有线无损验证，不清数据／配对；回退／修复未实施，无新包或仓库推送。证据、边界及后续方向见`verification/apple-product/connection-identification-rejection-20261121.md`。
+
+## 2026-11-21后续：仅CarPlay仓库改公开
+
+按用户“先把CarPlay设置公开模式”执行，`PATB2425110/Banana_CarPlay`已public，踏板`Bbanana_HudBridge`保持private。API回读及不带凭据的仓库页HTTP200核验通过；main `64558a42e2f76457b832cdf37f35e41eb332d883`、原0125 Release和资产摘要均未变。操作前说明公开包含OEM编译资料／接口文档及原测试MFi APK，不推定第三方再分发许可。未改源码／APK、未新commit/push／安装；记录见`verification/apple-product/github-carplay-public-20261121.md`及JSON，下文私有上传是此前阶段。
+
+## 2026-11-21后续：上传两个私有GitHub仓库
+
+按用户指定名称及后续账号确认，源码＋原签名APK已上传`PATB2425110/Banana_CarPlay`与`PATB2425110/Bbanana_HudBridge`，均private、main与交付tag匹配；Release分别`v1.4.2-375-202611210125`和`v0.13-13`，APK重新下载SHA256与本地原件一致。源码快照排除独立MFi／APK签名私钥口令、缓存／私人日志／跳板服务；原CarPlay APK内置MFi身份经用户明确确认为公开测试密钥并授权原包上传，未替换原包。保留GPL及原作者／来源，OEM内部编译依赖仅置私有，未声称公开授权。
+
+隔离上传副本CarPlay VIN脱敏首测有1条预期掩码未同步导致失败，仅上传副本修正fixture后完整8模块`BUILD SUCCESSFUL in 1m 13s`／182tasks全执行／XML2468项0失败错误跳过；踏板副本10组host679断言通过。本地原产品／原APK不变，不安装／不实车验收；上传结果、commit与资产digest见`verification/apple-product/github-banana-upload-20261121.md`及JSON。未向最初候选corbin1995写入，实际owner用户已改为PATB2425110。
+
 ## 2026-11-21后续：车辆读取安全版已签名出包
 
 用户追问“为什么不出包”后执行出包，前阶段未打包不是编译失败。Release前补reader小包`-keepnames`以保留调用栈分类前缀（不保证优化／synthetic栈全可归因）；8模块强制单测实际2468项0失败／错误／跳过，`BUILD SUCCESSFUL in 38s`／182tasks全执行。签名Release实际`BUILD SUCCESSFUL in 1m 37s`／338tasks（97执行、241UP-TO-DATE），原证书／SDK28验签、zipalign和入包检查通过，原工程1044项及历史105文件hash一致。
@@ -111,6 +151,12 @@
 
 后续应查原车设置页实际开启方法、管理器API及权限，再做“关闭时请求、开启中等待、开启后不动”。
 不改名称密码，不关闭再开启，不用无障碍乱点，不恢复ADB/root，不猜Binder交易码。
+
+### 11-21用户提醒已多次开关：先核实系统日志覆盖
+
+本次定向取回同车19:31和19:36两份完整诊断（日期下载返回流完整结束，但1行不可解析，不能扩大到全服务目录）。去重后主要是getWifiApState/getWifiApConfiguration/getSoftApConDevInfo查询，日志明确走TCAM；未看到常见set/start/stop控制方法不能推定用户没操作。
+
+两份清单均为systemLogcatLines=0、dumpsysSections=0，只抓本应用；系统rolling未运行、附带文本停在11-15。故系统设置里的原厂开关调用可能根本不在上传正文内，不能用旧系统日志顶替。若指更晚上传，先确认时间／原件；后续需经已授权外部ADB采集同操作窗口系统日志，不按本应用PID过滤。未恢复ADB或发热点控制命令。详见`verification/apple-product/hotspot-toggle-log-coverage-20261121.md`。
 
 ## 4. 音频能力的演进、遗漏与实测
 

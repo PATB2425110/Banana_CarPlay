@@ -20,7 +20,7 @@ class ImmersiveNavigationConfigTest {
             immersiveNavigationCardEnabled = true, immersiveNavigationSafeArea = CarSettingsSafeArea(10, 20, 1800, 1000))
         assertEquals(config(s).cluster, config(s.copy(clusterNavigationCard = false, safeArea = CarSettingsSafeArea(100, 100, 400, 200))).cluster)
         val c = config(s).cluster!!
-        assertEquals(20, c.safeArea!!.top); assertEquals(60, c.safeArea!!.bottom)
+        assertEquals(72, c.safeArea!!.top); assertEquals(128, c.safeArea!!.bottom)
     }
     @Test fun immersiveCardChangesOnlyItsOwnUrl() {
         val s = CarSessionSettings.default().copy(immersiveNavigationEnabled = true)

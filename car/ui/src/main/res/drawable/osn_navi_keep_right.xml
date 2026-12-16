@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 靠右行驶 / 右侧岔路（KEEP_RIGHT）：主支右前亮白（0.9）+ 副支左前虚化（0.35），与 osn_navi_keep_left 精确镜像。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:height="64dp"
+    android:width="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- 副支：左前方虚化岔路 -->
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.35"
+        android:pathData="M8,6H29V14H21.6569L32,24.3431V35.6569L16,19.6569V27H8V6Z"/>
+    <!-- 主支：右前方高亮主路 + 共用底部直杆 -->
+    <path
+        android:fillColor="#000000"
+        android:fillAlpha="0.9"
+        android:pathData="M56,6H35V14H42.3431L29.1716,27.1716C28.4214,27.9217 28,28.9391 28,30V61H36V31.6569L48,19.6569V27H56V6Z"/>
+</vector>

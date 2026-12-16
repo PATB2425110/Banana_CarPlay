@@ -136,16 +136,38 @@ object AirPlayInfoPlist {
             "primaryInputDevice" to display.primaryInputDevice,
         )
 
-        entry["viewAreas"] = listOf(areaDict(display))
-        entry["initialViewArea"] = 0
+        if (display.viewAreas.isNotEmpty()) {
+            entry["viewAreas"] = display.viewAreas.map { preset ->
+                areaDict(
+                    display,
+                    preset.viewArea,
+                    preset.safeArea,
+                    preset.drawUIOutsideSafeArea,
+                    preset.widthPhysicalMm,
+                    preset.heightPhysicalMm,
+                    preset.statusBarEdge,
+                )
+            }
+            entry["initialViewArea"] = display.initialViewAreaIndex.coerceIn(0, display.viewAreas.lastIndex)
+        } else {
+            entry["viewAreas"] = listOf(areaDict(display))
+            entry["initialViewArea"] = 0
+        }
         if (display.initialUrl != null) entry["initialURL"] = display.initialUrl
         return entry
     }
 
-    private fun areaDict(display: AirPlayDisplayConfig): Map<String, Any?> {
+    private fun areaDict(
+        display: AirPlayDisplayConfig,
+        view: AirPlayInsets = display.viewArea ?: AirPlayInsets(),
+        safe: AirPlayInsets = display.safeArea ?: AirPlayInsets(),
+        drawOutside: Boolean = display.safeAreaDrawOutside ?: true,
+        widthPhysicalMm: Int? = null,
+        heightPhysicalMm: Int? = null,
+        statusBarEdge: Int? = null,
+    ): Map<String, Any?> {
         // The session SETUP response enables "viewAreas", so /info must always describe one.
         // A display without custom insets uses the full panel for both the view and safe areas.
-        val view = display.viewArea ?: AirPlayInsets()
         val width = display.widthPixels
         val height = display.heightPixels
         val result = linkedMapOf<String, Any?>(
@@ -154,13 +176,19 @@ object AirPlayInfoPlist {
             "originXPixels" to view.left,
             "originYPixels" to view.top,
         )
-        val safe = display.safeArea ?: AirPlayInsets()
+        if (widthPhysicalMm != null && heightPhysicalMm != null) {
+            result["widthPhysical"] = AirPlayDisplaySettings.sanitizeReportedPhysicalMm(widthPhysicalMm)
+            result["heightPhysical"] = AirPlayDisplaySettings.sanitizeReportedPhysicalMm(heightPhysicalMm)
+        }
+        if (statusBarEdge != null) {
+            result["statusBarEdge"] = statusBarEdge
+        }
         val safeArea = linkedMapOf<String, Any?>(
             "widthPixels" to (width - safe.left - safe.right),
             "heightPixels" to (height - safe.top - safe.bottom),
             "originXPixels" to safe.left,
             "originYPixels" to safe.top,
-            "drawUIOutsideSafeArea" to (display.safeAreaDrawOutside ?: true),
+            "drawUIOutsideSafeArea" to drawOutside,
         )
         result["safeArea"] = safeArea
         return result

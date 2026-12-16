@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import com.dbtool.carplay.ui.theme.CarTheme
@@ -68,6 +69,7 @@ fun CarButton(
     size: CarButtonSize = CarButtonSize.Regular,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    primaryContainerColor: Color = Color.Unspecified,
 ) {
     val colors = CarTheme.colors
     val dimens = CarTheme.dimens
@@ -121,7 +123,7 @@ fun CarButton(
             enabled = enabled,
             shape = shape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = colors.primary,
+                containerColor = primaryContainerColor.takeOrElse { colors.primary },
                 contentColor = colors.onPrimary,
                 disabledContainerColor = colors.surfaceVariant,
                 disabledContentColor = colors.textDisabled,

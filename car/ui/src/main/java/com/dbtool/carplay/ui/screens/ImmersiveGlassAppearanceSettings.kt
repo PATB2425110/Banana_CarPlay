@@ -22,7 +22,7 @@ internal fun ImmersiveGlassAppearanceSettings(
     settings: CarSessionSettings,
     update: (CarSessionSettings) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(true) }
     val presets = listOf(-1, 0x20242b, 0x000000, 0x334d66, 0x655348, 0xffffff)
     fun label(rgb: Int): String = when (rgb) {
         -1 -> "原始渐变"
@@ -30,10 +30,9 @@ internal fun ImmersiveGlassAppearanceSettings(
         0x000000 -> "黑色"
         0x334d66 -> "灰蓝"
         0x655348 -> "暖棕"
-        0xffffff -> "白色"
+        0xffffff -> "ios风格"
         else -> "自定义"
     }
-    val rgb = settings.immersiveGlassColor.takeIf { it in 0..0xffffff } ?: 0x514b4b
     CarCard(modifier = Modifier.fillMaxWidth()) {
         CarSettingAction(
             title = "卡片颜色与透明度",
@@ -49,20 +48,6 @@ internal fun ImmersiveGlassAppearanceSettings(
                 onSelect = { update(settings.copy(immersiveGlassColor = it)) },
                 label = { label(it) },
             )
-            listOf("红色 R" to 16, "绿色 G" to 8, "蓝色 B" to 0).forEach { (title, shift) ->
-                CarSettingSlider(
-                    title = title,
-                    value = ((rgb ushr shift) and 255).toFloat(),
-                    valueRange = 0f..255f,
-                    steps = 254,
-                    valueLabel = ((rgb ushr shift) and 255).toString(),
-                    onValueChange = {
-                        val channel = it.roundToInt().coerceIn(0, 255)
-                        val changed = (rgb and (255 shl shift).inv()) or (channel shl shift)
-                        update(settings.copy(immersiveGlassColor = changed))
-                    },
-                )
-            }
             CarSettingSlider(
                 title = "底色透明度（0%不透明，100%透明）",
                 value = settings.immersiveGlassTransparency.coerceIn(0, 100).toFloat(),

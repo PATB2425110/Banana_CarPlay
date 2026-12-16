@@ -60,6 +60,7 @@ class CarPlayVpnService : VpnService() {
     private var bridge: Ipv6NcmBridge? = null
     private var tun: ParcelFileDescriptor? = null
     private var attachGeneration = 0
+    @Volatile private var suppressSessionEndDisconnectUntilNs = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -195,6 +196,51 @@ class CarPlayVpnService : VpnService() {
         releaseLocked()
     }
 
+    /** Returns the active AirPlayConfig attached to the VPN/wireless server, if any. */
+    fun currentAttachmentConfig(): AirPlayConfig? = synchronized(this) { attachment?.config }
+
+    /** Updates /info display config in-place while preserving active transport & listener. */
+    fun updateAttachmentConfig(config: AirPlayConfig) {
+        synchronized(this) {
+            val current = attachment ?: return
+            attachment = current.copy(config = config)
+        }
+        synchronized(sessionsLock) {
+            sessions.forEach { it.updateConfig(config) }
+        }
+    }
+
+    /**
+     * Closes active AirPlay TCP sessions only so iPhone re-fetches /info and re-runs SETUP
+     * over the already-attached USB NCM or Wi-Fi transport without tearing down the network.
+     */
+    fun renegotiateAirPlaySessions(config: AirPlayConfig, settleMillis: Long = 80L) {
+        suppressSessionEndDisconnectUntilNs = System.nanoTime() + RENEGOTIATION_GRACE_NS
+        updateAttachmentConfig(config)
+        val hadSessions = synchronized(sessionsLock) { sessions.isNotEmpty() }
+        if (hadSessions) {
+            Log.i(TAG, "closing AirPlay session for fast display renegotiation (preserving transport)")
+            closeSessionsLocked()
+            if (settleMillis > 0L) {
+                runCatching { Thread.sleep(settleMillis) }
+            }
+        }
+    }
+
+    /**
+     * Closes active AirPlay TCP sockets while the VPN/NCM path is still open so TCP RST packets
+     * can reach the iPhone before the tunnel and NCM interface are torn down.
+     */
+    fun closeActiveSessionsForWiredTeardown(settleMillis: Long = 80L) {
+        val hadSessions = synchronized(sessionsLock) { sessions.isNotEmpty() }
+        if (!hadSessions) return
+        Log.i(TAG, "closing active AirPlay sessions before USB VPN teardown")
+        closeSessionsLocked()
+        if (settleMillis > 0L) {
+            runCatching { Thread.sleep(settleMillis) }
+        }
+    }
+
     /** Does not tear down a newer wireless listener or any other app's VPN. */
     @Synchronized
     fun detachWired() {
@@ -303,6 +349,10 @@ class CarPlayVpnService : VpnService() {
             synchronized(this) {
                 if (generation != attachGeneration || tun == null) return@Thread
                 if (synchronized(sessionsLock) { sessions.isNotEmpty() }) return@Thread
+                if (System.nanoTime() < suppressSessionEndDisconnectUntilNs) {
+                    Log.i(TAG, "wired AirPlay session ended during fast display renegotiation; keeping USB VPN")
+                    return@Thread
+                }
                 Log.i(TAG, "wired AirPlay session ended; releasing USB VPN")
                 releaseLocked()
             }
@@ -373,6 +423,7 @@ class CarPlayVpnService : VpnService() {
         private const val LINK_LOCAL_ROUTE = "fe80::"
         private const val SESSION_NAME = "xcertplay CarPlay"
         private const val TUN_MTU = 1500
+        private const val RENEGOTIATION_GRACE_NS = 10_000_000_000L
 
         /** Returns the VPN consent intent, or null when consent is already granted. */
         fun prepare(context: Context): Intent? = VpnService.prepare(context)

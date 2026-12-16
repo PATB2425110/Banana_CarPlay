@@ -339,8 +339,8 @@ class CarSettingsReconnectPolicyTest {
         // + hudProjectionEnabled / hudCrop / hudScaleMode（2026-10-22 HUD 地图投屏）
         // + hudPushEnabled（2026-10-22 ECarX HUD 使能通道）
         // + uiAppearanceMode（2026-10-23 界面深浅，全站立即生效）
-        // 安全区矩形已移出即时生效项；新增导航焦点开关，合计仍为 20。
-        assertEquals(23, names.size)
+        // 安全区矩形已移出即时生效项；新增导航焦点开关，合计 23；加上分屏模式2个即时字段合计 25。
+        assertEquals(25, names.size)
     }
 
     @Test

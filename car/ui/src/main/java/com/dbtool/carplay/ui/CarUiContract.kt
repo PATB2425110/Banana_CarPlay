@@ -1,4 +1,4 @@
-package com.dbtool.carplay.ui
+﻿package com.dbtool.carplay.ui
 
 import com.dbtool.carplay.api.display.ClusterDialLayout
 import android.net.Uri
@@ -36,12 +36,26 @@ import com.dbtool.carplay.ui.components.CarDockTemperature
 data class CarUiModel(
     val activeAudioStreams: List<com.dbtool.carplay.api.audio.CarAudioStreamStatus> = emptyList(),
     val immersiveNavigationActive: Boolean = false,
+    val splitScreenActive: Boolean = false,
     val immersiveNowPlaying: com.dbtool.carplay.api.media.CarNowPlaying? = null,
     /** Phone-reported battery level per caller-supplied iAP2 parameter definitions. */
     val phonePowerLevel: Int? = null,
     val phoneChargingState: Int? = null,
     val phoneSignalStrength: Int? = null,
     val phoneMaxCurrentDrawnMa: Int? = null,
+    /** Vehicle speed in km/h from the XUI instrument-cluster sensor; null when unavailable. */
+    val vehicleSpeedKph: Int? = null,
+    /** Current vehicle gear for the immersive 111 navigation card; null when unavailable. */
+    val vehicleGear: String? = null,
+    /** Vehicle low-beam state for the immersive route car marker; null when unavailable. */
+    val vehicleLowBeamOn: Boolean? = null,
+    /** Vehicle high-beam state for the immersive route car marker; null when unavailable. */
+    val vehicleHighBeamOn: Boolean? = null,
+    /** Vehicle roll/tilt angle in degrees for the immersive fuel capsule; null when unavailable. */
+    val vehicleTiltDegrees: Float? = null,
+    /** Read-only vehicle fuel range in km; null when unavailable or vehicle reads are disabled. */
+    val fuelRangeKm: Int? = null,
+    val fuelPercent: Int? = null,
     val session: CarPlayScreenState = CarUiStateMapper.project(CarSessionState()),
     val settings: CarSessionSettings = CarSessionSettings.default(),
 
@@ -315,6 +329,9 @@ data class CarUiModel(
 
     /** Current fresh iPhone route guidance; null means there is no usable route snapshot. */
     val navigation: CarNavigationSnapshot? = null,
+
+    /** Fraction of the initial route distance travelled, if available. */
+    val immersiveRouteProgress: Float? = null,
 
     /**
      * 当前可用的仪表副屏候选（诊断 / 状态快照）。
@@ -785,6 +802,8 @@ interface CarUiActions {
     /** Bounded gesture metadata only; never raw touch coordinates or trajectories. */
     fun reportProjectionGesture(message: String) {}
     fun onImmersiveSurfaceAvailable(surface: Surface?) {}
+    fun applySplitScreenState(mode: Int, swapped: Boolean) {}
+    fun previewSplitAltViewArea(viewAreaIndex: Int) {}
     /** Application-owned window memory survives video view disposal and external-app returns. */
     val immersiveNavigationWindowSelected: Boolean get() = true
     fun rememberImmersiveNavigationWindow(navigation: Boolean) {}

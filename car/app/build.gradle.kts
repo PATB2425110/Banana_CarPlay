@@ -223,21 +223,41 @@ tasks.configureEach {
     val stateFile = versionStateFile
     val versionNameForBuild = dbplayVersionName
     val versionCodeForBuild = dbplayVersionCode
+    val copyTargetDir: File? = if (name == "packageRelease") {
+        val localPropsFile = rootProject.file("local.properties")
+        val localProps = Properties().apply {
+            if (localPropsFile.isFile) localPropsFile.reader(Charsets.UTF_8).use(::load)
+        }
+        val configured = (project.findProperty("dbplay.copyApkDir") as? String)?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: localProps.getProperty("dbplay.copyApkDir")?.trim()?.takeIf { it.isNotEmpty() }
+        configured?.let(::File)
+    } else {
+        null
+    }
     doLast {
-        val producedApk = outputs.files.files.any { output ->
+        val producedApks = outputs.files.files.flatMap { output ->
             when {
-                output.isFile -> output.name.endsWith(".apk", ignoreCase = true)
+                output.isFile && output.name.endsWith(".apk", ignoreCase = true) -> listOf(output)
                 output.isDirectory -> output.listFiles().orEmpty()
-                    .any { it.name.endsWith(".apk", ignoreCase = true) }
+                    .filter { it.isFile && it.name.endsWith(".apk", ignoreCase = true) }
 
-                else -> false
+                else -> emptyList()
             }
         }
-        if (producedApk) {
+        if (producedApks.isNotEmpty()) {
             stateFile.writeText(
                 "versionName=$versionNameForBuild\nversionCode=$versionCodeForBuild\n",
             )
             logger.lifecycle("DBPlay 打包完成：$versionNameForBuild ($versionCodeForBuild)")
+            if (copyTargetDir != null) {
+                copyTargetDir.mkdirs()
+                producedApks.forEach { apk ->
+                    val dest = File(copyTargetDir, apk.name)
+                    apk.copyTo(dest, overwrite = true)
+                    logger.lifecycle("DBPlay 已复制出包到：${dest.absolutePath}")
+                }
+            }
         }
     }
 }

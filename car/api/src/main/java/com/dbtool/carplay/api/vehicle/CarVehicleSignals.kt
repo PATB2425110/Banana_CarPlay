@@ -10,10 +10,14 @@ data class CarVehicleSnapshot(
     val rpm: Int? = null,
     val gear: String? = null,
     val outsideTempC: Int? = null,
+    val lowBeamOn: Boolean? = null,
+    val highBeamOn: Boolean? = null,
+    val tiltDegrees: Float? = null,
     val atElapsedMs: Long = 0L,
 ) {
     val hasAny: Boolean
-        get() = speedKph != null || rpm != null || gear != null || outsideTempC != null
+        get() = speedKph != null || rpm != null || gear != null || outsideTempC != null ||
+            lowBeamOn != null || highBeamOn != null || tiltDegrees != null
 }
 
 /**

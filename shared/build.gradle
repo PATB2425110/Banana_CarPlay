@@ -1,6 +1,10 @@
 plugins {
     id 'com.android.library'
 }
+
+def hasNonAsciiPath = projectDir.absolutePath.chars().anyMatch { it > 127 }
+def stagedJniLibsFile = layout.buildDirectory.dir('generated/stagedJniLibs').get().asFile
+
 android {
     namespace = 'com.shilapi.xcertplay.shared'
     compileSdk = 37
@@ -13,23 +17,86 @@ android {
             abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
         }
 
-        externalNativeBuild {
-            ndkBuild {
-                arguments 'APP_PLATFORM=android-28'
+        if (!hasNonAsciiPath) {
+            externalNativeBuild {
+                ndkBuild {
+                    arguments 'APP_PLATFORM=android-28'
+                }
             }
         }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     ndkVersion = '28.2.13676358'
-    externalNativeBuild {
-        ndkBuild {
-            path = file('src/main/jni/Android.mk')
+    if (!hasNonAsciiPath) {
+        externalNativeBuild {
+            ndkBuild {
+                path = file('src/main/jni/Android.mk')
+            }
+        }
+    } else {
+        sourceSets {
+            main {
+                jniLibs.srcDir(stagedJniLibsFile)
+            }
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+if (hasNonAsciiPath) {
+    def jniSrcDir = file('src/main/jni')
+    def stageHash = project.path.hashCode()
+    def ndkDirProvider = androidComponents.sdkComponents.ndkDirectory
+    def buildJniViaAsciiStaging = tasks.register('buildJniViaAsciiStaging') {
+        inputs.dir(jniSrcDir)
+        outputs.dir(stagedJniLibsFile)
+        doLast {
+            def stageRoot = new File(System.getProperty('java.io.tmpdir'), "banana_carplay_jni_${stageHash}")
+            def stageJni = new File(stageRoot, 'jni')
+            def stageObj = new File(stageRoot, 'obj')
+            def stageLibs = new File(stageRoot, 'libs')
+            stageRoot.deleteDir()
+            stageJni.mkdirs()
+            jniSrcDir.listFiles()?.each { srcFile ->
+                if (srcFile.isFile()) {
+                    new File(stageJni, srcFile.name).bytes = srcFile.bytes
+                }
+            }
+            def ndkDir = ndkDirProvider.get().asFile
+            def isWin = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('win')
+            def ndkBuildExe = new File(ndkDir, isWin ? 'ndk-build.cmd' : 'ndk-build')
+            def proc = new ProcessBuilder(
+                ndkBuildExe.absolutePath,
+                "NDK_PROJECT_PATH=${stageRoot.absolutePath}",
+                "APP_BUILD_SCRIPT=${new File(stageJni, 'Android.mk').absolutePath}",
+                "NDK_APPLICATION_MK=${new File(stageJni, 'Application.mk').absolutePath}",
+                "APP_ABI=arm64-v8a armeabi-v7a x86_64",
+                "APP_PLATFORM=android-28",
+                "NDK_OUT=${stageObj.absolutePath}",
+                "NDK_LIBS_OUT=${stageLibs.absolutePath}"
+            ).redirectErrorStream(true).start()
+            def logOut = proc.inputStream.getText('UTF-8')
+            def code = proc.waitFor()
+            if (code != 0) {
+                throw new GradleException("ndk-build failed (exit=$code):\n$logOut")
+            }
+            stagedJniLibsFile.deleteDir()
+            stageLibs.eachFileRecurse { f ->
+                if (f.isFile()) {
+                    def rel = stageLibs.toPath().relativize(f.toPath()).toString()
+                    def dst = new File(stagedJniLibsFile, rel)
+                    dst.parentFile.mkdirs()
+                    dst.bytes = f.bytes
+                }
+            }
+        }
+    }
+    tasks.named('preBuild').configure {
+        dependsOn(buildJniViaAsciiStaging)
     }
 }
 dependencies {

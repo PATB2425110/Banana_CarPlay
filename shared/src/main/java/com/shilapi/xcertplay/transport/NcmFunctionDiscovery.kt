@@ -26,6 +26,7 @@ object NcmFunctionDiscovery {
         val statusIn: UsbEndpoint?,
         val bulkIn: UsbEndpoint,
         val bulkOut: UsbEndpoint,
+        val dataIdle: UsbInterface? = null,
     )
 
     fun find(configuration: UsbConfiguration): NcmFunction? {
@@ -47,7 +48,10 @@ object NcmFunctionDiscovery {
                 it.direction == UsbConstants.USB_DIR_IN &&
                     it.type == UsbConstants.USB_ENDPOINT_XFER_INT
             }
-        return NcmFunction(control, data, statusIn, endpoints.first, endpoints.second)
+        val dataIdle = interfaces(configuration).firstOrNull {
+            it.id == data.id && it.alternateSetting == 0
+        }
+        return NcmFunction(control, data, statusIn, endpoints.first, endpoints.second, dataIdle)
     }
 
     private fun interfaces(configuration: UsbConfiguration): List<UsbInterface> =

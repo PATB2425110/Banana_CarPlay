@@ -28,6 +28,7 @@ class NcmUsbBridge internal constructor(
     private val claimedInterfaces: List<UsbInterface>,
     descriptorHostMac: ByteArray?,
     private val onDiagnostic: (String) -> Unit = {},
+    private val onBulkOutReady: () -> Unit = {},
 ) : Closeable {
     private val descriptorMac = descriptorHostMac?.copyOf()
     val hostMac: ByteArray? get() = descriptorMac?.copyOf()
@@ -38,6 +39,10 @@ class NcmUsbBridge internal constructor(
     private var failure: IphoneUsbException? = null
     private var sequence = 0
     private var loggedWriteTimeout = false
+    @Volatile
+    private var bulkOutReadyOnce = false
+    private val pendingFrames = ArrayDeque<ByteArray>(MAX_PENDING_FRAMES)
+    private var retryThread: Thread? = null
     private val frames = ArrayDeque<ByteArray>()
     private var queuedBytes = 0
     private var buffered = ByteArray(0)
@@ -68,6 +73,26 @@ class NcmUsbBridge internal constructor(
     fun send(frame: ByteArray, timeoutMillis: Int) = synchronized(writeLock) {
         checkOpen()
         require(timeoutMillis > 0) { "timeoutMillis must be positive" }
+        val effectiveTimeout = if (bulkOutReadyOnce) {
+            timeoutMillis
+        } else {
+            minOf(timeoutMillis, INITIAL_WRITE_TIMEOUT_MILLIS)
+        }
+        while (pendingFrames.isNotEmpty()) {
+            if (!tryWriteFrameLocked(pendingFrames.first(), effectiveTimeout)) {
+                enqueuePendingFrameLocked(frame)
+                ensureRetryThread()
+                return@synchronized
+            }
+            pendingFrames.removeFirst()
+        }
+        if (!tryWriteFrameLocked(frame, effectiveTimeout)) {
+            enqueuePendingFrameLocked(frame)
+            ensureRetryThread()
+        }
+    }
+
+    private fun tryWriteFrameLocked(frame: ByteArray, timeoutMillis: Int): Boolean {
         val sequence = synchronized(stateLock) {
             checkOpenLocked()
             this.sequence.also { this.sequence = (this.sequence + 1) and 0xffff }
@@ -75,24 +100,76 @@ class NcmUsbBridge internal constructor(
         val block = Ntb16Codec.build(frame, sequence)
         val transferred = connection.bulkTransfer(outEndpoint, block, block.size, timeoutMillis)
         // Before StartCarPlaySession the phone keeps the NCM data path NAKed. Android reports the
-        // resulting timeout as -1; it is not a detach and later packets must be allowed to retry.
+        // resulting timeout as -1; buffer recent frames and retry quickly until bulk-OUT opens.
         if (transferred <= 0) {
             if (!loggedWriteTimeout) {
                 loggedWriteTimeout = true
                 Log.i(IphoneCarPlayConfiguration.TAG, "ncm bulk-out not ready; retaining bridge for retry")
             }
-            return@synchronized
+            return false
         }
         if (transferred != block.size) {
             throw IphoneUsbException.DeviceUnavailable(
                 "NCM write transferred $transferred of ${block.size} bytes",
             )
         }
+        bulkOutReadyOnce = true
         if (loggedWriteTimeout) {
             loggedWriteTimeout = false
             Log.i(IphoneCarPlayConfiguration.TAG, "ncm bulk-out became ready")
+            runCatching { onBulkOutReady() }
+        }
+        return true
+    }
+
+    private fun enqueuePendingFrameLocked(frame: ByteArray) {
+        if (pendingFrames.size >= MAX_PENDING_FRAMES) {
+            pendingFrames.removeFirst()
+        }
+        pendingFrames.addLast(frame.copyOf())
+    }
+
+    private fun ensureRetryThread() {
+        val thread = synchronized(stateLock) {
+            if (closed || retryThread != null) return
+            Thread(::runBulkOutRetry, "ncm-bulk-retry").apply {
+                isDaemon = true
+                retryThread = this
+            }
+        }
+        thread.start()
+    }
+
+    private fun runBulkOutRetry() {
+        try {
+            while (!isClosed()) {
+                val drained = synchronized(writeLock) {
+                    if (isClosed() || pendingFrames.isEmpty()) return@synchronized true
+                    while (pendingFrames.isNotEmpty()) {
+                        if (!tryWriteFrameLocked(pendingFrames.first(), INITIAL_WRITE_TIMEOUT_MILLIS)) {
+                            return@synchronized false
+                        }
+                        pendingFrames.removeFirst()
+                    }
+                    true
+                }
+                if (drained) break
+                try {
+                    Thread.sleep(BULK_OUT_RETRY_INTERVAL_MILLIS)
+                } catch (_: InterruptedException) {
+                    if (isClosed()) break
+                }
+            }
+        } catch (_: IphoneUsbException) {
+            // Closed or detached while flushing pending frames; main path handles lifecycle.
+        } finally {
+            synchronized(stateLock) {
+                if (retryThread === Thread.currentThread()) retryThread = null
+            }
         }
     }
+
+    private fun isClosed(): Boolean = synchronized(stateLock) { closed || failure != null }
 
     /**
      * Returns the next complete Ethernet frame, or null when [timeoutMillis] elapses without one.
@@ -120,17 +197,25 @@ class NcmUsbBridge internal constructor(
 
     override fun close() {
         statusRunning.set(false)
-        val requestToClose = synchronized(stateLock) {
+        val (requestToClose, activeRetryThread) = synchronized(stateLock) {
             if (closed) return
             closed = true
-            readRequest
+            readRequest to retryThread
         }
+        activeRetryThread?.interrupt()
         // 唤醒阻塞在 requestWait() 里的读线程；它随后会看到 closed 状态。
         runCatching { requestToClose?.cancel() }
         statusThread?.let { thread ->
             thread.interrupt()
             try {
                 thread.join(STATUS_POLL_TIMEOUT_MILLIS + 250L)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+        }
+        activeRetryThread?.let { thread ->
+            try {
+                thread.join(RETRY_JOIN_TIMEOUT_MILLIS)
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
             }
@@ -149,7 +234,7 @@ class NcmUsbBridge internal constructor(
 
     private fun drainStatus(endpoint: UsbEndpoint) {
         val buffer = ByteArray(endpoint.maxPacketSize.coerceAtLeast(64))
-        var loggedFirst = false
+        var lastLoggedData: ByteArray? = null
         while (statusRunning.get()) {
             // 用**短轮询**把这条线程大部分时间挡在 JNI critical section 之外；
             // 通知本身是罕见的小中断包，而且只记日志。
@@ -166,12 +251,20 @@ class NcmUsbBridge internal constructor(
                 }
                 continue
             }
-            if (!loggedFirst) {
-                loggedFirst = true
+            val current = buffer.copyOf(transferred)
+            if (lastLoggedData == null || !lastLoggedData.contentEquals(current)) {
+                lastLoggedData = current
                 Log.i(
                     IphoneCarPlayConfiguration.TAG,
-                    "ncm status notification bytes=$transferred data=${buffer.copyOf(transferred).hex(32)}",
+                    "ncm status notification bytes=$transferred data=${current.hex(32)}",
                 )
+            }
+            if (transferred >= 4 &&
+                (current[0].toInt() and 0xff) == 0xa1 &&
+                (current[1].toInt() and 0xff) == 0x00 &&
+                current[2].toInt() != 0
+            ) {
+                synchronized(stateLock) { retryThread }?.interrupt()
             }
         }
     }
@@ -326,6 +419,10 @@ class NcmUsbBridge internal constructor(
         private const val USB_PACKET_SIZE = 512
         private const val STATUS_POLL_TIMEOUT_MILLIS = 20
         private const val STATUS_POLL_INTERVAL_MILLIS = 500L
+        private const val INITIAL_WRITE_TIMEOUT_MILLIS = 50
+        private const val BULK_OUT_RETRY_INTERVAL_MILLIS = 50L
+        private const val RETRY_JOIN_TIMEOUT_MILLIS = 200L
+        private const val MAX_PENDING_FRAMES = 8
         private const val MAX_QUEUED_FRAMES = 256
         private const val MAX_QUEUED_BYTES = 1 shl 20
         private const val NANOS_PER_MILLISECOND = 1_000_000L
@@ -349,6 +446,7 @@ class NcmUsbBridge internal constructor(
             connection: UsbDeviceConnection,
             function: NcmFunctionDiscovery.NcmFunction,
             onDiagnostic: (String) -> Unit = {},
+            onBulkOutReady: () -> Unit = {},
         ): NcmUsbBridge {
             val claimed = ArrayList<UsbInterface>(2)
             try {
@@ -412,6 +510,7 @@ class NcmUsbBridge internal constructor(
                     claimed,
                     descriptorHostMac,
                     onDiagnostic,
+                    onBulkOutReady,
                 )
             } catch (error: Throwable) {
                 for (usbInterface in claimed.asReversed()) {

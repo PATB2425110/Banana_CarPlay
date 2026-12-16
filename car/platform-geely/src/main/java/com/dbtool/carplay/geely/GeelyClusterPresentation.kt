@@ -157,7 +157,7 @@ class GeelyClusterPresentation(
      * 上层可以原地等下一路；本回调说明「**这个窗口里的通道已经废了**」，
      * 上层必须把整个窗口丢掉重建。
      *
-     * 真车实证（VIN L6TTEST1111111113，22:55:27 `BufferQueue has been abandoned`）：
+     * 真车实证（VIN L6T77B2Z0NE019239，22:55:27 `BufferQueue has been abandoned`）：
      * 通道被回收后窗口壳子仍在，上层 `start()` 的短路判据（只看窗口对象在不在）
      * 依旧成立，于是重连时把这条**死通道**又交了一次 ⇒ 仪表一直黑。
      */

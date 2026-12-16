@@ -1,0 +1,16 @@
+dd2e399557f5b131076e12470c7bc717d468413782f11fd2967e07701773e08b  core/car/core-bridge/src/main/java/com/dbtool/carplay/bridge/developer/CarVinReader.kt
+f06b0a98f887e07abff7b3c285755fc7db0af809694f2214cec027e0e0531bad  core/car/core-bridge/src/main/java/com/dbtool/carplay/bridge/developer/VinShellFallback.kt
+1e5d14e51c225974186660e6059b084d974a5d97334ebabe7a0e493f54a7b18b  core/car/core-bridge/src/main/java/com/dbtool/carplay/bridge/developer/CarShell.kt
+1cd1c678496681542682c496f22e0b579fd7ca914081cae1fd7407bf2f2a9634  core/car/core-bridge/src/main/java/com/dbtool/carplay/bridge/developer/CarDeviceInfo.kt
+daef8ec07616b16658af7be783b013b937d2eccf316a2adea2699ebb1c59ab7d  core/car/core-bridge/src/main/java/com/dbtool/carplay/bridge/developer/CarDeveloperPrefs.kt
+71b71bc7c71724e3ac96bcecbce292acc8ad54fd5683d6e2014d63259c936a5a  core/car/core-bridge/src/main/java/ecarx/car/IECarXCar.java
+8f8bbff04e8a8d1f77be0f1f07a8241c24ea874a042c2f7ad808b0de7f4408c3  core/car/core-bridge/src/main/java/ecarx/car/hardware/property/ECarXCarPropertyManagerBase.java
+0cd4e65bb4346c94674b717f8afe02fb0182525934b82fc2d52c4495db7fce1a  core/car/core-bridge/src/main/java/ecarx/car/hardware/vehicle/ECarXCarVinManager.java
+6f77e4f500819d6aed2d8230cc343129af7bba11953cfbb1a4504364f37858b5  core/car/core-bridge/src/main/java/ecarx/car/hardware/vehicle/PATypes.java
+585bda415b5be2bf4eccd09f7a5cc85eb6df5083bfb3c19f2a348a09528ae50f  core/car/core-bridge/src/test/java/com/dbtool/carplay/bridge/developer/CarVinReaderTest.kt
+4253bc72fdc361fbc79c985ba4f76b97289924a2f456424dc80a5be1d20c4c88  consumers/car/core-bridge/src/main/java/com/dbtool/carplay/bridge/developer/CarVehicleProfileReporter.kt
+eb996ff5ee78c5aa9133d98804a1c82f817de7236ac88853132a487f666866cd  consumers/car/core-bridge/src/main/java/com/dbtool/carplay/bridge/developer/CarDeviceStatusSync.kt
+478cba7510f9e4b13f76e3b0ad9270227b575d9398ed3c3b1796388da94e169a  consumers/car/core-bridge/src/main/java/com/dbtool/carplay/bridge/developer/CarMfiBlockStore.kt
+87e9b45a7310e7400643a6d72dabbd982e1ec9d2d0fa41d1934e83a4d90a4b54  consumers/car/core-bridge/src/main/java/com/dbtool/carplay/bridge/theme/ThemeAccount.kt
+753f6932ba7c461b51aed8d5eb43061591c5bd3293eb11b8e2e8e27ac90422bc  consumers/car/core-bridge/src/main/java/com/dbtool/carplay/bridge/theme/ThemeAuthorizationClient.kt
+66339441e19d8902ba2de16a705ad947dcfabb8b703ba57367de219193fd1f41  consumers/car/api/src/main/java/com/dbtool/carplay/api/developer/CarDeveloperContract.kt

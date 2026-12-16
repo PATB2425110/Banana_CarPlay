@@ -1,0 +1,54 @@
+[
+  {
+    "file": "record-1980.txt",
+    "collectedAt": "2026-11-20 17:01:13",
+    "model": "QUALCOMM CX11",
+    "android": "9",
+    "identificationLines": 10,
+    "sentSets": [
+      "[0x5000, 0x5002, 0x5200, 0x5203, 0xae00, 0xae02, 0x4157, 0x4159, 0x4154, 0x4156, 0x4301, 0x6800, 0x6802, 0x6803, 0xfffb, 0x5703]"
+    ],
+    "receivedSets": [
+      "[0xea00, 0xea01, 0x5001, 0x5201, 0x5202, 0x5204, 0xae01, 0x4158, 0x4155, 0x4300, 0x6801, 0xfffa, 0xfffc, 0x4e0d, 0x4e0e, 0x5702]"
+    ],
+    "vehicleStatusIdMatches": 0,
+    "scope": "afternoon car only; exported text, not all rotating logs"
+  },
+  {
+    "file": "record-2848.txt",
+    "collectedAt": "2026-11-20 17:50:21",
+    "model": "QUALCOMM CX11",
+    "android": "9",
+    "identificationLines": 4,
+    "sentSets": [
+      "[0x5000, 0x5002, 0x5200, 0x5203, 0xae00, 0xae02, 0x4157, 0x4159, 0x4154, 0x4156, 0x4301, 0x6800, 0x6802, 0x6803, 0xfffb, 0x5703]"
+    ],
+    "receivedSets": [
+      "[0xea00, 0xea01, 0x5001, 0x5201, 0x5202, 0x5204, 0xae01, 0x4158, 0x4155, 0x4300, 0x6801, 0xfffa, 0xfffc, 0x4e0d, 0x4e0e, 0x5702]"
+    ],
+    "vehicleStatusIdMatches": 0,
+    "scope": "afternoon car only; exported text, not all rotating logs"
+  },
+  {
+    "file": "record-3934.txt",
+    "collectedAt": "2026-11-20 18:18:49",
+    "model": "QUALCOMM CX11",
+    "android": "9",
+    "identificationLines": 0,
+    "sentSets": [],
+    "receivedSets": [],
+    "vehicleStatusIdMatches": 0,
+    "scope": "afternoon car only; exported text, not all rotating logs"
+  },
+  {
+    "file": "record-4622.txt",
+    "collectedAt": "2026-11-20 18:40:22",
+    "model": "QUALCOMM CX11",
+    "android": "9",
+    "identificationLines": 0,
+    "sentSets": [],
+    "receivedSets": [],
+    "vehicleStatusIdMatches": 0,
+    "scope": "afternoon car only; exported text, not all rotating logs"
+  }
+]

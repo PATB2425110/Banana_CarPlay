@@ -103,6 +103,11 @@ internal class VideoSyncGate(private val codec: VideoCodec) {
     private var skipRasl = false
     val waitingForRandomAccess: Boolean get() = waiting
 
+    fun reset() {
+        waiting = true
+        skipRasl = false
+    }
+
     fun accept(annexB: ByteArray): Boolean {
         val units = MediaCodecSupport.annexBNalUnits(annexB)
         require(units.isNotEmpty()) { "Empty or malformed video access unit" }

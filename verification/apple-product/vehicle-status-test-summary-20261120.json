@@ -1,0 +1,166 @@
+{
+  "scope": "Local JVM tests only; no OEM vehicle reads, installation, or iPhone acceptance.",
+  "modules": [
+    {
+      "module": "shared",
+      "suites": 68,
+      "tests": 469,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/api",
+      "suites": 5,
+      "tests": 127,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/core-bridge",
+      "suites": 159,
+      "tests": 1310,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-android",
+      "suites": 1,
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-ecarx",
+      "suites": 7,
+      "tests": 62,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-geely",
+      "suites": 37,
+      "tests": 280,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/ui",
+      "suites": 21,
+      "tests": 150,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "totals": {
+    "tests": 2406,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "vehicleStatusSuites": [
+    {
+      "module": "shared",
+      "suite": "com.shilapi.xcertplay.transport.Iap2VehicleStatusClientTest",
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/core-bridge",
+      "suite": "com.dbtool.carplay.bridge.UpstreamVehicleStatusBridgeTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/core-bridge",
+      "suite": "com.dbtool.carplay.bridge.VehicleStatusWiringTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-geely",
+      "suite": "com.dbtool.carplay.geely.vehicle.GeelyOwnedBindingRegistryTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-geely",
+      "suite": "com.dbtool.carplay.geely.vehicle.GeelyStandardPermissionGateTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-geely",
+      "suite": "com.dbtool.carplay.geely.vehicle.GeelyStandardPropertyDecoderTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-geely",
+      "suite": "com.dbtool.carplay.geely.vehicle.GeelyStandardPropertyGetterTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-geely",
+      "suite": "com.dbtool.carplay.geely.vehicle.GeelyStandardPropertyPolicyTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-geely",
+      "suite": "com.dbtool.carplay.geely.vehicle.GeelyVehiclePropertyClientsTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-geely",
+      "suite": "com.dbtool.carplay.geely.vehicle.GeelyVehiclePropertyDecoderTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-geely",
+      "suite": "com.dbtool.carplay.geely.vehicle.GeelyVehicleStatusLeaseTest",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-geely",
+      "suite": "com.dbtool.carplay.geely.vehicle.GeelyVehicleStatusMappingTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "vehicleStatusTests": 99
+}

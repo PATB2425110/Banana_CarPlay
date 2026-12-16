@@ -1,0 +1,35 @@
+{
+  "operation": "User-requested CarPlay-only private-to-public visibility change",
+  "repository": "PATB2425110/Banana_CarPlay",
+  "url": "https://github.com/PATB2425110/Banana_CarPlay",
+  "previousVisibility": "private",
+  "visibility": "public",
+  "private": false,
+  "verifiedAt": "2026-11-21T11:12:47.125Z",
+  "unchangedCommit": "64558a42e2f76457b832cdf37f35e41eb332d883",
+  "release": "https://github.com/PATB2425110/Banana_CarPlay/releases/tag/v1.4.2-375-202611210125",
+  "releaseAssets": [
+    {
+      "name": "AppleCarPlay-1.4.2-375-202611210125.apk",
+      "size": 6173059,
+      "sha256": "sha256:42775b7fbf1664bded474d4e532141f038957aee9d67886e4e1fe2d43045c314"
+    },
+    {
+      "name": "RELEASE-NOTES.md",
+      "size": 979,
+      "sha256": "sha256:8a2cb01251f58c2da8fb4b9e935f7f7e31e1f828d092776799dc5ce12bc2f313"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 106,
+      "sha256": "sha256:659fd101e3ff5dce9e3e4e8efae04be304cf4d1face93d394d41309fd6419095"
+    }
+  ],
+  "hudRepository": "PATB2425110/Bbanana_HudBridge",
+  "hudVisibility": "private",
+  "hudUnchanged": true,
+  "codeChanged": false,
+  "apkChanged": false,
+  "acknowledgedPublicTestMfiIdentityInExistingApk": true,
+  "thirdPartyPublicRedistributionLicenseNotAsserted": true
+}

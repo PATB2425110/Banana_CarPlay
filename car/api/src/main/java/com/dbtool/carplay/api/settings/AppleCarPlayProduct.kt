@@ -3,7 +3,7 @@ package com.dbtool.carplay.api.settings
 /** Product boundary also applies to old preferences/imports, not just hidden UI. */
 fun CarSessionSettings.forAppleCarPlay(): CarSessionSettings = copy(
     deviceName = "Lynk&Co", manufacturer = "Lynk&Co", model = "Lynk&Co", oemLabel = "Lynk&Co",
-    hotspotMode = CarHotspotMode.GEELY_ROUTED,
+    hotspotMode = if (hotspotMode == CarHotspotMode.SAME_LAN) CarHotspotMode.SAME_LAN else CarHotspotMode.GEELY_ROUTED,
     bluetoothHandoffPolicy = CarBluetoothHandoffPolicy.DISCONNECT_LINK,
     manualHotspotSecurity = if (manualHotspotSecurity == CarHotspotSecurity.OPEN) CarHotspotSecurity.OPEN else CarHotspotSecurity.WPA2,
     clusterFlip180 = false,

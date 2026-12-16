@@ -1,0 +1,15 @@
+{
+  "repository": "PATB2425110/Banana_CarPlay",
+  "visibility": "public",
+  "sourceCommit": "f1a6b3301885d943ce5e1bc7179ead1cbadbdb6f",
+  "commit": "a373a87011bcae2d6f30b19ceff8ab27957562f7",
+  "tag": "v1.4.2-375-202611212038",
+  "tagAndMainMatch": true,
+  "releaseIsLatest": true,
+  "downloadedSHA256": "1289D7E1A16A640151504F72F02445C1B9AC12B54E71AB727D8846CA57C8C6EA",
+  "downloadedBytes": 6177415,
+  "old0125And2006ReleasesUnchanged": true,
+  "hudPrivateAndUnchanged": true,
+  "noForbiddenSourcePaths": true,
+  "verifiedAt": "2026-11-21T12:42:38.033Z"
+}

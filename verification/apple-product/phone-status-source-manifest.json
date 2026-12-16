@@ -1,0 +1,70 @@
+﻿[
+    {
+        "path":  "shared\\src\\main\\java\\com\\shilapi\\xcertplay\\power\\CarPlayPhonePowerBridge.kt",
+        "sha256":  "2246C3A60F8FE6E5A29909C82B59FC43A9F58027378765CC32EEE8ED37B8F5B1"
+    },
+    {
+        "path":  "shared\\src\\main\\java\\com\\shilapi\\xcertplay\\iap2\\message\\Iap2Messages.kt",
+        "sha256":  "7EDCE5A1E9767E71BDAB53A42695920CB30F2C935DBF6577BB33668DF1A32B93"
+    },
+    {
+        "path":  "shared\\src\\main\\java\\com\\shilapi\\xcertplay\\orchestration\\CarPlayController.kt",
+        "sha256":  "13763F8ED949356D94E55408ADB05BB9A7FD1810177DB2AB4DC898CBCB346475"
+    },
+    {
+        "path":  "car\\api\\src\\main\\java\\com\\dbtool\\carplay\\api\\session\\CarPhonePowerSource.kt",
+        "sha256":  "099E07DE4025E4C81E7F3E23C4E250DDA08EA7F6875BA3A47671FF65268C1635"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\java\\com\\dbtool\\carplay\\bridge\\CarPlayPhonePowerSource.kt",
+        "sha256":  "77E9630F226E948998DFF45BA9E5E961BF09159DF4F85484ECECF55A43F8584E"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\CarUiContract.kt",
+        "sha256":  "1489D3B9CCA0EDCB4FAF2C5260135874750BB4B16942B64FFD4D43F53132426E"
+    },
+    {
+        "path":  "car\\app\\src\\main\\java\\com\\dbtool\\carplay\\app\\CarAppController.kt",
+        "sha256":  "40D1D0B23630CF900E60C65F40B60CFA89AEC96E187EDE1F153EAFF1ECA14AA2"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\ImmersiveGlassCards.kt",
+        "sha256":  "F256539B542C31780F1FAEA2AD411FE0ED618FE01519EB322EF17AD630FC0723"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\ImmersiveGlassCardLayout.kt",
+        "sha256":  "FC3AB501D40697B8C2C7E067E2AB473598F7B0B8B0002588494E11CBC0BE7D46"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\SettingsScreen.kt",
+        "sha256":  "22E68E416FCBBAE1E1BEB2E660A59833A88AFC2F711F01A35929A000727118FD"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\ImmersiveGlassAppearanceSettings.kt",
+        "sha256":  "3DEFD20BFCB032839EA2D24B410E7B7EF24F5D6D854718F83A486F6A95B40B60"
+    },
+    {
+        "path":  "shared\\src\\test\\java\\com\\shilapi\\xcertplay\\power\\CarPlayPhonePowerBridgeTest.kt",
+        "sha256":  "D66296DD65A0D0A57AE70C553F322042C210EF828185483FB3E37FF30C7C320E"
+    },
+    {
+        "path":  "shared\\src\\test\\java\\com\\shilapi\\xcertplay\\power\\PhoneStatusProtocolTest.kt",
+        "sha256":  "3AB9445A621B45C9A16DBA8DE4906FDC00B75DDAB03FF8F8869861B0F95AE2D9"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\PhoneStatusProjectionTest.kt",
+        "sha256":  "FC54F5A5927E9FE4357FCDDCF53CDE665E3F9BE8A0FE85DB3E97D62A6330B9AC"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\ProductionHudProbeRemovalTest.kt",
+        "sha256":  "37E06C9C322AEE22EA4B304E1B9F88CADE1F615D867C57BEE8B25C3F849D43AE"
+    },
+    {
+        "path":  "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\screens\\PhoneStatusCardTest.kt",
+        "sha256":  "9122BFAB8B4ED57D06383582EF09D1E0EFFA12420336DD64AB133188A92C2DB5"
+    },
+    {
+        "path":  "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\screens\\ImmersiveGlassCardsTest.kt",
+        "sha256":  "4531A43C38F9119D136311B41A4CE3AEAB03A01FD9A8B70BCF881C21BCAA8A24"
+    }
+]

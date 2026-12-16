@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 急右转：提取自原版车机 GeelyFactoryArrows.autosdk_hud_sou7（140×140，1 path）。
+     渲染验证：nonzero 与 evenodd 同形（单子路径），取默认 nonzero 与图标族一致。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:height="64dp"
+    android:width="64dp"
+    android:viewportWidth="140"
+    android:viewportHeight="140">
+    <path
+        android:fillColor="#000000"
+        android:pathData="M100.01,58.99L112.18,43.98C112.47,43.62 112.87,43.39 113.32,43.32C114.32,43.15 115.27,43.84 115.43,44.84L124.82,102.61C124.84,102.71 124.84,102.81 124.82,102.91C124.74,103.41 124.26,103.75 123.76,103.67L66.35,93.92C65.9,93.84 65.5,93.61 65.22,93.26C64.58,92.47 64.7,91.31 65.5,90.67L84.87,75.01L41.38,27.63C41.25,27.5 41.12,27.39 40.99,27.28L41.01,136L19.03,136L19.01,24.46C18.68,14.67 24.57,7.36 34.19,4.73C42.21,2.53 49.94,5.43 56.75,11.9L57.03,12.16L100.01,58.99Z"
+        android:fillAlpha="0.9"/>
+</vector>

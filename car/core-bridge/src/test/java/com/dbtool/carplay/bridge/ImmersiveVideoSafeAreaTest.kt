@@ -55,7 +55,7 @@ class ImmersiveVideoSafeAreaTest {
     @Test
     fun `隐藏顶部栏打开时不把安全区顶进状态栏`() {
         val config = config(
-            CarSessionSettings.default().copy(hideTopBar = true),
+            CarSessionSettings.default().copy(hideTopBar = true, mainSafeArea = CarSettingsSafeArea()),
             immersiveSafeAreaTopPx = statusBarHeight,
         )
         assertEquals(0, config.main.safeArea?.top)
@@ -64,7 +64,7 @@ class ImmersiveVideoSafeAreaTest {
     @Test
     fun `隐藏顶部栏关闭时用实测状态栏高度`() {
         val config = config(
-            CarSessionSettings.default().copy(hideTopBar = false),
+            CarSessionSettings.default().copy(hideTopBar = false, mainSafeArea = CarSettingsSafeArea()),
             immersiveSafeAreaTopPx = statusBarHeight,
         )
         assertEquals(statusBarHeight, config.main.safeArea?.top)
@@ -73,7 +73,7 @@ class ImmersiveVideoSafeAreaTest {
     @Test
     fun `沉浸开启时用实测状态栏高度声明安全区顶部`() {
         val config = config(
-            CarSessionSettings.default().copy(immersiveVideo = true),
+            CarSessionSettings.default().copy(immersiveVideo = true, mainSafeArea = CarSettingsSafeArea()),
             immersiveSafeAreaTopPx = statusBarHeight,
         )
         assertEquals(statusBarHeight, config.main.safeArea?.top)
@@ -88,7 +88,7 @@ class ImmersiveVideoSafeAreaTest {
     @Test
     fun `沉浸开启但量不到状态栏时不声明安全区`() {
         val config = config(
-            CarSessionSettings.default().copy(immersiveVideo = true),
+            CarSessionSettings.default().copy(immersiveVideo = true, mainSafeArea = CarSettingsSafeArea()),
             immersiveSafeAreaTopPx = 0,
         )
         assertEquals(0, config.main.safeArea?.top)
@@ -136,6 +136,7 @@ class ImmersiveVideoSafeAreaTest {
                     height = 1080 - 10,
                 ),
                 safeAreaDrawOutside = false,
+                mainSafeArea = CarSettingsSafeArea(),
             ),
             immersiveSafeAreaTopPx = statusBarHeight,
         )
@@ -203,7 +204,7 @@ class ImmersiveVideoSafeAreaTest {
     @Test
     fun `实测值越界时夹回画布内`() {
         val config = config(
-            CarSessionSettings.default().copy(immersiveVideo = true),
+            CarSessionSettings.default().copy(immersiveVideo = true, mainSafeArea = CarSettingsSafeArea()),
             immersiveSafeAreaTopPx = 5000,
         )
         assertEquals(1079, config.main.safeArea?.top)

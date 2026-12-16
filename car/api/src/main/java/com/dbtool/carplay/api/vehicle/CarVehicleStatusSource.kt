@@ -1,15 +1,16 @@
-package com.dbtool.carplay.api.vehicle
+﻿package com.dbtool.carplay.api.vehicle
 
 /** Read-only ICE vehicle inputs. Null is unavailable, never a fabricated zero/default. */
 data class CarVehicleStatusSnapshot(
     val fuelRangeKm: Int? = null,
+    val fuelPercent: Int? = null,
     val outsideTemperatureC: Int? = null,
     val lowFuelWarning: Boolean? = null,
     val nightMode: Boolean? = null,
 )
 
 enum class CarVehicleStatusField {
-    FUEL_RANGE, OUTSIDE_TEMPERATURE, LOW_FUEL_WARNING, NIGHT_MODE,
+    FUEL_RANGE, FUEL_PERCENT, OUTSIDE_TEMPERATURE, LOW_FUEL_WARNING, NIGHT_MODE,
 }
 
 /** Each open owns an independent lease; retiring Bluetooth must not stop the tunnel's lease. */

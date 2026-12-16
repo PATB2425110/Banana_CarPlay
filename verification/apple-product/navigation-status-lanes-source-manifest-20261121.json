@@ -1,0 +1,52 @@
+{
+  "scope": "Nine authorized UI/test changes; all other 930 frozen source/resources unchanged",
+  "files": [
+    {
+      "path": "car/ui/src/main/java/com/dbtool/carplay/ui/screens/GlassLaneGeometry.kt",
+      "bytes": 3104,
+      "sha256": "05A8161DE0FE85D2145C9B12C6B2F51FFDCD3B2681F99B9D2F09DF1BAB46B638"
+    },
+    {
+      "path": "car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCardLayout.kt",
+      "bytes": 7670,
+      "sha256": "358927729D5F2ED73E579A06EE2A975FF95B5222388FABF81388651953201B73"
+    },
+    {
+      "path": "car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCards.kt",
+      "bytes": 22821,
+      "sha256": "86931F2D751ECDCE19D617F35F74F605CA352A08A0ED7E23FAC1A924D7F52F7C"
+    },
+    {
+      "path": "car/ui/src/main/java/com/dbtool/carplay/ui/screens/OsnNavigationIcons.kt",
+      "bytes": 1971,
+      "sha256": "B9308658E47FF428A8F5A05DE6C457E1E0D16F9A4CC57ECB7301B680B188A298"
+    },
+    {
+      "path": "car/ui/src/main/java/com/dbtool/carplay/ui/screens/SettingsScreen.kt",
+      "bytes": 193581,
+      "sha256": "1DBD5333C7A46B5A8C9DF537F61A7E5095535844F97DF7BE3EBCB5D54335B525"
+    },
+    {
+      "path": "car/ui/src/test/java/com/dbtool/carplay/ui/screens/GlassLaneGeometryTest.kt",
+      "bytes": 4060,
+      "sha256": "2C0B248C1AADD8A8930E1B0EA7FBF1BE345BC4C7BC7DAAD3C098C88D2FF06177"
+    },
+    {
+      "path": "car/ui/src/test/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCardsTest.kt",
+      "bytes": 9267,
+      "sha256": "533C2D5D787E75CD3882AB238AD72D4934F1C14690174AFD2C5DF762BA9A178B"
+    },
+    {
+      "path": "car/ui/src/test/java/com/dbtool/carplay/ui/screens/OsnNavigationIconsTest.kt",
+      "bytes": 2205,
+      "sha256": "1B3C75D57484B93608E23F84A7D94A4E376B9B75BB9CF713165110FA5880A90C"
+    },
+    {
+      "path": "car/ui/src/test/java/com/dbtool/carplay/ui/screens/PhoneStatusCardTest.kt",
+      "bytes": 9245,
+      "sha256": "7313C3960E6A11809627C8B58C7E9AFF9BAC0712480C6AA22CB9BBD68DAFBAAF"
+    }
+  ],
+  "originalSourceFilesUnchanged": 1044,
+  "allSourceInputsRechecked": 939
+}

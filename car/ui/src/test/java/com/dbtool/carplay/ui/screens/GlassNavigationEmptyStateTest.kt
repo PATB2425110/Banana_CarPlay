@@ -15,7 +15,7 @@ class GlassNavigationEmptyStateTest {
         val s = source()
         val inactive = s.substringAfter("if (!active) {").substringBefore("} else {")
         assertEquals("drawNavigationWaiting(c)", inactive.trim())
-        val waiting = s.substringAfter("private fun drawNavigationWaiting(").substringBefore("/** Fixed row")
+        val waiting = s.substringAfter("private fun drawNavigationWaiting(").substringBefore("private fun drawMusicPlaceholder(")
         assertTrue(waiting.contains("Paint.Align.CENTER"))
         assertTrue(waiting.contains("150f - (metrics.ascent + metrics.descent) / 2f"))
         assertTrue(waiting.contains("c.drawText(\"等待导航信息\", 275f, baseline, p)"))

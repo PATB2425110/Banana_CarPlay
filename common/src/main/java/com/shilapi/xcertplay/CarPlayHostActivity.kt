@@ -2982,6 +2982,7 @@ class CarPlayHostActivity : ComponentActivity() {
         // ① 它是对上游枚举的穷尽式 `when`，删了 `:common` 编译不过（就是上方记的那两次教训）；
         // ② `WIFI_P2P_LEGACY` 这个枚举值本身由 PATCH-0064 加在上游枚举里，按车主边界**不回收**。
         WirelessHotspotMode.WIFI_P2P_LEGACY -> "Wi-Fi Direct 临时组网"
+        WirelessHotspotMode.GEELY_ROUTED -> "车机热点"
     }
 
     private fun menuText(
@@ -3352,7 +3353,7 @@ class CarPlayHostActivity : ComponentActivity() {
         videoHeight: Int,
         controllerGeneration: Int,
     ): AndroidMediaSink = AndroidMediaSink(
-        context = applicationContext,
+        appContext = applicationContext,
         surface = null,
         videoWidth = videoWidth,
         videoHeight = videoHeight,

@@ -57,14 +57,19 @@ internal object FdBookBroadcastPlan {
         ("$kind\u0000${itemId?.takeIf(String::isNotBlank) ?: "dbplay-current-item"}").hashCode().toLong() and 0xffff_ffffL
 
     /**
-     * A changed complete snapshot must pass ROMs which deduplicate equal playback states.
-     * Box va.a:298–307 writes 0 then the actual status; the previous DBPlay pause=2
-     * workaround was not that protocol. Never manufacture PLAYING for a paused source.
-     * Progress-only updates do not reach this method. This proves wire behavior, not
-     * that every external ROM renders refresh=0 invisibly.
+     * The initial snapshot and track or artwork changes must reach receivers that
+     * deduplicate equal playback states. Box va.a:298–307 sends 0 before the actual
+     * status for a refresh. Use the actual status alone for lyric/metadata updates
+     * so the receiver doesn't see a stop each time the text changes.
      */
-    fun statusSequence(snapshotChanged: Boolean, status: Int, lastStatus: Int, firstSnapshot: Boolean = false): List<Int> {
-        val needsRefresh = (firstSnapshot || snapshotChanged && status == lastStatus) && status != REFRESH_STATUS
+    fun statusSequence(
+        trackOrCoverChanged: Boolean,
+        status: Int,
+        lastStatus: Int,
+        firstSnapshot: Boolean = false,
+    ): List<Int> {
+        val needsRefresh = status != REFRESH_STATUS &&
+            (firstSnapshot || (trackOrCoverChanged && status == lastStatus))
         return if (needsRefresh) {
             listOf(REFRESH_STATUS, status)
         } else {

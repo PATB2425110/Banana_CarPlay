@@ -8,7 +8,7 @@ import android.view.Display
 /**
  * 一块 display 的纯数据快照（不含 Android 类型 ⇒ 可在 JVM 单测里构造）。
  *
- * 2026-10-21 实车（VIN `L6TTEST1111111114`，CS11）读数：
+ * 2026-10-21 实车（VIN `L6T7854Z7NZ361078`，CS11）读数：
  *
  * | displayId | 名称 | 尺寸 | flags | 用途 |
  * | --- | --- | --- | --- | --- |

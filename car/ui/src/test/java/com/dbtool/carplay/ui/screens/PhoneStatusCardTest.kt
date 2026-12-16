@@ -1,4 +1,4 @@
-package com.dbtool.carplay.ui.screens
+﻿package com.dbtool.carplay.ui.screens
 
 import java.io.File
 import org.junit.Assert.*
@@ -88,7 +88,7 @@ class PhoneStatusCardTest {
         assertEquals(44.8f, row.BATTERY_WIDTH * row.BATTERY_SCALE, 0.0001f)
         assertEquals(24f, row.BATTERY_HEIGHT * row.BATTERY_SCALE, 0.0001f)
         assertEquals(25.6f, row.VALUE_TEXT_SIZE * row.BATTERY_SCALE, 0.0001f)
-        assertEquals(row.RIGHT, row.SIGNAL_LEFT + row.SIGNAL_WIDTH * row.SIGNAL_SCALE, 0.0001f)
+        assertEquals(row.RIGHT - row.ICON_WIDTH, row.SIGNAL_LEFT, 0.0001f)
         val signalBottom = row.SIGNAL_TOP + row.SIGNAL_HEIGHT * row.SIGNAL_SCALE
         val batteryTop = row.BATTERY_CENTER_Y - row.BATTERY_HEIGHT * row.BATTERY_SCALE / 2f
         assertTrue(row.SIGNAL_TOP > 0f)
@@ -97,7 +97,7 @@ class PhoneStatusCardTest {
             (row.BATTERY_WIDTH + row.BATTERY_TERMINAL_EXTENT) * row.BATTERY_SCALE, 0.0001f)
         assertTrue(row.BATTERY_CENTER_Y + row.BATTERY_HEIGHT * row.BATTERY_SCALE / 2f <
             row.PERCENT_INK_BOTTOM - 26f)
-        assertEquals(64f, GlassLaneLayout.TOP - row.PERCENT_INK_BOTTOM, 0f)
+        assertEquals(44f, GlassLaneLayout.TOP - row.PERCENT_INK_BOTTOM, 0f)
         assertTrue(row.RIGHT < ImmersiveGlassCardLayout.WIDTH)
     }
     @Test fun percentageHasItsOwnRowWithStableRightEdgeAndDistanceReservation() {
@@ -106,8 +106,7 @@ class PhoneStatusCardTest {
             val inkRight = (textWidth * row.BATTERY_SCALE).toInt()
             assertEquals(row.RIGHT, row.percentageTextLeft(inkRight) + inkRight, 0f)
             val distanceRight = ImmersiveGlassCardLayout.INSTRUCTION_LEFT + row.distanceMaxWidth(textWidth)
-            assertEquals(row.DISTANCE_GAP, minOf(row.SIGNAL_LEFT, row.RIGHT - textWidth * row.BATTERY_SCALE) -
-                distanceRight, 0.0001f)
+            assertEquals(row.DISTANCE_GAP, minOf(row.SIGNAL_LEFT, row.RIGHT - textWidth * row.BATTERY_SCALE) - distanceRight, 0.0001f)
         }
         val s = source("car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCards.kt")
         val status = s.substringAfter("private fun drawPhoneStatus(").substringBefore("/** Empty state")
@@ -118,17 +117,15 @@ class PhoneStatusCardTest {
     }
     @Test fun arrowAlignmentMeasuresRasterInkAndRoadTextNotJustDrawableBounds() {
         val s = source("car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCards.kt")
-        assertTrue(s.contains("val roadBottom = text(c, navigation.road"))
-        assertTrue(s.contains("p.getTextBounds(result, 0, result.length, ink)"))
-        assertTrue(s.contains("return y + ink.bottom"))
+        assertTrue(s.contains("drawCenteredGuidanceBlock("))
+        assertTrue(s.contains("icons.drawCenteredInRect("))
         val painter = s.substringAfter("private class OsnIconPainter")
         assertTrue(painter.contains("icons.getOrPut(resource)"))
         assertTrue(painter.contains("bitmap.getPixels("))
-        assertTrue(painter.contains("ImmersiveGlassCardLayout.arrowTop(roadInkBottom, icon.inkBottom)"))
-        val distance = s.substringAfter("private fun distanceText(").substringBefore("private fun centered(")
-        assertTrue(distance.contains("ImmersiveGlassCardLayout.distanceTextSize("))
-        assertTrue(distance.contains("c.drawText(value,"))
-        assertFalse(distance.contains("breakText"))
+        assertTrue(painter.contains("drawCenteredInRect("))
+        val guidance = s.substringAfter("private fun drawCenteredGuidanceBlock(").substringBefore("private fun centered(")
+        assertTrue(guidance.contains("ImmersiveGlassCardLayout.distanceTextSize("))
+        assertTrue(guidance.contains("c.drawText(distance,"))
     }
     @Test fun settingsDescribeTwoCardsAndNoLongerPromiseAVisibleCurrentCard() {
         val settings = source("car/ui/src/main/java/com/dbtool/carplay/ui/screens/SettingsScreen.kt")

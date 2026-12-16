@@ -1,0 +1,30 @@
+﻿[
+    {
+        "module":  "shared",
+        "tests":  436,
+        "failures":  0,
+        "errors":  0,
+        "skipped":  0
+    },
+    {
+        "module":  "car\\core-bridge",
+        "tests":  1300,
+        "failures":  0,
+        "errors":  0,
+        "skipped":  0
+    },
+    {
+        "module":  "car\\ui",
+        "tests":  140,
+        "failures":  0,
+        "errors":  0,
+        "skipped":  0
+    },
+    {
+        "module":  "car\\app",
+        "tests":  22,
+        "failures":  0,
+        "errors":  0,
+        "skipped":  0
+    }
+]

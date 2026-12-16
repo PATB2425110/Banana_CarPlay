@@ -75,4 +75,22 @@ class StaleFrameDropGuardTest {
         // 修复后 heldFrame 用 System.nanoTime() 作 enqueuedNs，ageNs≈0。
         assertFalse(shouldDropStaleFrame(submittedFirstFrame = false, ageNs = 0L, maxAgeNs = maxAgeNs))
     }
+
+    @Test
+    fun syncGateResetBlocksTrailingNonRandomAccessFramesUntilNextIrap() {
+        val gate = VideoSyncGate(com.shilapi.xcertplay.airplay.VideoCodec.H265)
+        val hevcIdr = byteArrayOf(0x00, 0x00, 0x00, 0x01, (19 shl 1).toByte(), 0x01, 0x10)
+        val hevcTrail = byteArrayOf(0x00, 0x00, 0x00, 0x01, (1 shl 1).toByte(), 0x01, 0x20)
+
+        assertTrue(gate.accept(hevcIdr))
+        assertTrue(gate.accept(hevcTrail))
+
+        // 触发丢帧/断链重置后，后续 P/B 帧必须拦截，直到下一个 IRAP 到来
+        gate.reset()
+        assertTrue(gate.waitingForRandomAccess)
+        assertFalse(gate.accept(hevcTrail))
+        assertTrue(gate.accept(hevcIdr))
+        assertFalse(gate.waitingForRandomAccess)
+        assertTrue(gate.accept(hevcTrail))
+    }
 }

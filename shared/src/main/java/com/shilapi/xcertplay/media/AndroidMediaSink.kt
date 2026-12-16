@@ -1,4 +1,4 @@
-package com.shilapi.xcertplay.media
+﻿package com.shilapi.xcertplay.media
 
 import android.content.Context
 import android.media.AudioManager
@@ -11,6 +11,8 @@ import android.media.MediaCodecList
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.os.Build
+import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import com.shilapi.xcertplay.airplay.AudioCodecKind
@@ -30,7 +32,7 @@ import java.util.concurrent.LinkedBlockingQueue
  * played through AudioTrack. Call [close] when the session tears down.
  */
 class AndroidMediaSink(
-    private val context: Context,
+    private val appContext: Context,
     surface: Surface? = null,
     private val videoWidth: Int = 1280,
     private val videoHeight: Int = 720,
@@ -301,6 +303,7 @@ class AndroidMediaSink(
             videoDecoders.remove(type)?.close()
             pendingVideoCodec.remove(type)
             videoRecoveryHandlers.remove(type)
+            lastVideoConfigs.remove(type)
             // 镜像是同一条流的消费者：流停了，旧 config 立即作废；Surface 保留，
             // 新流会重新发 SPS/PPS，届时 gate 会再回放一次。
             mirrorKeysFor(type).forEach { key ->
@@ -330,7 +333,7 @@ class AndroidMediaSink(
 
     override fun onMicrophoneStarted(type: Int, config: MicrophoneConfig) {
         val uplink = microphoneUplinks.computeIfAbsent(type) {
-            MicrophoneUplink(context, config, microphoneGainPercent)
+            MicrophoneUplink(appContext, config, microphoneGainPercent)
         }
         if (!uplink.start()) microphoneUplinks.remove(type, uplink)
     }
@@ -463,6 +466,7 @@ class AndroidMediaSink(
             mediaBufferMillis,
             mediaMetricsMonitor,
             mediaOutputGain,
+            appContext,
         ).also { audioRenderers[type] = it }
     }
 
@@ -638,10 +642,11 @@ private class VideoDecoder(
                                     Log.i(
                                         TAG,
                                         "video stale queued frame dropped (waited ${ageNs / 1_000_000}ms > " +
-                                            "${MAX_FRAME_AGE_NS / 1_000_000}ms); queued=${queue.size}; requesting keyframe",
+                                            "${MAX_FRAME_AGE_NS / 1_000_000}ms); queued=${queue.size}; resyncing at keyframe",
                                     )
                                 }
-                                needsKeyFrame = true
+                                // 禁止只丢单帧造成参考链断裂花屏：整批清掉残余帧 + 重置 syncGate 等关键帧
+                                resyncAtRandomAccess(dropQueued = true, recreateDecoder = false)
                             } else {
                                 // Preserve the initial random access picture until a Surface exists.
                                 heldFrame = if (outputSurface == null) job else null
@@ -654,8 +659,7 @@ private class VideoDecoder(
                     throw error
                 } catch (error: Exception) {
                     if (running) Log.e(TAG, "video decoder failed; restarting at random access", error)
-                    releaseDecoder()
-                    needsKeyFrame = true
+                    resyncAtRandomAccess(dropQueued = true, recreateDecoder = true)
                 }
             }
         } catch (_: InterruptedException) {
@@ -705,10 +709,7 @@ private class VideoDecoder(
             setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, MAX_INPUT_SIZE)
             setByteBuffer("csd-0", ByteBuffer.wrap(csd))
             if (pps != null) setByteBuffer("csd-1", ByteBuffer.wrap(pps))
-            // Unspecified VUI fields remain unspecified; do not force full range or BT.709.
-            if (parameters.colorStandard != -1) setInteger(MediaFormat.KEY_COLOR_STANDARD, parameters.colorStandard)
-            if (parameters.colorRange != -1) setInteger(MediaFormat.KEY_COLOR_RANGE, parameters.colorRange)
-            if (parameters.colorTransfer != -1) setInteger(MediaFormat.KEY_COLOR_TRANSFER, parameters.colorTransfer)
+            // 对齐 CyanRide：不手动覆盖 KEY_COLOR_*，交给解码器按码流 VUI 自行输出，避免车机 Limited/Full Range 错配导致重连泛白。
             setInteger(MediaFormat.KEY_PRIORITY, 0)
         }
         val next = createDecoder(mime)
@@ -917,6 +918,8 @@ private class VideoDecoder(
             }
         }
         releaseDecoder()
+        needsKeyFrame = true
+        lastKeyFrameRequestNs = 0L
         lastConfig?.let(::configureDecoder)
     }
 
@@ -970,10 +973,10 @@ private class VideoDecoder(
                     Log.i(
                         TAG,
                         "video frame dropped (decoder behind by ${ageUs / 1000}ms, " +
-                            "pending=$waitingFrames); requesting keyframe",
+                            "pending=$waitingFrames); resyncing at keyframe",
                     )
                 }
-                needsKeyFrame = true
+                resyncAtRandomAccess(dropQueued = true, recreateDecoder = false)
                 return
             }
         }
@@ -1068,6 +1071,14 @@ private class VideoDecoder(
         )
     }
 
+    private fun resyncAtRandomAccess(dropQueued: Boolean, recreateDecoder: Boolean) {
+        if (recreateDecoder) releaseDecoder()
+        if (dropQueued) queue.discardFrames()
+        syncGate?.reset()
+        needsKeyFrame = true
+        lastKeyFrameRequestNs = 0L
+    }
+
     @Synchronized
     private fun releaseDecoder() {
         val codec = decoder
@@ -1127,6 +1138,7 @@ private class AudioRenderer(
     private val mediaBufferMillis: Int,
     mediaMetricsMonitor: MediaMetricsMonitor?,
     private val mediaOutputGain: MediaOutputGain,
+    private val appContext: Context,
 ) : Closeable {
     private data class AudioPacket(val rtp: ByteArray, val sample: Int)
 
@@ -1140,6 +1152,8 @@ private class AudioRenderer(
     private var track: AudioTrack? = null
     private var pcm = ByteArray(64 * 1024)
     private var playbackStarted = false
+    private var suppressedByHfp = false
+    private var lastHfpCheckMs = 0L
     private var prebufferBytes = 0
     private var startThresholdBytes = 0
     private var fadeApplied = false
@@ -1168,6 +1182,8 @@ private class AudioRenderer(
     fun start() {
         if (started) return
         started = true
+        // 预热 HFP Client 代理与广播监听，确保首次微信/电话来电时就能立即识别原厂蓝牙振铃。
+        HfpRingSuppression.detectReason(appContext, includeActiveRingPlayback = false)
         thread.start()
     }
 
@@ -1227,6 +1243,7 @@ private class AudioRenderer(
     }
 
     private fun run() {
+        runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO) }
         try {
             when (format.codec) {
                 AudioCodecKind.AAC_LC -> configureCodec(MediaFormat.MIMETYPE_AUDIO_AAC)
@@ -1611,7 +1628,14 @@ private class AudioRenderer(
 
     private fun feedCodec(payload: ByteArray, presentationTimeUs: Long) {
         val codec = codec ?: return
-        val index = codec.dequeueInputBuffer(INPUT_TIMEOUT_US)
+        var index = codec.dequeueInputBuffer(INPUT_TIMEOUT_US)
+        var retries = 0
+        while (index < 0 && running && retries < MAX_INPUT_RETRIES) {
+            // 输入槽满往往是因为输出缓冲未及时排空：先 drain 输出再重试，避免无谓丢掉音频帧。
+            drainCodec(codec)
+            index = codec.dequeueInputBuffer(INPUT_TIMEOUT_US)
+            retries++
+        }
         if (index < 0) {
             inputDropped++
             if (inputDropped == 1) {
@@ -1684,6 +1708,29 @@ private class AudioRenderer(
 
     private fun writePcm(data: ByteArray, offset: Int = 0, length: Int = data.size) {
         val track = track ?: return
+        val isAlertType = HfpRingSuppression.isAlertOrRingtoneType(format.audioType)
+        if (suppressedByHfp) return
+        if (isAlertType && playbackStarted) {
+            val nowMs = SystemClock.elapsedRealtime()
+            if (nowMs - lastHfpCheckMs >= HFP_MID_STREAM_CHECK_MS) {
+                lastHfpCheckMs = nowMs
+                val reason = HfpRingSuppression.detectReason(appContext, includeActiveRingPlayback = false)
+                if (reason != null) {
+                    suppressedByHfp = true
+                    runCatching {
+                        track.setVolume(0f)
+                        track.pause()
+                        track.flush()
+                    }
+                    Log.i(
+                        TAG,
+                        "audio playback muted mid-stream type=${format.payloadType} " +
+                            "audioType=${format.audioType.lowercase()} reason=$reason",
+                    )
+                    return
+                }
+            }
+        }
         if (!firstPcmLogged && length > 0) {
             firstPcmLogged = true
             val end = minOf(data.size, offset + minOf(length, 16))
@@ -1723,9 +1770,29 @@ private class AudioRenderer(
             if (!playbackStarted) {
                 prebufferBytes += count
                 if (prebufferBytes >= startThresholdBytes) {
-                    track.play()
-                    playbackStarted = true
-                    Log.i(TAG, "audio playback started type=${format.payloadType}")
+                    // 防双铃声：alert/ringtone 流在原厂蓝牙（HFP Client / SCO / 振铃）已激活时，
+                    // 跳过 CarPlay 铃声起播并丢弃后续 PCM，避免原厂铃声 + CarPlay 铃声双响。
+                    val reason = if (isAlertType) {
+                        HfpRingSuppression.detectReason(appContext, includeActiveRingPlayback = true)
+                    } else {
+                        null
+                    }
+                    if (reason != null) {
+                        suppressedByHfp = true
+                        playbackStarted = true
+                        runCatching { track.flush() }
+                        Log.i(
+                            TAG,
+                            "audio playback suppressed type=${format.payloadType} " +
+                                "audioType=${format.audioType.lowercase()} reason=$reason",
+                        )
+                        return
+                    } else {
+                        track.play()
+                        playbackStarted = true
+                        lastHfpCheckMs = SystemClock.elapsedRealtime()
+                        Log.i(TAG, "audio playback started type=${format.payloadType}")
+                    }
                 }
             }
         }
@@ -1844,11 +1911,13 @@ private class AudioRenderer(
         const val OPUS_CODEC_DELAY_NANOS = 6_500_000L
         const val OPUS_SEEK_PRE_ROLL_NANOS = 80_000_000L
         const val INPUT_TIMEOUT_US = 10_000L
+        const val MAX_INPUT_RETRIES = 4
         const val MAX_QUEUED_PACKETS = 64
         const val MIN_TRACK_BUFFER_BYTES = 16 * 1024
         const val MIN_START_BUFFER_BYTES = 4 * 1024
         const val PREBUFFER_WRITE_CHUNK_BYTES = 2 * 1024
         const val DECODED_BUFFER_LOG_INTERVAL = 50
+        const val HFP_MID_STREAM_CHECK_MS = 100L
         const val AUDIO_TIMESTAMP_INTERVAL_NS = 200_000_000L
         const val NANOS_PER_SECOND = 1_000_000_000L
         const val BYTES_PER_PCM_16_SAMPLE = 2

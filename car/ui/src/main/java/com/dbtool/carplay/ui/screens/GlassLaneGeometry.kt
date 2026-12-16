@@ -1,11 +1,8 @@
 package com.dbtool.carplay.ui.screens
 
-import kotlin.math.cos
-import kotlin.math.sin
-
 internal data class LanePoint(val x: Float, val y: Float)
 
-/** The lane row keeps its existing region; every visible arrow has the same top and baseline. */
+/** Lane arrows share a baseline and a common maximum height. */
 internal object GlassLaneLayout {
     const val LEFT = 188f
     const val WIDTH = 326f
@@ -39,40 +36,26 @@ internal data class GlassLaneInk(
     fun topAt(rowScale: Float): Float = GlassLaneLayout.BOTTOM - bottom * scaleToLaneHeight * rowScale
 }
 
-/**
- * Exact-angle fallback only for bearings without an existing large OSN resource. Uses the large
- * straight arrow's filled 64-unit head profile and an angular, upright shaft, never the old cubic
- * lane curve. Cardinal/diagonal/U-turn directions use the actual large-arrow vector resources.
- */
-internal data class GlassLaneBranch(
-    val start: LanePoint,
-    val bend: LanePoint,
-    val neck: LanePoint,
-    val tip: LanePoint,
-    val heading: LanePoint,
-    val head: List<LanePoint>,
-)
+internal object GlassCompactLaneTurn {
+    const val BEND_Y = -GlassLaneLayout.HEIGHT / 2f
+    // Head coordinates are from osn_navi_turn_left. Keep its proportions and shorten the stem.
+    private const val TURN_SCALE = GlassLaneLayout.HEIGHT / (62.4f - 1.9716f)
 
-internal fun glassLaneBranch(bearing: Int): GlassLaneBranch? {
-    val angle = glassLaneBearing(bearing) ?: return null
-    val radians = Math.toRadians(angle.toDouble())
-    val direction = LanePoint(sin(radians).toFloat(), -cos(radians).toFloat())
-    val side = LanePoint(cos(radians).toFloat(), sin(radians).toFloat())
-    val bend = LanePoint(0f, -36f)
-    val tip = LanePoint(bend.x + direction.x * 26f, bend.y + direction.y * 26f)
-    fun point(across: Float, back: Float) =
-        LanePoint(tip.x + side.x * across - direction.x * back,
-            tip.y + side.y * across - direction.y * back)
-    return GlassLaneBranch(
-        start = LanePoint(0f, 0f),
-        bend = bend,
-        neck = point(0f, 15.3144f),
-        tip = tip,
-        heading = direction,
-        head = listOf(
-            point(0f, 0f), point(-17.2284f, 17.2284f), point(-11.5716f, 22.8853f),
-            point(-4f, 15.3144f), point(4f, 15.3144f), point(11.5716f, 22.8853f),
-            point(17.2284f, 17.2284f),
-        ),
+    private fun point(x: Float, y: Float) =
+        LanePoint((x - 47.999f) * TURN_SCALE, BEND_Y + (y - 19.2f) * TURN_SCALE)
+
+    val outline = listOf(
+        point(25.9706f, 1.9716f),
+        point(8.7422f, 19.2f),
+        point(25.9706f, 36.4284f),
+        point(31.6275f, 30.7716f),
+        point(24.0559f, 23.2f),
+        point(43.999f, 23.2f),
+        LanePoint(-4f * TURN_SCALE, 0f),
+        LanePoint(4f * TURN_SCALE, 0f),
+        point(51.999f, 15.2f),
+        point(24.0559f, 15.2f),
+        point(31.6275f, 7.6284f),
     )
+    val halfWidth = -outline.minOf { it.x }
 }

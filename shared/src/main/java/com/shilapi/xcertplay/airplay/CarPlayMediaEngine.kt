@@ -107,7 +107,9 @@ class CarPlayMediaEngine(
                         sink.onVideoRecoveryHandler(type, null)
                         sink.onScreenStreamActive(type, false)
                     }
-                    session.close()
+                    // Clean TCP EOF on a screen stream (e.g. TEARDOWN type == 110) must not
+                    // tear down the AirPlay control session or active 100/101/102 audio threads.
+                    if (cause != null) session.close()
                 }
             },
         )
@@ -296,15 +298,17 @@ class CarPlayMediaEngine(
 
     override fun onTeardown(session: AirPlaySession, type: Int) {
         if (type == STREAM_TYPE_DATA) clearPendingIapTunnel(session)
+        if (isScreenStreamType(type)) {
+            streams.remove(StreamKey(session, type))?.close()
+            sink.onVideoRecoveryHandler(type, null)
+            sink.onScreenStreamActive(type, false)
+            return
+        }
         stopMicrophone(StreamKey(session, type))
         audioMeta.remove(type)
         audioCaptures.remove(type)?.close()
         sink.onAudioStopped(type)
         streams.remove(StreamKey(session, type))?.close()
-        if (isScreenStreamType(type)) {
-            sink.onVideoRecoveryHandler(type, null)
-            sink.onScreenStreamActive(type, false)
-        }
     }
 
     override fun onSessionClosed(session: AirPlaySession) {

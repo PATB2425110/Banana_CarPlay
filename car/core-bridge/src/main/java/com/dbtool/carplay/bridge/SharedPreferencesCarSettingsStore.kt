@@ -166,6 +166,10 @@ class SharedPreferencesCarSettingsStore(
                 prefs.getInt("immersive_navigation_safe_width", d.immersiveNavigationSafeArea.width),
                 prefs.getInt("immersive_navigation_safe_height", d.immersiveNavigationSafeArea.height),
             ).takeUnless { it.isEmpty } ?: d.immersiveNavigationSafeArea,
+            splitScreenEnabled = prefs.getBoolean("split_screen_enabled", false),
+            splitScreenMode = prefs.getInt("split_screen_mode", 0).coerceIn(0, 4),
+            splitScreenSwapped = prefs.getBoolean("split_screen_swapped", false),
+            splitScreenSmoothDock = prefs.getBoolean("split_screen_smooth_dock", false),
             safeAreaDrawOutside = prefs.getBoolean(KEY_SAFE_OUTSIDE, d.safeAreaDrawOutside),
             clusterSafeAreaDrawOutside = prefs.getBoolean(KEY_CLUSTER_SAFE_OUTSIDE, d.clusterSafeAreaDrawOutside),
             // 沉浸默认关。已存过 true 的安装由 migrateImmersiveVideoDefaultOff 改回。
@@ -347,6 +351,10 @@ class SharedPreferencesCarSettingsStore(
             .putInt("immersive_navigation_safe_y", settings.immersiveNavigationSafeArea.y)
             .putInt("immersive_navigation_safe_width", settings.immersiveNavigationSafeArea.width)
             .putInt("immersive_navigation_safe_height", settings.immersiveNavigationSafeArea.height)
+            .putBoolean("split_screen_enabled", settings.splitScreenEnabled)
+            .putInt("split_screen_mode", settings.splitScreenMode.coerceIn(0, 4))
+            .putBoolean("split_screen_swapped", settings.splitScreenSwapped)
+            .putBoolean("split_screen_smooth_dock", settings.splitScreenSmoothDock)
             .putInt(KEY_MAIN_SAFE_Y, settings.mainSafeArea.y)
             .putInt(KEY_MAIN_SAFE_WIDTH, settings.mainSafeArea.width)
             .putInt(KEY_MAIN_SAFE_HEIGHT, settings.mainSafeArea.height)

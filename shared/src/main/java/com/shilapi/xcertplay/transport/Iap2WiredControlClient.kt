@@ -32,6 +32,7 @@ class Iap2WiredControlClient(
         onIncoming: (Iap2Frame) -> Unit = {},
         onProgress: (String) -> Unit = {},
         vehicleStatusProvider: Iap2VehicleStatusProvider? = null,
+        shouldRetryCarPlayStart: () -> Boolean = { false },
     ): Iap2WiredControlResult {
         require(availableCurrentMilliAmps in 0..0xffff) {
             "availableCurrentMilliAmps must be in 0..65535"
@@ -83,14 +84,19 @@ class Iap2WiredControlClient(
             // The control session is long-lived. Poll timeouts only wake this loop; they do not end it.
             while (true) {
                 vehicleStatus.poll()
+                if (carPlayStartSessions in 1..2 && shouldRetryCarPlayStart()) {
+                    sendDuringControl(carPlayStartSession(endpoint))
+                    carPlayStartSessions++
+                    onProgress("iap2 tx=0x4301 carplay-start-session (retry after ncm ready)")
+                }
                 if (locationActive && sendLatestLocation(locationProvider) && !locationSentLogged) {
                     locationSentLogged = true
                     onProgress("iap2 tx=0xfffb location-information")
                 }
-                val pollTimeout = if (locationActive || vehicleStatus.active) {
-                    LOCATION_POLL_INTERVAL_MILLIS
-                } else {
-                    CONTROL_POLL_INTERVAL_MILLIS
+                val pollTimeout = when {
+                    carPlayStartSessions in 1..2 -> CARPLAY_RETRY_POLL_INTERVAL_MILLIS
+                    locationActive || vehicleStatus.active -> LOCATION_POLL_INTERVAL_MILLIS
+                    else -> CONTROL_POLL_INTERVAL_MILLIS
                 }
                 val incoming = session.recv(pollTimeout)
                 if (incoming == null) {
@@ -191,6 +197,7 @@ class Iap2WiredControlClient(
     companion object {
         private const val CARPLAY_AVAILABILITY = 0x4300
         private const val CARPLAY_START_SESSION = 0x4301
+        private const val CARPLAY_RETRY_POLL_INTERVAL_MILLIS = 100L
         private const val LOCATION_POLL_INTERVAL_MILLIS = 1_000L
         private const val CONTROL_POLL_INTERVAL_MILLIS = 60_000L
         private const val CONTROL_SEND_TIMEOUT_MILLIS = 5_000L

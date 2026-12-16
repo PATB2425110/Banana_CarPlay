@@ -1,6 +1,7 @@
 package com.dbtool.carplay.ecarx.media
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,13 +22,14 @@ class FdBookBroadcastPlanTest {
         assertEquals(0L, FdBookBroadcastPlan.debounceDelay(2000, 700, 1500))
     }
 
-    @Test fun `同曲歌词变化不能伪造暂停且封面URL保持不变`() {
+    @Test fun `同曲歌词变化只发真实状态且封面URL保持不变`() {
         val cover = "http://127.0.0.1/cover.jpg?v=4"
         assertNotEquals(
             FdBookBroadcastPlan.fingerprint("歌词一", "歌手", cover, 3, 180000),
             FdBookBroadcastPlan.fingerprint("歌词二", "歌手", cover, 3, 180000),
         )
         assertEquals(listOf(3), FdBookBroadcastPlan.statusSequence(false, 3, 3))
+        assertEquals(listOf(2), FdBookBroadcastPlan.statusSequence(false, 2, 2))
         assertEquals(false, FdBookBroadcastPlan.shouldRebroadcastForCover(cover, cover, 2000))
     }
 
@@ -91,15 +93,15 @@ class FdBookBroadcastPlanTest {
     // -------------------------------------------------------- 切歌状态跳变
 
     /**
-     * 播放中内容变化必须让同状态去重的接收端受理，但不能伪造暂停。
+     * 播放中曲目或封面变化必须让同状态去重的接收端受理。
      *
      * 服务端 `if (playStatus == 上次playStatus) return;` 会把整条广播丢掉，
      * 连歌名都不读 ⇒ 卡片不跟着切歌。这是"歌名变了但卡片不更新"的唯一原因。
      */
     @Test
-    fun `播放中快照变化先发盒子刷新值而非暂停`() {
+    fun `播放中切歌或换封面先发盒子刷新值`() {
         val sequence = FdBookBroadcastPlan.statusSequence(
-            snapshotChanged = true,
+            trackOrCoverChanged = true,
             status = FdBookBroadcaster.PLAY_STATUS_PLAYING,
             lastStatus = FdBookBroadcaster.PLAY_STATUS_PLAYING,
         )
@@ -109,11 +111,11 @@ class FdBookBroadcastPlanTest {
         )
     }
 
-    /** 没切歌（只是进度/封面刷新）时不该制造跳变——否则卡片会闪。 */
+    /** 同一曲目、同一封面的元数据变化只发送真实状态。 */
     @Test
-    fun `没切歌只发一条`() {
+    fun `曲目和封面都未变只发一条`() {
         val sequence = FdBookBroadcastPlan.statusSequence(
-            snapshotChanged = false,
+            trackOrCoverChanged = false,
             status = FdBookBroadcaster.PLAY_STATUS_PLAYING,
             lastStatus = FdBookBroadcaster.PLAY_STATUS_PLAYING,
         )
@@ -126,7 +128,7 @@ class FdBookBroadcastPlanTest {
         assertEquals(
             listOf(FdBookBroadcaster.PLAY_STATUS_PAUSED),
             FdBookBroadcastPlan.statusSequence(
-                snapshotChanged = true,
+                trackOrCoverChanged = true,
                 status = FdBookBroadcaster.PLAY_STATUS_PAUSED,
                 lastStatus = FdBookBroadcaster.PLAY_STATUS_PLAYING,
             ),
@@ -134,7 +136,7 @@ class FdBookBroadcastPlanTest {
         assertEquals(
             listOf(FdBookBroadcaster.PLAY_STATUS_PLAYING),
             FdBookBroadcastPlan.statusSequence(
-                snapshotChanged = true,
+                trackOrCoverChanged = true,
                 status = FdBookBroadcaster.PLAY_STATUS_PLAYING,
                 lastStatus = FdBookBroadcaster.PLAY_STATUS_PAUSED,
             ),
@@ -142,14 +144,14 @@ class FdBookBroadcastPlanTest {
     }
 
     /**
-     * 暂停中内容变化也必须刷新，但不允许发送PLAYING来假装恢复播放。
+     * 暂停中换曲或换封面时，刷新后应恢复真实的暂停状态。
      */
     @Test
     fun `暂停中刷新后仍保持暂停不假播放`() {
         assertEquals(
             listOf(FdBookBroadcastPlan.REFRESH_STATUS, FdBookBroadcaster.PLAY_STATUS_PAUSED),
             FdBookBroadcastPlan.statusSequence(
-                snapshotChanged = true,
+                trackOrCoverChanged = true,
                 status = FdBookBroadcaster.PLAY_STATUS_PAUSED,
                 lastStatus = FdBookBroadcaster.PLAY_STATUS_PAUSED,
             ),
@@ -290,5 +292,40 @@ class FdBookBroadcastPlanTest {
         assertEquals(3, FdBookBroadcaster.PLAY_STATUS_PLAYING)
         assertEquals(2, FdBookBroadcaster.PLAY_STATUS_PAUSED)
         assertEquals(0, FdBookBroadcaster.PLAY_STATUS_STOPPED)
+    }
+
+    /**
+     * TX_REFRESH 刷新通道的接线契约（同曲歌词标题被同状态接收端忽略的解法）。
+     *
+     * 照搬 CyanRide 实车验证的做法：数据广播走有序广播，投递回执后对
+     * OnlineMusicService 的 IMusicManager 发 TX_REFRESH(17)；广播常量与
+     * 事务码逐字符固定，心跳保持普通广播且不触发刷新。
+     */
+    @Test
+    fun `数据广播接线为有序广播加TX_REFRESH且心跳不带刷新`() {
+        val root = generateSequence(java.io.File(".").canonicalFile) { it.parentFile }
+            .first { java.io.File(it, "shared/src/main").isDirectory }
+        val code = java.io.File(root,
+            "car/platform-ecarx/src/main/java/com/dbtool/carplay/ecarx/media/FdBookBroadcaster.kt").readText()
+        // 数据广播走有序广播并在回执里触发刷新。
+        assertTrue(code.contains("dispatchOrdered(intent, \"数据\")"))
+        assertTrue(code.contains("sendOrderedBroadcast"))
+        assertTrue(code.contains("refreshOnlineMusic()"))
+        // 事务协议逐字符固定（勿改字符串）。
+        assertTrue(code.contains("\"com.geely.service.ONLINE_MUSIC\""))
+        assertTrue(code.contains("\"com.geely.online.service.OnlineMusicService\""))
+        assertTrue(code.contains("\"com.geely.online.music.IMusicManager\""))
+        assertTrue("17", code.contains("ONLINE_MUSIC_TX_REFRESH = 17"))
+        // release 必须解绑，避免每个 attach 周期泄漏服务连接。
+        assertTrue(code.contains("unbindService(onlineConnection)"))
+        // 心跳保持普通广播，不得触发刷新（否则每 2s 一次无谓事务）。
+        val heartbeat = code.substringAfter("private fun sendAppStatusBroadcast() {").substringBefore("}")
+        assertTrue(heartbeat.contains("dispatch(Intent()"))
+        assertFalse(heartbeat.contains("dispatchOrdered"))
+        assertFalse(heartbeat.contains("refreshOnlineMusic"))
+        // 数据广播不得再走普通 dispatch（防回潮）。
+        val sendData = code.substringAfter("private fun sendDataBroadcast(").substringBefore("private fun dispatchOrdered")
+        assertFalse(sendData.contains("dispatch(intent,"))
+        assertTrue(sendData.contains("dispatchOrdered(intent,"))
     }
 }

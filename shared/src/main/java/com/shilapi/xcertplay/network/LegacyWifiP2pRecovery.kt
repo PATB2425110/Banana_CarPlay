@@ -5,7 +5,7 @@ package com.shilapi.xcertplay.network
  *
  * ## 为什么会有这个文件（2026-10-10，真车日志）
  *
- * 诊断包 `1791546694008_e2f499c9_67b3c24af6b5`（VIN `L6TTEST1111111111`，
+ * 诊断包 `1791546694008_e2f499c9_67b3c24af6b5`（VIN `L6T7854ZXPZ381425`，
  * 同一台车在 ADB 模式下是 `d5ddb4312da1`）里，`P2P_DIRECT` 模式 **7 次会话尝试全部**
  * 停在同一条栈上：
  *

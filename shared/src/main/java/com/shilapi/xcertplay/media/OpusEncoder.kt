@@ -24,7 +24,7 @@ internal class OpusEncoder(
     private var backend: OpusBackend = run {
         // ---------------------------------------------------------------- 2026-10-08 改
         //
-        // 现场（VIN L6TTEST1111111112 / QUALCOMM CS11 / Android 9）日志：
+        // 现场（VIN L6T7854Z0NZ359642 / QUALCOMM CS11 / Android 9）日志：
         //
         //   W xcertplay-usb: Opus encoder fallback: system encoder unavailable:
         //                    Failed to initialize audio/opus, error 0xfffffffe

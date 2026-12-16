@@ -1,0 +1,61 @@
+﻿--------- beginning of main
+10-24 20:58:04.969 I/DIMPROTOCOL_HAL(  817): msg_received_cb
+10-24 20:58:04.969 I/DIMPROTOCOL_HAL(  817): DIMProtocol msg_received_cb::recieved [ 01]
+10-24 20:58:04.969 I/DIMPROTOCOL_HAL(  817): DIMProtocol---->getDIMProtocol
+10-24 20:58:04.969 I/DIMPROTOCOL_HAL(  817): DIMProtocol getCallback
+10-24 20:58:04.969 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:04.970 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:04.970 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:04.973 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:04.974 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:05.539 I/DIMPROTOCOL_HAL(  817): msg_received_cb
+10-24 20:58:05.539 I/DIMPROTOCOL_HAL(  817): DIMProtocol msg_received_cb::recieved [ 01]
+10-24 20:58:05.539 I/DIMPROTOCOL_HAL(  817): DIMProtocol---->getDIMProtocol
+10-24 20:58:05.539 I/DIMPROTOCOL_HAL(  817): DIMProtocol getCallback
+10-24 20:58:05.539 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:05.539 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:05.543 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:05.543 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:06.109 I/DIMPROTOCOL_HAL(  817): msg_received_cb
+10-24 20:58:06.109 I/DIMPROTOCOL_HAL(  817): DIMProtocol msg_received_cb::recieved [ 01]
+10-24 20:58:06.109 I/DIMPROTOCOL_HAL(  817): DIMProtocol---->getDIMProtocol
+10-24 20:58:06.109 I/DIMPROTOCOL_HAL(  817): DIMProtocol getCallback
+10-24 20:58:06.109 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:06.114 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:06.115 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+--------- beginning of system
+10-24 20:58:06.679 I/DIMPROTOCOL_HAL(  817): msg_received_cb
+10-24 20:58:06.679 I/DIMPROTOCOL_HAL(  817): DIMProtocol msg_received_cb::recieved [ 01]
+10-24 20:58:06.679 I/DIMPROTOCOL_HAL(  817): DIMProtocol---->getDIMProtocol
+10-24 20:58:06.679 I/DIMPROTOCOL_HAL(  817): DIMProtocol getCallback
+10-24 20:58:06.679 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:06.683 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:06.683 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:07.249 I/DIMPROTOCOL_HAL(  817): msg_received_cb
+10-24 20:58:07.249 I/DIMPROTOCOL_HAL(  817): DIMProtocol msg_received_cb::recieved [ 01]
+10-24 20:58:07.249 I/DIMPROTOCOL_HAL(  817): DIMProtocol---->getDIMProtocol
+10-24 20:58:07.249 I/DIMPROTOCOL_HAL(  817): DIMProtocol getCallback
+10-24 20:58:07.249 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:07.253 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:07.253 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:07.819 I/DIMPROTOCOL_HAL(  817): msg_received_cb
+10-24 20:58:07.819 I/DIMPROTOCOL_HAL(  817): DIMProtocol msg_received_cb::recieved [ 01]
+10-24 20:58:07.819 I/DIMPROTOCOL_HAL(  817): DIMProtocol---->getDIMProtocol
+10-24 20:58:07.819 I/DIMPROTOCOL_HAL(  817): DIMProtocol getCallback
+10-24 20:58:07.819 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:07.824 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:07.824 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:08.399 I/DIMPROTOCOL_HAL(  817): msg_received_cb
+10-24 20:58:08.399 I/DIMPROTOCOL_HAL(  817): DIMProtocol msg_received_cb::recieved [ 01]
+10-24 20:58:08.399 I/DIMPROTOCOL_HAL(  817): DIMProtocol---->getDIMProtocol
+10-24 20:58:08.399 I/DIMPROTOCOL_HAL(  817): DIMProtocol getCallback
+10-24 20:58:08.399 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:08.404 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:08.404 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:08.969 I/DIMPROTOCOL_HAL(  817): msg_received_cb
+10-24 20:58:08.969 I/DIMPROTOCOL_HAL(  817): DIMProtocol msg_received_cb::recieved [ 01]
+10-24 20:58:08.969 I/DIMPROTOCOL_HAL(  817): DIMProtocol---->getDIMProtocol
+10-24 20:58:08.969 I/DIMPROTOCOL_HAL(  817): DIMProtocol getCallback
+10-24 20:58:08.970 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:08.974 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1
+10-24 20:58:08.974 D/DIMProtocolServiceImpl( 1917): HUDMode come from DIM:1

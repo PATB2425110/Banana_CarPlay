@@ -237,6 +237,15 @@ class Iap2IdentificationClient(private val session: Iap2Session) {
                     string(1, "Media Playback Remote")
                     u8(2, 1)
                 }
+                if (config.vehicleStatusUpdatesEnabled) {
+                    group(21) {
+                        u16(0, 0)
+                        string(1, "Vehicle Status")
+                        void(2)
+                        void(3)
+                        void(4)
+                    }
+                }
                 if (config.locationInformationEnabled) {
                     group(22) {
                         u16(0, 0)

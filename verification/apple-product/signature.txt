@@ -1,0 +1,18 @@
+﻿Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V2 Signer: certificate DN: CN=DBPlay, OU=CarPlay Extension, O=DBPlay, L=Shenzhen, ST=Guangdong, C=CN
+V2 Signer: certificate SHA-256 digest: 30ded7ab47342f2b3a4746f42c37544cdd6ed181d1e257c37d3c3cc93756a97e
+V2 Signer: certificate SHA-1 digest: a1d3d6520140a9288d63265f9ba28ee844c42c36
+V2 Signer: certificate MD5 digest: 02dde44effac8ab2d0776200c47e2d4a
+V2 Signer: key algorithm: RSA
+V2 Signer: key size (bits): 4096
+V2 Signer: public key SHA-256 digest: 2b8c6a29c66292f59ccc322dc161604da7ee286364e2e596dfa569bcebabbcfb
+V2 Signer: public key SHA-1 digest: 52aa01c26b32cad66688667e08e655a0b9f4361e
+V2 Signer: public key MD5 digest: 47b2379b75e56fa8a85d5d503c75d02c

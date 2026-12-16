@@ -10,7 +10,7 @@ import org.junit.Test
 /**
  * `OpusEncoder` 的兜底与「进程内记忆」行为。
  *
- * 现场背景（VIN L6TTEST1111111112 / QUALCOMM CS11 / Android 9）：
+ * 现场背景（VIN L6T7854Z0NZ359642 / QUALCOMM CS11 / Android 9）：
  * 该车机的系统 Opus 编码器不存在，`MediaCodec.createEncoderByType("audio/opus")`
  * 抛 `Failed to initialize audio/opus, error 0xfffffffe`（ENOENT）。上游实现在**每次**
  * 建链时都重试一遍系统编码器 —— 白花一次 MediaCodec 创建，还每次刷一行 W。

@@ -1,4 +1,4 @@
-package com.dbtool.carplay.geely.vehicle
+﻿package com.dbtool.carplay.geely.vehicle
 
 import com.dbtool.carplay.api.vehicle.CarVehicleStatusField
 import com.dbtool.carplay.api.vehicle.CarVehicleStatusSnapshot
@@ -25,9 +25,9 @@ internal interface GeelyVehicleWorker {
     fun close(cleanup: () -> Unit)
 }
 
-internal class GeelyVehicleExecutor : GeelyVehicleWorker {
+internal class GeelyVehicleExecutor(threadName: String = "geely-vehicle-status") : GeelyVehicleWorker {
     private val executor = ScheduledThreadPoolExecutor(1) { task ->
-        Thread(task, "geely-vehicle-status").apply { isDaemon = true }
+        Thread(task, threadName).apply { isDaemon = true }
     }.apply {
         setContinueExistingPeriodicTasksAfterShutdownPolicy(false)
         removeOnCancelPolicy = true
@@ -54,6 +54,7 @@ internal class GeelyVehicleStatusLease(
     private val worker: GeelyVehicleWorker,
     private val nowMillis: () -> Long,
     private val log: (String) -> Unit,
+    private val requireFuelAvailability: Boolean = true,
 ) : CarVehicleStatusSubscription {
     private data class State(
         val generation: Long = 0,
@@ -87,6 +88,7 @@ internal class GeelyVehicleStatusLease(
         val value = cached.values.snapshot
         return CarVehicleStatusSnapshot(
             value.fuelRangeKm.takeIf { fresh(CarVehicleStatusField.FUEL_RANGE) },
+            value.fuelPercent.takeIf { fresh(CarVehicleStatusField.FUEL_PERCENT) },
             value.outsideTemperatureC.takeIf { fresh(CarVehicleStatusField.OUTSIDE_TEMPERATURE) },
             value.lowFuelWarning.takeIf { fresh(CarVehicleStatusField.LOW_FUEL_WARNING) },
             value.nightMode.takeIf { fresh(CarVehicleStatusField.NIGHT_MODE) },
@@ -108,6 +110,7 @@ internal class GeelyVehicleStatusLease(
             val old = before.values.snapshot
             val cleared = when (field) {
                 CarVehicleStatusField.FUEL_RANGE -> old.copy(fuelRangeKm = null)
+                CarVehicleStatusField.FUEL_PERCENT -> old.copy(fuelPercent = null)
                 CarVehicleStatusField.OUTSIDE_TEMPERATURE -> old.copy(outsideTemperatureC = null)
                 CarVehicleStatusField.LOW_FUEL_WARNING -> old.copy(lowFuelWarning = null)
                 CarVehicleStatusField.NIGHT_MODE -> old.copy(nightMode = null)
@@ -127,7 +130,7 @@ internal class GeelyVehicleStatusLease(
             val reader = client ?: clientFactory(
                 GeelyVehicleClientCallbacks(::invalidate, { state.get().closed }, ::invalidateField),
             ).also { client = it }
-            GeelyVehicleStatusMapping.map(fields, reader.read(signals))
+            GeelyVehicleStatusMapping.map(fields, reader.read(signals), requireFuelAvailability)
         } catch (error: Throwable) {
             val now = nowMillis()
             if (lastFailureLogAt == null || now - lastFailureLogAt!! >= FAILURE_LOG_INTERVAL_MILLIS) {

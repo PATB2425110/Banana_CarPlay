@@ -170,6 +170,42 @@ class CarPlayMediaEngineTest {
         assertTrue(pending.isEmpty())
     }
 
+    @Test
+    fun screenStreamTeardownDoesNotTouchAudioStreams() {
+        val stoppedAudio = mutableListOf<Int>()
+        val screenEvents = mutableListOf<Pair<Int, Boolean>>()
+        val sink = object : MediaSink {
+            override fun onAudioStopped(type: Int) {
+                stoppedAudio += type
+            }
+
+            override fun onScreenStreamActive(type: Int, active: Boolean) {
+                screenEvents += type to active
+            }
+        }
+        val session = testSession()
+        val engine = CarPlayMediaEngine(sink)
+        val streamsField = CarPlayMediaEngine::class.java.getDeclaredField("streams").apply {
+            isAccessible = true
+        }
+        @Suppress("UNCHECKED_CAST")
+        val streams = streamsField.get(engine) as MutableMap<CarPlayMediaEngine.StreamKey, Closeable>
+        var audioClosed = false
+        streams[CarPlayMediaEngine.StreamKey(session, 110)] = Closeable {}
+        streams[CarPlayMediaEngine.StreamKey(session, 100)] = Closeable { audioClosed = true }
+        streams[CarPlayMediaEngine.StreamKey(session, 101)] = Closeable { audioClosed = true }
+        streams[CarPlayMediaEngine.StreamKey(session, 102)] = Closeable { audioClosed = true }
+
+        engine.onTeardown(session, 110)
+
+        assertEquals(listOf(110 to false), screenEvents)
+        assertEquals(emptyList<Int>(), stoppedAudio)
+        assertEquals(false, audioClosed)
+
+        engine.onSessionClosed(session)
+        session.close()
+    }
+
     private fun testSession(): AirPlaySession = AirPlaySession(
         socket = Socket(),
         config = AirPlayConfig(

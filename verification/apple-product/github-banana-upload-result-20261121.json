@@ -1,0 +1,200 @@
+{
+  "owner": "PATB2425110",
+  "private": true,
+  "sourceAndOriginalSignedApksUploaded": true,
+  "originalProductInputsUnchanged": true,
+  "results": [
+    {
+      "repository": "PATB2425110/Banana_CarPlay",
+      "url": "https://github.com/PATB2425110/Banana_CarPlay",
+      "private": true,
+      "branch": "main",
+      "sourceCommit": "de0e5532bfe964fe746fe342e90aecf4df80b2a3",
+      "commit": "64558a42e2f76457b832cdf37f35e41eb332d883",
+      "tag": "v1.4.2-375-202611210125",
+      "releaseURL": "https://github.com/PATB2425110/Banana_CarPlay/releases/tag/v1.4.2-375-202611210125",
+      "stagedSourceFiles": 995,
+      "sourceDirectory": "C:\\Users\\17900\\AppData\\Local\\Temp\\opencode\\banana-github-upload-20261121\\Banana_CarPlay",
+      "uploadedAPK": "AppleCarPlay-1.4.2-375-202611210125.apk",
+      "sha256": "42775B7FBF1664BDED474D4E532141F038957AEE9D67886E4E1FE2D43045C314",
+      "remoteAssetDigest": "sha256:42775b7fbf1664bded474d4e532141f038957aee9d67886e4e1fe2d43045c314",
+      "remoteAssetID": 775117086,
+      "tests": {
+        "kind": "Isolated sanitized upload-source validation, after VIN-mask fixture adjustment",
+        "totals": {
+          "tests": 2468,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "modules": [
+          {
+            "module": "shared",
+            "suites": 68,
+            "tests": 469,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "module": "car/api",
+            "suites": 8,
+            "tests": 153,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "module": "car/core-bridge",
+            "suites": 159,
+            "tests": 1311,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "module": "car/platform-android",
+            "suites": 1,
+            "tests": 8,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "module": "car/platform-ecarx",
+            "suites": 7,
+            "tests": 62,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "module": "car/platform-geely",
+            "suites": 39,
+            "tests": 291,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "module": "car/ui",
+            "suites": 22,
+            "tests": 152,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "module": "car/app",
+            "suites": 5,
+            "tests": 22,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        ],
+        "gradleExitCode": 0,
+        "result": "BUILD SUCCESSFUL in 1m 13s",
+        "tasks": "182 actionable tasks: 182 executed",
+        "earlierExportFailure": "Only the exported BlockGateTest masked-VIN expectation was stale after replacing a real VIN; fixed in upload copy, then all eight modules rerun. Original product source/APK unchanged.",
+        "deviceAcceptance": false
+      },
+      "localOriginalApkSHA256AfterUpload": "42775B7FBF1664BDED474D4E532141F038957AEE9D67886E4E1FE2D43045C314",
+      "uploadedSigningSecrets": false,
+      "carApkContainsOwnerAuthorizedPublicTestMfiIdentity": true,
+      "remoteVerification": {
+        "private": true,
+        "branchCommitMatches": true,
+        "tagCommitMatches": true,
+        "latestReleaseMatches": true,
+        "remoteTrackedFiles": 997,
+        "noExcludedSourcePaths": true,
+        "downloadedBytes": 6173059,
+        "downloadedSHA256": "42775B7FBF1664BDED474D4E532141F038957AEE9D67886E4E1FE2D43045C314",
+        "assets": [
+          {
+            "name": "AppleCarPlay-1.4.2-375-202611210125.apk",
+            "size": 6173059,
+            "digest": "sha256:42775b7fbf1664bded474d4e532141f038957aee9d67886e4e1fe2d43045c314"
+          },
+          {
+            "name": "RELEASE-NOTES.md",
+            "size": 979,
+            "digest": "sha256:8a2cb01251f58c2da8fb4b9e935f7f7e31e1f828d092776799dc5ce12bc2f313"
+          },
+          {
+            "name": "SHA256SUMS.txt",
+            "size": 106,
+            "digest": "sha256:659fd101e3ff5dce9e3e4e8efae04be304cf4d1face93d394d41309fd6419095"
+          }
+        ],
+        "verifiedAt": "2026-11-21T09:54:20.072Z"
+      }
+    },
+    {
+      "repository": "PATB2425110/Bbanana_HudBridge",
+      "url": "https://github.com/PATB2425110/Bbanana_HudBridge",
+      "private": true,
+      "branch": "main",
+      "sourceCommit": "7874be0d93325f9e862b934794e0aca89c904007",
+      "commit": "b12c564f7b050c3e49639c96075a1a5df7ad37c0",
+      "tag": "v0.13-13",
+      "releaseURL": "https://github.com/PATB2425110/Bbanana_HudBridge/releases/tag/v0.13-13",
+      "stagedSourceFiles": 104,
+      "sourceDirectory": "C:\\Users\\17900\\AppData\\Local\\Temp\\opencode\\banana-github-upload-20261121\\Bbanana_HudBridge",
+      "uploadedAPK": "Jiaozi-HudBridge-0.13-13-20261120213344.apk",
+      "sha256": "8B3AEF812B5A767243A7750AE86B9FB8A5D57E17DB942B4A6F0EC50FA1505511",
+      "remoteAssetDigest": "sha256:8b3aef812b5a767243a7750ae86b9fb8a5d57e17db942b4a6f0ec50fa1505511",
+      "remoteAssetID": 775116862,
+      "tests": {
+        "kind": "Isolated upload-source host regression, platform/Binder/state models only",
+        "suites": [
+          "PASS: 56 assertions on production BridgeRuntime with host platform/state models; no Android or vehicle execution.",
+          "PASS: 141 assertions on production status delivery/dedup with HOST transport and codec models; no Android/Binder/vehicle execution.",
+          "PASS: 200 assertions on production content delivery/replay with HOST state/codec models; no vehicle execution.",
+          "PASS: 10 ready-boundary replay assertions on production helper; HOST transport/state models, not vehicle rendering.",
+          "PASS: 9 start recovery assertions; HOST models, not ART/vehicle.",
+          "PASS: 47 real launch-helper/alias host assertions. Android framework modeled; not ART/device validation.",
+          "PASS: 46 diagnostics queue/preferences/UI/wrapper host assertions. Android/UI/AtomicFile modeled; not ART, launcher or vehicle validation. No production upload.",
+          "PASS: 14 real HTTP loopback assertions on production transport; no request to production server; not Android TLS/runtime validation.",
+          "PASS: 114 production lane reader/state/JSON/replay host assertions; not Android Binder/vehicle execution.",
+          "PASS: 42 Gson consumer-contract host assertions, original null-dereference reproduction, display/empty/stop/new-generation payloads. Not actual Android consumer execution."
+        ],
+        "assertions": 679,
+        "exitCode": 0,
+        "deviceAcceptance": false
+      },
+      "localOriginalApkSHA256AfterUpload": "8B3AEF812B5A767243A7750AE86B9FB8A5D57E17DB942B4A6F0EC50FA1505511",
+      "uploadedSigningSecrets": false,
+      "carApkContainsOwnerAuthorizedPublicTestMfiIdentity": false,
+      "remoteVerification": {
+        "private": true,
+        "branchCommitMatches": true,
+        "tagCommitMatches": true,
+        "latestReleaseMatches": true,
+        "remoteTrackedFiles": 106,
+        "noExcludedSourcePaths": true,
+        "downloadedBytes": 49627,
+        "downloadedSHA256": "8B3AEF812B5A767243A7750AE86B9FB8A5D57E17DB942B4A6F0EC50FA1505511",
+        "assets": [
+          {
+            "name": "Jiaozi-HudBridge-0.13-13-20261120213344.apk",
+            "size": 49627,
+            "digest": "sha256:8b3aef812b5a767243a7750ae86b9fb8a5d57e17db942b4a6f0ec50fa1505511"
+          },
+          {
+            "name": "RELEASE-NOTES.md",
+            "size": 593,
+            "digest": "sha256:4288011301c4897308da97537b17e9bfaa1c7425bebe9e60504dffa49c026cc1"
+          },
+          {
+            "name": "SHA256SUMS.txt",
+            "size": 110,
+            "digest": "sha256:9cf2d6a5d37f41d9932537da1bad4e2f6fb9722d8a6c6bc28eee493168df666b"
+          }
+        ],
+        "verifiedAt": "2026-11-21T09:54:27.070Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+﻿[
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\ImmersiveGlassCards.kt",
+        "sha256":  "46E86E5FC50499FF7C2939D7FD9C0585716320C76942C99F1E76086BF9AF49FE"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\ImmersiveGlassCardLayout.kt",
+        "sha256":  "EBCB4355D96412C40F4AE05DA57F76682EFD1505052DD71EB5FC1459D744ED19"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\SettingsScreen.kt",
+        "sha256":  "F13677BBFD4FE797BF5FAD531B0ACB4E83BE2256E5CCC7C3220E10D9726D5D61"
+    },
+    {
+        "path":  "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\screens\\PhoneStatusCardTest.kt",
+        "sha256":  "E4D72AA760083EBA7EAB8D4E9388F4A5CF106C22B9961821FD167637807B81AD"
+    },
+    {
+        "path":  "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\screens\\GlassPhonePowerTextTest.kt",
+        "sha256":  "B316A5A9603435631705DBA40DD4E3499A6E78C352ED3B767385D5A8DAA1095C"
+    },
+    {
+        "path":  "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\screens\\ImmersiveGlassCardsTest.kt",
+        "sha256":  "C12063F2FD8427578490BFCA6200FDA867B84D75D939D3E5673AB80C9E6BD271"
+    }
+]

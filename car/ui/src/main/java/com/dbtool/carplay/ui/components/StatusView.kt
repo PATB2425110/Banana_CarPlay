@@ -129,6 +129,8 @@ fun CarStatusView(
     tertiaryActionIcon: ImageVector? = null,
     onTertiaryAction: (() -> Unit)? = null,
     extraContent: (@Composable () -> Unit)? = null,
+    progress: Float? = null,
+    progressLabel: String? = null,
 ) {
     val colors = CarTheme.colors
     val dimens = CarTheme.dimens
@@ -202,6 +204,17 @@ fun CarStatusView(
                     )
                 }
             }
+        }
+
+        if (progress != null) {
+            Spacer(Modifier.height(dimens.spaceM))
+            CarProgressBar(
+                progress = progress,
+                label = progressLabel,
+                modifier = Modifier
+                    .fillMaxWidth(0.6f)
+                    .widthIn(max = dimens.contentMaxWidth * 0.45f),
+            )
         }
 
         if (facts.isNotEmpty()) {

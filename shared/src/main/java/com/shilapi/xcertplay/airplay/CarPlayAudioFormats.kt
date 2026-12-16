@@ -1,4 +1,4 @@
-package com.shilapi.xcertplay.airplay
+﻿package com.shilapi.xcertplay.airplay
 
 /**
  * Adapted from xcertplay 1.4.1 CarPlayAudioFormats/AudioQualityProfiles (GPL-3.0).
@@ -50,6 +50,10 @@ internal object CarPlayAudioFormats {
         // from the legacy union: its codec is selected by the user's switch.
         val legacyPcm = 0x3fc or (if (musicRate == 48000) 0xc000 else 0xc00)
         val legacyMono = 0x154 or (if (musicRate == 48000) 0x4000 else 0x400)
+        // 语音路由（导航/助手）的旧版兼容只保留高采样率：不再暴露 8k/16k/24k/32k，
+        // 否则 iPhone 会把导航语音协商成 8kHz（2026-11-28 实车问题）。
+        // 电话（telephony）/语音识别（speechRecognition）仍走 legacyMono，8kHz 是电话标准，必须保留。
+        val legacyVoice = if (musicRate == 48000) 0xc000 else 0xc00
         val legacyOpus = if (wireless) 0x70000000 else 0
         return current.map { item ->
             val type = item["type"] as Int
@@ -61,7 +65,7 @@ internal object CarPlayAudioFormats {
             }
             val compatibility = audioType == "compatibility"
             val mono = audioType == "telephony" || audioType == "speechRecognition"
-            val oldOutput = (if (mono) legacyMono else legacyPcm) or
+            val oldOutput = (if (mono) legacyMono else legacyVoice) or
                 (if (compatibility) 0 else legacyOpus)
             val merged = LinkedHashMap(item)
             merged["audioOutputFormats"] = (item["audioOutputFormats"] as Int) or oldOutput

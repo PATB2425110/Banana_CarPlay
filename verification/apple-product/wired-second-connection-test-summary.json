@@ -1,0 +1,51 @@
+﻿[
+    {
+        "module":  "shared",
+        "tests":  422,
+        "failures":  0,
+        "errors":  0,
+        "skipped":  0
+    },
+    {
+        "module":  "car\\api",
+        "tests":  127,
+        "failures":  0,
+        "errors":  0,
+        "skipped":  0
+    },
+    {
+        "module":  "car\\platform-ecarx",
+        "tests":  62,
+        "failures":  0,
+        "errors":  0,
+        "skipped":  0
+    },
+    {
+        "module":  "car\\platform-geely",
+        "tests":  211,
+        "failures":  0,
+        "errors":  0,
+        "skipped":  0
+    },
+    {
+        "module":  "car\\core-bridge",
+        "tests":  1287,
+        "failures":  0,
+        "errors":  0,
+        "skipped":  0
+    },
+    {
+        "module":  "car\\ui",
+        "tests":  110,
+        "failures":  0,
+        "errors":  0,
+        "skipped":  0
+    },
+    {
+        "module":  "car\\app",
+        "tests":  19,
+        "failures":  0,
+        "errors":  0,
+        "skipped":  0
+    }
+]

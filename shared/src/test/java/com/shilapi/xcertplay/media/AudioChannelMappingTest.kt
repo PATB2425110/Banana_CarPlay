@@ -1,4 +1,4 @@
-package com.shilapi.xcertplay.media
+﻿package com.shilapi.xcertplay.media
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -27,7 +27,7 @@ class AudioChannelMappingTest {
             channel = AudioChannel.MEDIA,
             contentType = AudioContentType.MUSIC,
         )
-        listOf("default", "alert", "compatibility").forEach { audioType ->
+        listOf("default", "compatibility").forEach { audioType ->
             assertMapped(
                 mode = AudioChannelMappingMode.MOBILE_COMPATIBLE,
                 audioType = audioType,
@@ -67,7 +67,7 @@ class AudioChannelMappingTest {
             mode = AudioChannelMappingMode.AUTOMOTIVE_BUS,
             audioType = "alert",
             payloadType = 100,
-            channel = AudioChannel.NAVIGATION,
+            channel = AudioChannel.RINGTONE,
             contentType = AudioContentType.SPEECH,
         )
     }
@@ -113,7 +113,7 @@ class AudioChannelMappingTest {
     fun ringtoneTypesMapToTheRingtoneChannelInBothModes() {
         listOf(AudioChannelMappingMode.MOBILE_COMPATIBLE, AudioChannelMappingMode.AUTOMOTIVE_BUS)
             .forEach { mode ->
-                listOf("ringtone", "ring").forEach { audioType ->
+                listOf("ringtone", "ring", "alert").forEach { audioType ->
                     assertMapped(
                         mode = mode,
                         audioType = audioType,

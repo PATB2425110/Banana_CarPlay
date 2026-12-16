@@ -239,6 +239,12 @@ class Iap2VehicleStatusClientTest {
             assertTrue(messages(on, 7).containsAll(messages(off, 7)))
             assertTrue(0xfffb in messages(on, 6))
             assertTrue(0x5201 in messages(on, 7))
+            assertTrue(off.asList().none { it.id == 21 })
+            val vehicleComponent = Iap2ParameterList.parse(on.require(21).payload)
+            assertEquals(0, Iap2WireCodec.readU16(vehicleComponent.require(0).payload, 0))
+            assertTrue(vehicleComponent.asList().any { it.id == 2 })
+            assertTrue(vehicleComponent.asList().any { it.id == 3 })
+            assertTrue(vehicleComponent.asList().any { it.id == 4 })
         }
     }
 

@@ -51,7 +51,8 @@ class AppleCarPlayProductTest {
         for (mode in CarHotspotMode.entries) {
             val s = CarSessionSettings.default().copy(hotspotMode = mode, debugTunnelEnabled = true,
                 enableBuiltInAdb = true, startupPerfCompile = true).forAppleCarPlay()
-            assertEquals(CarHotspotMode.GEELY_ROUTED, s.hotspotMode)
+            val expected = if (mode == CarHotspotMode.SAME_LAN) CarHotspotMode.SAME_LAN else CarHotspotMode.GEELY_ROUTED
+            assertEquals(expected, s.hotspotMode)
             assertFalse(s.debugTunnelEnabled); assertFalse(s.enableBuiltInAdb); assertFalse(s.startupPerfCompile)
         }
     }

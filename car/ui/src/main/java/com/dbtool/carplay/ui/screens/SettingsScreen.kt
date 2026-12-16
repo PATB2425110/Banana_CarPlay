@@ -1,7 +1,12 @@
 package com.dbtool.carplay.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.graphics.BitmapFactory
 import android.os.SystemClock
+import android.widget.Toast
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.ContentScale
@@ -509,7 +514,7 @@ private fun sectionSummary(
     CarSettingsSection.CONNECTION -> summaryConnection(draft)
     CarSettingsSection.DISPLAY -> summaryDisplay(draft)
     CarSettingsSection.CLUSTER -> summaryCluster(draft)
-    CarSettingsSection.IMMERSIVE_NAVIGATION -> if (draft.immersiveNavigationEnabled) "已开启 · 主屏111 · 与仪表投屏互斥" else "已关闭 · 主屏110"
+    CarSettingsSection.IMMERSIVE_NAVIGATION -> if (draft.immersiveNavigationEnabled) "已开启 · 沉浸 · 与仪表投屏互斥" else "已关闭 · 主控"
     CarSettingsSection.HUD -> summaryHud(draft, model)
     CarSettingsSection.VEHICLE -> summaryVehicle(draft)
     CarSettingsSection.IDENTITY -> summaryIdentity(draft)
@@ -644,18 +649,48 @@ private fun ConnectionSection(
     }
     if (draft.isWireless) {
         LaunchedEffect(Unit) { actions.refreshHotspotBriefing() }
-        SectionHeader(title = "车机热点", subtitle = "请先在原车系统开启热点；自动读取名称和密码，不使用ADB或局域网模式")
+        val sameLan = draft.hotspotMode == CarHotspotMode.SAME_LAN
+        SectionHeader(
+            title = if (sameLan) "局域网连接" else "车机热点",
+            subtitle = if (sameLan) {
+                "不建热点，请确保车机/平板与 iPhone 连在同一个 Wi-Fi 或手机热点下"
+            } else {
+                "默认复用原车路由热点；普通平板可切换为「局域网连接（不建热点）」"
+            },
+        )
         CarCard(modifier = Modifier.fillMaxWidth()) {
-            CarSettingInfo(title = "热点状态", value = hotspotStatusOf(draft, model))
-            CarSettingText(title = "热点名称", value = draft.manualHotspotSsid,
-                onValueChange = { update(draft.copy(manualHotspotSsid = it)) })
-            CarSettingText(title = "热点密码", value = draft.manualHotspotPassphrase, isPassword = false,
-                onValueChange = { update(draft.copy(manualHotspotPassphrase = it)) })
-            CarSettingChoice(title = "加密方式", options = listOf(CarHotspotSecurity.OPEN, CarHotspotSecurity.WPA2),
-                selected = draft.manualHotspotSecurity, onSelect = { update(draft.copy(manualHotspotSecurity = it)) },
-                label = { if (it == CarHotspotSecurity.OPEN) "开放" else "WPA2" })
-            CarSettingAction(title = "重新读取车机热点", value = null, onClick = actions::refreshHotspotBriefing,
-                description = "读取失败保留现有值；不会把未知密码改成空密码。")
+            CarSettingChoice(
+                title = "热点模式",
+                options = listOf(CarHotspotMode.GEELY_ROUTED, CarHotspotMode.SAME_LAN),
+                selected = if (sameLan) CarHotspotMode.SAME_LAN else CarHotspotMode.GEELY_ROUTED,
+                onSelect = { update(draft.copy(hotspotMode = it)) },
+                label = { hotspotModeLabel(it) },
+            )
+            CarSettingInfo(title = if (sameLan) "网络状态" else "热点状态", value = hotspotStatusOf(draft, model))
+            if (sameLan) {
+                CarSettingText(
+                    title = "Wi-Fi 名称（必填）",
+                    value = draft.sameLanWifiSsid,
+                    onValueChange = { update(draft.copy(sameLanWifiSsid = it)) },
+                    description = "Android 10+ 无法自动读取当前 Wi-Fi 名称时，请手填平板与 iPhone 同连的 Wi-Fi 名",
+                )
+                CarSettingText(
+                    title = "Wi-Fi 密码（可选）",
+                    value = draft.sameLanWifiPassphrase,
+                    isPassword = false,
+                    onValueChange = { update(draft.copy(sameLanWifiPassphrase = it)) },
+                )
+            } else {
+                CarSettingText(title = "热点名称", value = draft.manualHotspotSsid,
+                    onValueChange = { update(draft.copy(manualHotspotSsid = it)) })
+                CarSettingText(title = "热点密码", value = draft.manualHotspotPassphrase, isPassword = false,
+                    onValueChange = { update(draft.copy(manualHotspotPassphrase = it)) })
+                CarSettingChoice(title = "加密方式", options = listOf(CarHotspotSecurity.OPEN, CarHotspotSecurity.WPA2),
+                    selected = draft.manualHotspotSecurity, onSelect = { update(draft.copy(manualHotspotSecurity = it)) },
+                    label = { if (it == CarHotspotSecurity.OPEN) "开放" else "WPA2" })
+                CarSettingAction(title = "重新读取车机热点", value = null, onClick = actions::refreshHotspotBriefing,
+                    description = "读取失败保留现有值；不会把未知密码改成空密码。")
+            }
         }
     }
 }
@@ -1587,7 +1622,7 @@ private fun DisplaySection(
                     CarSessionSettings.WIDTH_PHYSICAL_MM_STEP - 1,
                 valueLabel = "${draft.widthPhysicalMm} mm",
                 onValueChange = {
-                    val snapped = (it / CarSessionSettings.WIDTH_PHYSICAL_MM_STEP).toInt() *
+                    val snapped = kotlin.math.round(it / CarSessionSettings.WIDTH_PHYSICAL_MM_STEP).toInt() *
                         CarSessionSettings.WIDTH_PHYSICAL_MM_STEP
                     update(
                         draft.copy(
@@ -1634,24 +1669,64 @@ private fun DisplaySection(
     // ⚠️ 「全屏」是这一节的上位开关：开着时「隐藏顶部栏 / 隐藏底部栏」被它接管
     // （置灰而不是隐藏 —— 隐藏会让用户以为设置丢了，置灰能看出"被谁接管了"）。
     SectionHeader(
-        title = "系统栏与画面",
+        title = "状态栏与画面",
     )
     CarCard(modifier = Modifier.fillMaxWidth()) {
         CarSettingSwitch(
-            title = "隐藏顶部栏",
+            title = "隐藏系统状态栏",
             checked = draft.hideTopBar,
             onCheckedChange = { update(draft.copy(hideTopBar = it)) },
             enabled = !draft.fullscreen,
         )
-        // 「画面延展到状态栏下」不再露出。字段保留，默认关。
-        // ⚠️ 2026-10-11（PATCH-0096）：「画面绘制到安全区外」**从这里删掉了**。
-        //
-        // 它原来在本分区与「仪表导航 → 画面与安全区」**各渲染一次**，绑的是同一个
-        // `CarSessionSettings.safeAreaDrawOutside`。同一个开关出现在两个分区，用户在
-        // 这边改完、去那边发现也变了，只会以为见鬼 —— 车主口径「只留仪表导航」。
-        //
-        // 归属也本该在那边：它管的是"iPhone 允不允许把内容画到仪表安全区之外"，
-        // 与同一张卡里的画框是同一件事的两面；而本分区管的是**主屏**的系统栏避让。
+    }
+
+    SectionHeader(
+        title = "分屏模式",
+        subtitle = "1920×1080 · 160DPI · 60Hz · 与仪表投屏、沉浸式导航互斥",
+    )
+    CarCard(modifier = Modifier.fillMaxWidth()) {
+        CarSettingSwitch(
+            title = "分屏模式（主控 + 沉浸 左右同屏）",
+            checked = draft.splitScreenEnabled,
+            onCheckedChange = { enabled ->
+                if (enabled) {
+                    val next = draft.copy()
+                    val target = ClusterLayerSwitchMapping.write(
+                        themeVisible = next.clusterLayerMode().showsTheme,
+                        navigationVisible = false,
+                    )
+                    next.setClusterLayerMode(target.mode)
+                    update(
+                        next.copy(
+                            splitScreenEnabled = true,
+                            projectionEnabled = false,
+                            immersiveNavigationEnabled = false,
+                        ),
+                    )
+                } else {
+                    update(draft.copy(splitScreenEnabled = false))
+                }
+            },
+            description = "保存后重连生效。开启后自动关闭仪表投屏与沉浸式导航；连接后中间分隔线可拖动切换5种比例，双击拖动按钮左右对换主控/沉浸，全屏时按返回键退回分屏。",
+        )
+        if (draft.splitScreenEnabled) {
+            CarRowDivider()
+            CarSettingChoice(
+                title = "分屏 Dock 风格",
+                options = listOf(false, true),
+                selected = draft.splitScreenSmoothDock,
+                onSelect = { update(draft.copy(splitScreenSmoothDock = it)) },
+                label = { smooth -> if (smooth) "丝滑版" else "重连版" },
+            )
+            CarSettingInfo(
+                title = "模式说明",
+                value = if (draft.splitScreenSmoothDock) {
+                    "始终显示底部侧Dock"
+                } else {
+                    "主控2/3和全屏时显示左侧Dock"
+                },
+            )
+        }
     }
 
     MainSafeAreaGroup(draft = draft, update = update, model = model)
@@ -2324,7 +2399,7 @@ private fun ClusterTargetGroup(
     CarCard(modifier = Modifier.fillMaxWidth()) {
         CarSettingSwitch(
             title = "仪表盘投屏",
-            enabled = !draft.immersiveNavigationEnabled,
+            enabled = !draft.immersiveNavigationEnabled && !draft.splitScreenEnabled,
             checked = navigationVisible,
             onCheckedChange = { enabled ->
                 val previous = draft
@@ -2338,7 +2413,15 @@ private fun ClusterTargetGroup(
                 // 先切模式：关闭时后面 hideClusterProjection() 的
                 // “主题是否仍需窗口”判据必须看到新模式。
                 previous.setClusterLayerMode(target.mode)
-                val next = previous.copy(projectionEnabled = target.projectionEnabled)
+                val next = if (enabled) {
+                    previous.copy(
+                        projectionEnabled = target.projectionEnabled,
+                        splitScreenEnabled = false,
+                        immersiveNavigationEnabled = false,
+                    )
+                } else {
+                    previous.copy(projectionEnabled = target.projectionEnabled)
+                }
                 update(next)
                 if (!enabled) {
                     actions.setClusterVisible(false)
@@ -2408,11 +2491,29 @@ private fun ClusterContentGroup(
 @Composable
 private fun ImmersiveNavigationSettings(draft: CarSessionSettings, update: (CarSessionSettings) -> Unit) {
     var showAlignmentPicker by remember { mutableStateOf(false) }
-    SectionHeader(title = "沉浸式导航", subtitle = "主屏111 · 1920×1080 / 60fps声明 · 与仪表投屏互斥")
+    SectionHeader(title = "沉浸式导航", subtitle = "沉浸 · 1920×1080 / 60fps声明 · 与仪表投屏互斥")
     CarCard(modifier = Modifier.fillMaxWidth()) {
         CarSettingSwitch(title = "沉浸式导航", checked = draft.immersiveNavigationEnabled,
-            onCheckedChange = { update(draft.copy(immersiveNavigationEnabled = it)) },
-            description = "保存后重连生效。开启后禁用仪表投屏及HUD视频输出；三指左滑显示111、右滑返回110。111不向手机转发触控。")
+            onCheckedChange = { enabled ->
+                if (enabled) {
+                    val next = draft.copy()
+                    val target = ClusterLayerSwitchMapping.write(
+                        themeVisible = next.clusterLayerMode().showsTheme,
+                        navigationVisible = false,
+                    )
+                    next.setClusterLayerMode(target.mode)
+                    update(
+                        next.copy(
+                            immersiveNavigationEnabled = true,
+                            splitScreenEnabled = false,
+                            projectionEnabled = false,
+                        ),
+                    )
+                } else {
+                    update(draft.copy(immersiveNavigationEnabled = false))
+                }
+            },
+            description = "保存后重连生效。开启后禁用仪表投屏、分屏模式及HUD视频输出；三指左滑显示沉浸、右滑返回主控。沉浸不向手机转发触控。")
     }
     SectionHeader(title = "沉浸导航内容")
     ImmersiveGlassAppearanceSettings(draft, update)
@@ -2421,45 +2522,19 @@ private fun ImmersiveNavigationSettings(draft: CarSessionSettings, update: (CarS
             title = "液态玻璃导航与音乐卡片",
             checked = draft.immersiveGlassCardsEnabled,
             onCheckedChange = { update(draft.copy(immersiveGlassCardsEnabled = it)) },
-            description = "仅在沉浸111画面显示。导航550×300、音乐550×252物理像素，左距60、顶距75、间隔35，音乐卡顶部410。右上角按信号、电池图标、百分比三行右对齐；信号与电池图标同宽，电池与百分比仍为原尺寸0.8倍，车道行不下移。车道使用与大转向指示相同的实心箭头，保留各分支和推荐方向；不显示独立手机卡和取电电流。完整双卡需要至少662像素高度，小屏优先保留导航卡。两卡共用颜色与透明度，音乐与帆书上报同源，不更改苹果原生卡片或音频设置。",
+            description = "仅在沉浸画面显示。导航550×300、音乐550×252物理像素，左距60、顶距75、间隔35，音乐卡顶部410。右上角按信号、电池图标、百分比三行右对齐；信号与电池图标同宽，电池与百分比仍为原尺寸0.8倍，车道行不下移。车道使用与大转向指示相同的实心箭头，保留各分支和推荐方向；不显示独立手机卡和取电电流。完整双卡需要至少662像素高度，小屏优先保留导航卡。两卡共用颜色与透明度，音乐与帆书上报同源，不更改苹果原生卡片或音频设置。",
         )
     }
+    if (draft.immersiveGlassCardsEnabled) VehicleReadSafetySection()
     CarCard(modifier = Modifier.fillMaxWidth()) {
         CarSettingSwitch(title = "沉浸导航显示苹果原生卡片", checked = draft.immersiveNavigationCardEnabled,
             onCheckedChange = { update(draft.copy(immersiveNavigationCardEnabled = it)) },
-            description = "只影响主屏111，不修改仪表投屏的同名设置。重连生效。")
+            description = "只影响沉浸，不修改仪表投屏的同名设置。重连生效。")
         CarRowDivider()
         CarButton(text = "沉浸导航内容对齐 · ${carClusterAlignmentLabel(draft.immersiveNavigationAlignment)}",
             onClick = { showAlignmentPicker = true }, variant = CarButtonVariant.Secondary,
             modifier = Modifier.fillMaxWidth(),
             enabled = draft.immersiveNavigationCardEnabled || draft.immersiveNavigationMapLayout)
-    }
-    CarCard(modifier = Modifier.fillMaxWidth()) {
-        CarSettingSwitch(title = "沉浸窗口仅地图布局", checked = draft.immersiveNavigationMapLayout,
-            onCheckedChange = { update(draft.copy(immersiveNavigationMapLayout = it)) },
-            description = "关闭原生卡片时，向iPhone请求带对齐参数的地图页面；不在车机侧裁剪，效果由手机导航应用决定。重连生效。")
-        CarSettingSwitch(title = "沉浸窗口绘制到安全区外", checked = draft.immersiveNavigationDrawOutside,
-            onCheckedChange = { update(draft.copy(immersiveNavigationDrawOutside = it)) })
-        SafeAreaFrameEditor(area = draft.immersiveNavigationSafeArea,
-            canvasWidthPx = 1920, canvasHeightPx = 1080,
-            onAreaChange = { update(draft.copy(immersiveNavigationSafeArea = it)) })
-        val area = draft.immersiveNavigationSafeArea
-        var xText by remember(area) { mutableStateOf(if (area.isEmpty) "0" else area.x.toString()) }
-        var yText by remember(area) { mutableStateOf(if (area.isEmpty) "72" else area.y.toString()) }
-        var wText by remember(area) { mutableStateOf(if (area.isEmpty) "1920" else area.width.toString()) }
-        var hText by remember(area) { mutableStateOf(if (area.isEmpty) "880" else area.height.toString()) }
-        val numeric = immersiveSafeAreaFromText(xText, yText, wText, hText)
-        CarSettingNumberGroup(title = "安全区数值", description = "沉浸窗口坐标：1920×1080 px；应用后重连生效，与仪表安全区独立。") {
-            CarNumberField("左 X", xText, { xText = it.filter(Char::isDigit) })
-            CarNumberField("上 Y", yText, { yText = it.filter(Char::isDigit) })
-            CarNumberField("宽 W", wText, { wText = it.filter(Char::isDigit) })
-            CarNumberField("高 H", hText, { hText = it.filter(Char::isDigit) })
-        }
-        CarButton(text = "应用沉浸安全区数值", enabled = numeric != null,
-            onClick = { numeric?.let { update(draft.copy(immersiveNavigationSafeArea = it)) } },
-            variant = CarButtonVariant.Secondary, modifier = Modifier.fillMaxWidth())
-        CarButton(text = "恢复沉浸窗口默认安全区",
-            onClick = { update(draft.copy(immersiveNavigationSafeArea = CarSettingsSafeArea(0, 72, 1920, 880))) })
     }
     if (showAlignmentPicker) {
         CarChoiceDialog(title = "沉浸导航内容对齐", message = "与仪表内容使用相同的协议方向；具体效果由手机导航应用决定，重连生效。",
@@ -3046,7 +3121,7 @@ private fun HudProjectionCard(
             checked = draft.hudProjectionEnabled,
             onCheckedChange = { update(draft.copy(hudProjectionEnabled = it)) },
             description = "把地图投到 HUD 屏" +
-                "需要仪表副屏在位：HUD 与仪表共享同一条 111 流。",
+                "需要仪表副屏在位：HUD 与仪表共享同一条 沉浸 流。",
         )
         if (!draft.hudProjectionEnabled) {
             Text(
@@ -3271,6 +3346,38 @@ private fun ClusterHudGroup(
             enabled = true,
             description = "通过饺子踏板把转向、距离、道路和可用车道交给原车导航组件。",
         )
+        CarRowDivider()
+        val context = LocalContext.current
+        val pedalShareText = "/~b9d23d0xzn~:/\n链接：https://pan.quark.cn/s/c06ccad6f3bf"
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = CarTheme.dimens.spaceM, vertical = CarTheme.dimens.spaceS),
+        ) {
+            Text(
+                text = "踏板资源下载信息",
+                style = CarTheme.type.titleMedium,
+                color = CarTheme.colors.textPrimary,
+            )
+            Spacer(Modifier.height(CarTheme.dimens.spaceXs))
+            SelectionContainer {
+                Text(
+                    text = pedalShareText,
+                    style = CarTheme.type.bodyMedium,
+                    color = CarTheme.colors.textSecondary,
+                )
+            }
+            Spacer(Modifier.height(CarTheme.dimens.spaceS))
+            CarButton(
+                text = "复制信息",
+                variant = CarButtonVariant.Secondary,
+                onClick = {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    cm?.setPrimaryClip(ClipData.newPlainText("pedal_share", pedalShareText))
+                    Toast.makeText(context, "已复制到剪贴板", Toast.LENGTH_SHORT).show()
+                },
+            )
+        }
     }
 
     Spacer(Modifier.size(CarTheme.dimens.spaceM))
@@ -3579,6 +3686,20 @@ private fun DiagnosticsSection(
         CarSettingInfo(
             title = "协议阶段",
             value = model.session.technicalDetail.ifBlank { "—" },
+        )
+    }
+
+    Spacer(Modifier.size(CarTheme.dimens.spaceM))
+
+    SectionHeader(
+        title = "胶囊模拟调试",
+    )
+    CarCard(modifier = Modifier.fillMaxWidth()) {
+        CarSettingSwitch(
+            title = "油量、车速与档位模拟调试",
+            checked = draft.capsuleSimulationDebug,
+            onCheckedChange = { update(draft.copy(capsuleSimulationDebug = it)) },
+            description = "打开后在沉浸胶囊中实时模拟加速减速（0–120 km/h）、档位切换（P/R/N/D/S）、油量升降及液面动态晃动；仅用于 UI 调试，不影响真实车辆数据。",
         )
     }
 
@@ -3993,8 +4114,8 @@ private fun summaryIdentity(s: CarSessionSettings): String =
 
 private fun summaryWindow(s: CarSessionSettings): String = when {
     s.fullscreen -> "全屏 · 隐藏两条系统栏"
-    s.hideTopBar && s.hideBottomBar -> "隐藏顶部栏 · 隐藏底部栏"
-    s.hideTopBar -> "隐藏顶部栏"
+    s.hideTopBar && s.hideBottomBar -> "隐藏系统状态栏 · 隐藏底部栏"
+    s.hideTopBar -> "隐藏系统状态栏"
     s.hideBottomBar -> "隐藏底部栏"
     else -> "保留系统栏"
 }

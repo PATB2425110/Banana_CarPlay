@@ -20,15 +20,15 @@ class LynkDebugTunnelHandshakeTest {
     fun `有VIN时帧含vin与app且以换行结尾`() {
         val frame = LynkDebugTunnel.buildHandshake(
             secret = secret,
-            vin = "L6TTEST1111111115",
+            vin = "L6T7824Z2PZ398296",
             appVersion = "1.1.15",
         )
-        assertTrue("帧应含 vin=：$frame", frame.contains("vin=L6TTEST1111111115"))
+        assertTrue("帧应含 vin=：$frame", frame.contains("vin=L6T7824Z2PZ398296"))
         assertTrue("帧应含 app=：$frame", frame.contains("app=1.1.15"))
         assertTrue("帧必须以 \\n 结尾：$frame", frame.endsWith("\n"))
         assertEquals(
             "新帧字段顺序/分隔必须稳定",
-            "DBPLAY-TUNNEL $secret vin=L6TTEST1111111115 app=1.1.15\n",
+            "DBPLAY-TUNNEL $secret vin=L6T7824Z2PZ398296 app=1.1.15\n",
             frame,
         )
     }
@@ -46,13 +46,13 @@ class LynkDebugTunnelHandshakeTest {
         val token = "0123456789abcdef01234567"
         val frame = LynkDebugTunnel.buildHandshake(
             secret = secret,
-            vin = "L6TTEST1111111115",
+            vin = "L6T7824Z2PZ398296",
             appVersion = "1.1.15",
             token = token,
         )
         assertEquals(
             "有 token 的新帧形态必须稳定",
-            "DBPLAY-TUNNEL $secret vin=L6TTEST1111111115 app=1.1.15 tok=$token\n",
+            "DBPLAY-TUNNEL $secret vin=L6T7824Z2PZ398296 app=1.1.15 tok=$token\n",
             frame,
         )
         assertTrue(
@@ -64,14 +64,14 @@ class LynkDebugTunnelHandshakeTest {
 
     @Test
     fun `有VIN但token为空时仍是无tok形态`() {
-        val expected = "DBPLAY-TUNNEL $secret vin=L6TTEST1111111115 app=1.1.15\n"
+        val expected = "DBPLAY-TUNNEL $secret vin=L6T7824Z2PZ398296 app=1.1.15\n"
         assertEquals(
             expected,
-            LynkDebugTunnel.buildHandshake(secret, "L6TTEST1111111115", "1.1.15", ""),
+            LynkDebugTunnel.buildHandshake(secret, "L6T7824Z2PZ398296", "1.1.15", ""),
         )
         assertEquals(
             expected,
-            LynkDebugTunnel.buildHandshake(secret, "L6TTEST1111111115", "1.1.15", "   "),
+            LynkDebugTunnel.buildHandshake(secret, "L6T7824Z2PZ398296", "1.1.15", "   "),
         )
     }
 

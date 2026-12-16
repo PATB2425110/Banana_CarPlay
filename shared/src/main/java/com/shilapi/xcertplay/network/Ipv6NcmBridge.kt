@@ -173,7 +173,7 @@ class Ipv6NcmBridge(
     private companion object {
         const val TAG = "xcertplay-usb"
         const val READ_TIMEOUT_MILLIS = 1_000L
-        const val WRITE_TIMEOUT_MILLIS = 2_000
+        const val WRITE_TIMEOUT_MILLIS = 400
         const val TUN_READ_BYTES = 4_096
         const val ZERO_READ_BACKOFF_NANOS = 1_000_000L
         const val JOIN_TIMEOUT_MILLIS = 2_000L

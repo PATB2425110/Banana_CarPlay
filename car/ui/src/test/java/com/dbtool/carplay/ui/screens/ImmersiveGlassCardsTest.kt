@@ -1,4 +1,4 @@
-package com.dbtool.carplay.ui.screens
+﻿package com.dbtool.carplay.ui.screens
 
 import com.dbtool.carplay.api.navigation.CarNavigationSnapshot
 import com.dbtool.carplay.api.navigation.CarHudLane
@@ -61,6 +61,27 @@ class ImmersiveGlassCardsTest {
         assertTrue(ImmersiveGlassCardLayout.canFitNavigation(610, 375))
         assertTrue(ImmersiveGlassCardLayout.canFit(1920, 1080))
     }
+    @Test fun speedCardMatchesTheNavigationTopAndCardGapAndCentersItsText() {
+        with(GlassSpeedCardLayout) {
+            assertEquals(135, DIAMETER)
+            assertEquals(ImmersiveGlassCardLayout.TOP, TOP)
+            assertEquals(ImmersiveGlassCardLayout.GAP,
+                LEFT - (ImmersiveGlassCardLayout.LEFT + ImmersiveGlassCardLayout.WIDTH))
+            assertFalse(canFit(779))
+            assertTrue(canFit(780))
+            assertEquals(60f, NUMBER_TEXT_SIZE, 0f)
+            assertEquals(ImmersiveGlassCardLayout.HEIGHT, COMBINED_HEIGHT)
+            assertEquals(60f, GEAR_NUMBER_TEXT_SIZE, 0f)
+            assertEquals(225f, GEAR_CENTER_Y, 0f)
+            val inkLeft = -2
+            val inkRight = 97
+            assertEquals(67.5f, numberLeft(inkLeft, inkRight) + (inkLeft + inkRight) / 2f, 0f)
+            assertEquals(67.5f, UNIT_LEFT + UNIT_WIDTH / 2f, 0f)
+            assertEquals(53f, UNIT_WIDTH, 0f)
+            assertEquals(22f, UNIT_HEIGHT, 0f)
+            assertTrue(UNIT_TOP > NUMBER_CENTER_Y)
+        }
+    }
     @Test fun visibleArrowBottomTracksRoadGlyphBottomInsteadOfViewportPadding() {
         for (fontInkBottom in listOf(-1f, 0f, 3f, 7f)) {
             val roadBottom = ImmersiveGlassCardLayout.ROAD_BASELINE + fontInkBottom
@@ -119,6 +140,32 @@ class ImmersiveGlassCardsTest {
         assertEquals("8.3公里 · 24分钟", result.remaining)
         assertTrue(result.arrival.matches(Regex("\\d{2}:\\d{2}到")))
     }
+    @Test fun arrivalFuelUsesRemainingRangeRatioAndKeepsNegativeValues() {
+        assertEquals(GlassArrivalFuel(300), glassArrivalFuel(600, 300_000))
+        assertEquals(GlassArrivalFuel(-300), glassArrivalFuel(600, 900_000))
+        assertEquals("300 km", glassArrivalFuel(600, 300_000)?.text())
+        assertFalse(glassArrivalFuel(600, 300_000)!!.isLow)
+        assertFalse(glassArrivalFuel(600, 520_000)!!.isLow)
+        assertTrue(glassArrivalFuel(600, 521_000)!!.isLow)
+        assertFalse(glassArrivalFuel(600, 521_000)!!.isNegative)
+        assertTrue(glassArrivalFuel(600, 601_000)!!.isNegative)
+    }
+    @Test fun arrivalFuelNeedsBothCurrentRangeAndNavigationDistance() {
+        assertNull(glassArrivalFuel(null, 1000))
+        assertNull(glassArrivalFuel(600, null))
+        assertNull(glassArrivalFuel(0, 1000))
+    }
+    @Test fun arrivalFuelBadgeAndZeroFuelMarkerBehaveCorrectly() {
+        assertEquals("128km", GlassArrivalFuel(128).badgeText())
+        assertEquals("79km", GlassArrivalFuel(79).badgeText())
+        assertEquals("-339km", GlassArrivalFuel(-339).badgeText())
+        assertNull(glassZeroFuelProgressFraction(0.2f, 300, 200_000))
+        assertNull(glassZeroFuelProgressFraction(0.2f, null, 200_000))
+        val atStart = glassZeroFuelProgressFraction(0f, 207, 545_000)!!
+        assertEquals(207f / 545f, atStart, 0.001f)
+        val midTrip = glassZeroFuelProgressFraction(0.5f, 100, 200_000)!!
+        assertEquals(0.75f, midTrip, 0.001f)
+    }
     @Test fun inactiveRouteDoesNotRetainPreviousInstruction() {
         assertEquals("等待导航信息", glassNavigationText(CarNavigationSnapshot(
             routeActive = false, nextRoad = "旧路", segmentMeters = 3300)).road)
@@ -163,5 +210,49 @@ class ImmersiveGlassCardsTest {
             lanes = List(30) { CarHudLane(it, List(20) { n -> n }, null) })).size)
         assertEquals(8, glassLanes(source.copy(routeActive = true,
             lanes = listOf(CarHudLane(0, (0..20).toList(), null)))).single().bearings.size)
+    }
+
+    @Test fun fuelLiquidTiltRespectsDeadzoneClampAndDirection() {
+        assertEquals(0f, fuelLiquidTiltDegrees(0.1f, 9.8f), 0f)
+        assertEquals(0f, fuelLiquidTiltDegrees(5.0f, 1.0f), 0f)
+        assertTrue(fuelLiquidTiltDegrees(1.5f, 9.8f) < 0f)
+        assertTrue(fuelLiquidTiltDegrees(-1.5f, 9.8f) > 0f)
+        assertEquals(-11f, fuelLiquidTiltDegrees(12.0f, 9.8f), 0f)
+        assertEquals(11f, fuelLiquidTiltDegrees(-12.0f, 9.8f), 0f)
+    }
+
+    @Test fun fuelSpeedSloshRespondsToAccelerationAndBraking() {
+        assertEquals(0f, fuelSpeedSloshDegrees(0, 200L), 0f)
+        assertTrue(fuelSpeedSloshDegrees(5, 500L) > 0f)
+        assertTrue(fuelSpeedSloshDegrees(-5, 500L) < 0f)
+        assertEquals(9f, fuelSpeedSloshDegrees(30, 500L), 0f)
+        assertEquals(-9f, fuelSpeedSloshDegrees(-30, 500L), 0f)
+    }
+
+    @Test fun fuelDynamicTiltFilterZeroesConstantInclineAndReactsToSuddenChange() {
+        val filter = FuelDynamicTiltFilter(maxDegrees = 11f, adaptRate = 0.25f)
+        assertEquals(0f, filter.update(15f), 0.001f)
+        // Constant 15 deg tilt stays 0 deg instead of sticking crooked.
+        assertEquals(0f, filter.update(15f), 0.001f)
+        // Sudden change kicks within +/-11 deg and settles back toward 0 deg when held steady.
+        val kick = filter.update(23f)
+        assertEquals(8f, kick, 0.001f)
+        var settled = kick
+        repeat(20) { settled = filter.update(23f) }
+        assertEquals(0f, settled, 0.001f)
+    }
+
+    @Test fun speedBorderTrackStartsAtLeftSquareBottomAndEndsAtRightSquareBottom() {
+        val size = 135f
+        val inset = 2f
+        val start = speedBorderTrackPoint(size, inset, 0f)
+        assertEquals(2f, start.first, 0.01f)
+        assertEquals(133f, start.second, 0.01f)
+        val mid = speedBorderTrackPoint(size, inset, 0.5f)
+        assertEquals(67.5f, mid.first, 0.01f)
+        assertEquals(2f, mid.second, 0.01f)
+        val end = speedBorderTrackPoint(size, inset, 1f)
+        assertEquals(133f, end.first, 0.01f)
+        assertEquals(133f, end.second, 0.01f)
     }
 }

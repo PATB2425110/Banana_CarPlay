@@ -10,7 +10,7 @@ import org.junit.Test
  *
  * ## 为什么必须钉死
  *
- * 真车日志（诊断包 `1791546694008_e2f499c9_67b3c24af6b5`，VIN `L6TTEST1111111111`）里
+ * 真车日志（诊断包 `1791546694008_e2f499c9_67b3c24af6b5`，VIN `L6T7854ZXPZ381425`）里
  * `P2P_DIRECT` **7 次会话尝试全部**死在 `isWifiEnabled == false` 上，而系统日志同时写着
  * `WifiControllerIPCP: current state: WIFI_STATE_DISABLED`——车机框架 Wi-Fi 平时就是关的。
  *

@@ -83,33 +83,33 @@ object CarPlayStatusMapper {
         // ⚠️ 参数（SSID / 信道 / 后端名）**不放这里**：它们是诊断信息，
         // 上游已经打进日志（`hotspot backend=… band=… channel=…`），
         // 设置页也有回显；塞进标题只会把它撑长。
-        CarPlayStatus.DiscoveringMfi -> "准备认证"
-        CarPlayStatus.WaitingForMfi -> "等待认证模块"
-        CarPlayStatus.RequestingMfiPermission -> "请求 MFi 权限"
-        CarPlayStatus.MfiReady -> "认证就绪"
-        CarPlayStatus.StartingHotspot -> "启动热点"
-        is CarPlayStatus.HotspotReady -> "热点就绪"
-        CarPlayStatus.WaitingForPairedIphone -> "等待已配对 iPhone"
-        CarPlayStatus.ConnectingBluetooth -> "连接蓝牙"
-        CarPlayStatus.RunningWireless -> "无线通道就绪"
-        CarPlayStatus.WirelessActive -> "无线已激活"
-        CarPlayStatus.DiscoveringIphone -> "发现 iPhone"
-        CarPlayStatus.WaitingForIphone -> "等待 iPhone 接入"
-        CarPlayStatus.RequestingIphonePermission -> "请求 USB 权限"
-        CarPlayStatus.WaitingForReenumeration -> "等待重新枚举"
-        CarPlayStatus.SelectingConfiguration -> "协商配置"
-        CarPlayStatus.OpeningDataPaths -> "打开数据通道"
-        CarPlayStatus.Pairing -> "与 iPhone 配对"
-        CarPlayStatus.ConnectingControl -> "建立控制通道"
+        CarPlayStatus.DiscoveringMfi -> "车机查找认证模块"
+        CarPlayStatus.WaitingForMfi -> "车机等待 MFi 模块响应"
+        CarPlayStatus.RequestingMfiPermission -> "车机请求 MFi USB 权限"
+        CarPlayStatus.MfiReady -> "MFi 模块就绪，准备建链"
+        CarPlayStatus.StartingHotspot -> "车机开启 Wi-Fi 热点"
+        is CarPlayStatus.HotspotReady -> "车机热点就绪，等待 iPhone 连入"
+        CarPlayStatus.WaitingForPairedIphone -> "车机等待已配对 iPhone 上线"
+        CarPlayStatus.ConnectingBluetooth -> "车机向 iPhone 发起蓝牙连接"
+        CarPlayStatus.RunningWireless -> "蓝牙已通，等待 iPhone 下发认证"
+        CarPlayStatus.WirelessActive -> "无线就绪，等待 iPhone 传画面"
+        CarPlayStatus.DiscoveringIphone -> "车机扫描 USB 上的 iPhone"
+        CarPlayStatus.WaitingForIphone -> "车机等待 iPhone 通过 USB 接入"
+        CarPlayStatus.RequestingIphonePermission -> "车机等待授予 iPhone USB 权限"
+        CarPlayStatus.WaitingForReenumeration -> "已通知 iPhone，等待重置 USB 接口"
+        CarPlayStatus.SelectingConfiguration -> "车机向 iPhone 下发屏幕参数"
+        CarPlayStatus.OpeningDataPaths -> "车机建立 USB NCM 数据通道"
+        CarPlayStatus.Pairing -> "车机与 iPhone 交换配对密钥"
+        CarPlayStatus.ConnectingControl -> "车机等待 iPhone 打开 iAP2 通道"
         CarPlayStatus.AttachingNetwork ->
             if (transport == CarPlayTransport.WIRELESS) {
-                "启动 AirPlay"
+                "车机监听 7000 端口，等待 iPhone 连入"
             } else {
-                "接入网络"
+                "车机挂载 NCM 网卡，等待 iPhone 连入"
             }
 
-        CarPlayStatus.RunningControl -> "控制通道就绪"
-        CarPlayStatus.ControlEnded -> "控制通道已结束"
+        CarPlayStatus.RunningControl -> "iAP2 已通，等待 iPhone NCM 推流"
+        CarPlayStatus.ControlEnded -> "iAP2 通道关闭，等待重新握手"
         // 上游的 `status.message` 是英文，过一遍中文层再拼；认不出来时
         // `CarErrorText.of` 会给一句中文行动指引，**不会**漏出英文。
         //

@@ -39,25 +39,7 @@ codex_review/
 claude_runs/
 claude_tasks/
 
-# Private upload snapshot safety
-**/offline-mfi/
-**/keystore/
-**/signing/
+# Signing keys (never commit)
+car/keystore/
 *.jks
 *.keystore
-*.p12
-*.pfx
-*.pk8
-*.pem
-*.key
-*.dpapi
-keystore.properties
-local.properties
-.env
-.env.*
-**/build/
-**/.gradle/
-**/.kotlin/
-*.apk
-*.idsig
-*.log

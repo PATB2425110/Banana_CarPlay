@@ -1,0 +1,330 @@
+﻿[
+    {
+        "path":  "AGENTS.md",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "README.md",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\api\\src\\main\\java\\com\\dbtool\\carplay\\api\\config\\ConfigValueType.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\api\\src\\main\\java\\com\\dbtool\\carplay\\api\\config\\ConfigWhitelist.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\api\\src\\main\\java\\com\\dbtool\\carplay\\api\\developer\\CarDiagnosticSettingsDump.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\api\\src\\main\\java\\com\\dbtool\\carplay\\api\\display\\theme\\ClusterThemeSpec.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\api\\src\\main\\java\\com\\dbtool\\carplay\\api\\projection\\CarPlayClusterProjection.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\api\\src\\main\\java\\com\\dbtool\\carplay\\api\\projection\\ClusterLayerRuntime.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\api\\src\\main\\java\\com\\dbtool\\carplay\\api\\projection\\InstrumentCards.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\api\\src\\main\\java\\com\\dbtool\\carplay\\api\\session\\CarSessionState.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\api\\src\\main\\java\\com\\dbtool\\carplay\\api\\session\\CarVideoSurfaceHost.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\api\\src\\main\\java\\com\\dbtool\\carplay\\api\\settings\\CarSessionSettings.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\api\\src\\main\\java\\com\\dbtool\\carplay\\api\\settings\\ClusterLayerModeSetting.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\app\\build.gradle.kts",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\app\\src\\main\\AndroidManifest.xml",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\app\\src\\main\\assets\\cluster-themes\\factory_clear.json",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\app\\src\\main\\assets\\cluster-themes\\minimal_dual.json",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\app\\src\\main\\assets\\cluster-themes\\night_eye.json",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\app\\src\\main\\assets\\cluster-themes\\sport_red.json",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\app\\src\\main\\assets\\cluster-themes\\ultra_dual.json",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\app\\src\\main\\assets\\sponsor\\qr.jpg",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\app\\src\\main\\java\\com\\dbtool\\carplay\\app\\BlockedActivity.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\app\\src\\main\\java\\com\\dbtool\\carplay\\app\\CarAppController.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\app\\src\\main\\java\\com\\dbtool\\carplay\\app\\MainActivity.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\app\\src\\main\\res\\values\\strings.xml",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\app\\src\\test\\java\\com\\dbtool\\carplay\\app\\AppBrandingIdentityTest.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\app\\src\\test\\java\\com\\dbtool\\carplay\\app\\ThemeModuleGateTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\app\\src\\test\\java\\com\\dbtool\\carplay\\app\\ThemeVinFreeTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\java\\com\\dbtool\\carplay\\bridge\\CarAppServices.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\java\\com\\dbtool\\carplay\\bridge\\CarPlayConfigBuilder.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\java\\com\\dbtool\\carplay\\bridge\\CarPlaySessionBridge.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\java\\com\\dbtool\\carplay\\bridge\\SharedPreferencesCarSettingsStore.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\java\\com\\dbtool\\carplay\\bridge\\developer\\CarDiagnosticPackager.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\java\\com\\dbtool\\carplay\\bridge\\hotspot\\AdbShellSession.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\java\\com\\dbtool\\carplay\\bridge\\theme\\ClusterThemeCloud.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\java\\com\\dbtool\\carplay\\bridge\\theme\\ClusterThemeRepository.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\java\\com\\dbtool\\carplay\\bridge\\theme\\ThemeAccount.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\java\\com\\dbtool\\carplay\\bridge\\theme\\ThemeAuthorizationClient.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\java\\com\\dbtool\\carplay\\bridge\\theme\\ThemeQrImageLoader.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\jniLibs\\arm64-v8a\\libdbplayadb.so",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\jniLibs\\arm64-v8a\\libdbplaybusybox.so",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\jniLibs\\armeabi-v7a\\libdbplayadb.so",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\main\\jniLibs\\armeabi-v7a\\libdbplaybusybox.so",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\AdbPortVerdictTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\BluetoothHandoffDefaultMigrationTest.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\CarClusterProjectionDiagnosabilityContractTest.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\ClusterLayerModePersistenceTest.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\DeviceAdbEnablerPlatformGateTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\HudSettingsContractTest.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\NativeCardDiagnosticsContractTest.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\hotspot\\CarAdbHotspotTearDownContractTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\hotspot\\CarAdbWatchdogTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\hotspot\\CarManualHotspotMatchTest.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\hotspot\\HotspotManualReuseContractTest.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\theme\\ClusterThemeCloudTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\theme\\ClusterThemeRepositoryTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\theme\\ThemeAccountTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\theme\\ThemeAuthorizationClientTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\core-bridge\\src\\test\\java\\com\\dbtool\\carplay\\bridge\\update\\SilentUpdateDefaultOnContractTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\platform-geely\\src\\main\\java\\com\\dbtool\\carplay\\geely\\GeelyClusterPresentation.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\platform-geely\\src\\test\\java\\com\\dbtool\\carplay\\geely\\GeelyClusterLayerApplyTest.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\CarUiContract.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\cluster\\ClusterSkinView.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\navigation\\CarDestination.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\navigation\\CarPlayApp.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\AboutScreen.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\CarPlayScreen.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\ClusterThemeScreen.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\HomeScreen.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\IndependentInstrumentCardsGroup.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\SettingsScreen.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\SettingsTwoPane.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\ThemeActivationDialog.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\main\\java\\com\\dbtool\\carplay\\ui\\screens\\ThemeRedeemLogic.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\cluster\\ClusterAppearanceTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\cluster\\ClusterNavigationCardTest.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\cluster\\ClusterSkinMathTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\screens\\ClusterSkinLayoutTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\screens\\ClusterThemeSyncStatusTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\screens\\SettingsTwoPaneTest.kt",
+        "state":  "changed-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\screens\\ThemeActivationDialogLayoutTest.kt",
+        "state":  "deleted-in-new-project"
+    },
+    {
+        "path":  "car\\ui\\src\\test\\java\\com\\dbtool\\carplay\\ui\\screens\\ThemeRedeemTest.kt",
+        "state":  "deleted-in-new-project"
+    }
+]

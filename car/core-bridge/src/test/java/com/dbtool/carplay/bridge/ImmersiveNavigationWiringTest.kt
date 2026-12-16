@@ -33,7 +33,7 @@ class ImmersiveNavigationWiringTest {
         assertTrue(immersive.contains("CarChoiceDialog(title = \"沉浸导航内容对齐\""))
         assertTrue(immersive.contains("label = { carClusterAlignmentLabel(it) }"))
         assertFalse(immersive.contains("导航卡片居中"))
-        assertTrue(immersive.contains("immersiveNavigationSafeArea = CarSettingsSafeArea(0, 72, 1920, 880)"))
+        assertTrue(immersive.contains("ImmersiveGlassAppearanceSettings(draft, update)"))
     }
     private fun source(path: String): String {
         var root = File(requireNotNull(System.getProperty("user.dir")))

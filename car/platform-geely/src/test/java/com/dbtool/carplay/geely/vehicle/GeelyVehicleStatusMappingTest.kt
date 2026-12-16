@@ -1,4 +1,4 @@
-package com.dbtool.carplay.geely.vehicle
+﻿package com.dbtool.carplay.geely.vehicle
 
 import com.dbtool.carplay.api.vehicle.CarVehicleStatusField
 import org.junit.Assert.*
@@ -70,7 +70,7 @@ class GeelyVehicleStatusMappingTest {
             setOf(GeelyVehicleSignal.LOW_FUEL_WARNING),
             GeelyVehicleStatusMapping.signalsFor(setOf(CarVehicleStatusField.LOW_FUEL_WARNING)),
         )
-        assertEquals(6, GeelyVehicleStatusMapping.signalsFor(CarVehicleStatusField.entries.toSet()).size)
+        assertEquals(7, GeelyVehicleStatusMapping.signalsFor(CarVehicleStatusField.entries.toSet()).size)
     }
 
     @Test fun `runtime ID must exist and conflicting non-night IDs are refused`() {
@@ -146,6 +146,24 @@ class GeelyVehicleStatusMappingTest {
         assertNull(result.snapshot.lowFuelWarning)
         assertNull(result.snapshot.nightMode)
         assertEquals(25, result.snapshot.outsideTemperatureC)
+    }
+
+    @Test fun `local fuel estimate requires both XUI signals and preserves units`() {
+        val field = CarVehicleStatusField.FUEL_RANGE
+        val range = GeelyVehicleSignal.FUEL_RANGE
+        val unit = GeelyVehicleSignal.FUEL_RANGE_UNIT
+        val readings = mapOf(
+            range to GeelyVehicleReading(range.expectedId, GeelyVehicleProperty(range.expectedId, 1, 100, 50)),
+            unit to GeelyVehicleReading(unit.expectedId, GeelyVehicleProperty(unit.expectedId, 1, 1, 60)),
+        )
+
+        val local = GeelyVehicleStatusMapping.map(setOf(field), readings, requireFuelAvailability = false)
+        assertEquals(161, local.snapshot.fuelRangeKm)
+        assertEquals(50L, local.receiptTimeMillis[field])
+        assertNull(GeelyVehicleStatusMapping.map(setOf(field), readings).snapshot.fuelRangeKm)
+        assertNull(GeelyVehicleStatusMapping.map(
+            setOf(field), readings - unit, requireFuelAvailability = false,
+        ).snapshot.fuelRangeKm)
     }
 
     private fun reading(signal: GeelyVehicleSignal, value: Int, at: Long = 0) =

@@ -1,4 +1,4 @@
-package com.dbtool.carplay.app
+﻿package com.dbtool.carplay.app
 
 import com.dbtool.carplay.api.display.DialTransform
 import com.dbtool.carplay.api.display.ClusterDialLayout
@@ -97,6 +97,8 @@ import com.dbtool.carplay.bridge.vehicle.EcarxVehicleSignals
 import com.dbtool.carplay.bridge.vehicle.HudCallResult
 import com.dbtool.carplay.bridge.vehicle.HudChannelAvailability
 import com.dbtool.carplay.ecarx.bluetooth.EcarxBluetoothAudioGuard
+import com.dbtool.carplay.ecarx.vehicle.EcarxIpkSpeedSource
+import com.dbtool.carplay.ecarx.vehicle.EcarxIpkSignalReader
 import com.dbtool.carplay.geely.ClusterLayerAutoAttach
 import com.dbtool.carplay.geely.lynk.toUiStatus
 import com.dbtool.carplay.ui.CarClusterCandidateSummary
@@ -111,6 +113,10 @@ import com.dbtool.carplay.ui.components.CarDockAppChoice
 import com.dbtool.carplay.ui.components.CarDockMedia
 import com.dbtool.carplay.ui.components.CarDockTemperature
 import com.dbtool.carplay.api.vehicle.CarVehicleSnapshot
+import com.dbtool.carplay.api.vehicle.CarVehicleStatusField
+import com.dbtool.carplay.api.vehicle.CarVehicleStatusSubscription
+import com.dbtool.carplay.api.vehicle.CarVehicleReadSafety
+import com.dbtool.carplay.api.vehicle.CarVehicleStatusSource
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -182,6 +188,7 @@ class CarAppController(
 
     /** Latest route snapshot and its app-local freshness clock. Main-thread only. */
     private var navigationSnapshot: CarNavigationSnapshot? = null
+    private val immersiveRouteProgress = ImmersiveRouteProgress()
     private var navigationLastReceivedUptimeMillis: Long = 0L
     private var navigationDetach: (() -> Unit)? = null
     private var phonePowerDetach: (() -> Unit)? = null
@@ -214,8 +221,12 @@ class CarAppController(
      * 与 [refreshDockApps] 同一套思路：**只在打开了底栏时才订阅**，且用句柄守卫
      * 避免每次 `refreshModel` 都重新 observe（那会越订越多）。
      */
+    private fun needsImmersiveGlassCards(): Boolean =
+        (settings.immersiveNavigationEnabled && settings.immersiveGlassCardsEnabled) ||
+            settings.splitScreenEnabled
+
     private fun refreshNowPlayingSubscription() {
-        if (!settings.dockBar && !(settings.immersiveNavigationEnabled && settings.immersiveGlassCardsEnabled)) {
+        if (!settings.dockBar && !(settings.immersiveNavigationEnabled && settings.immersiveGlassCardsEnabled) && !settings.splitScreenEnabled) {
             nowPlayingDetach?.invoke()
             nowPlayingDetach = null
             dockNowPlaying = null
@@ -244,6 +255,8 @@ class CarAppController(
         val next = value?.takeIf { it.hasContent }
         val previous = navigationSnapshot
         val visibleFieldsChanged = previous.navigationCardKey() != next.navigationCardKey()
+        val previousProgress = immersiveRouteProgress.fraction
+        immersiveRouteProgress.update(next)
         // 仪表卡片比主页卡片多一个转向箭头：`maneuverType` 变了也要立刻重画。
         val clusterFieldsChanged =
             previous.navigationClusterKey() != next.navigationClusterKey()
@@ -258,7 +271,7 @@ class CarAppController(
         }
         // iAP2 can publish internal route revisions at a high rate. Refresh the full
         // Compose model only when a field shown on the card actually changes.
-        if (visibleFieldsChanged) refreshModel()
+        if (visibleFieldsChanged || previousProgress != immersiveRouteProgress.fraction) refreshModel()
         // 仪表卡片走投影层契约立即重拉一次；吉利 presenter 没有注册成 active，
         // 由它自己的 200ms tick 兜底（最多晚 200ms）。
         if (clusterFieldsChanged) CarPlayClusterProjection.notifyNavigationChanged()
@@ -716,11 +729,200 @@ class CarAppController(
     private var latestVehicleSnapshot: CarVehicleSnapshot? = null
     @Volatile
     private var vehiclePollerStarted = false
+    @Volatile
+    private var immersiveVehicleGear: String? = null
+    @Volatile
+    private var immersiveLowBeamOn: Boolean? = null
+    @Volatile
+    private var immersiveHighBeamOn: Boolean? = null
+    @Volatile
+    private var immersiveVehicleTiltDegrees: Float? = null
+    private val ipkSignalReader = EcarxIpkSignalReader(
+        context = app,
+        observedIds = EcarxVehicleSignals.ALL_SIGNAL_IDS + EcarxVehicleSignals.SIGNAL_AHL,
+        loggedIds = setOf(
+            EcarxVehicleSignals.SIGNAL_GEAR_LEVER,
+            EcarxVehicleSignals.SIGNAL_PT_GEAR_ACT,
+            EcarxVehicleSignals.SIGNAL_GEAR,
+            EcarxVehicleSignals.SIGNAL_LOW_BEAM,
+            EcarxVehicleSignals.SIGNAL_HIGH_BEAM,
+            EcarxVehicleSignals.SIGNAL_AHBC,
+            EcarxVehicleSignals.SIGNAL_AHL,
+            EcarxVehicleSignals.SIGNAL_NIGHT_MODE,
+            EcarxVehicleSignals.SIGNAL_ROLL_ANGLE_GLOBAL,
+            EcarxVehicleSignals.SIGNAL_ROLL_ANGLE_COMP,
+            EcarxVehicleSignals.SIGNAL_ROAD_INCLINATION,
+            EcarxVehicleSignals.SIGNAL_PITCH_ANGLE_GLOBAL,
+        ),
+        onSignalEvent = { id, value ->
+            when (id) {
+                EcarxVehicleSignals.SIGNAL_HIGH_BEAM -> {
+                    val on = value == 1
+                    if (immersiveHighBeamOn != on) {
+                        immersiveHighBeamOn = on
+                        mainHandler.post { refreshModel() }
+                    }
+                }
+                EcarxVehicleSignals.SIGNAL_AHBC -> if (value == 0 || value == 1) {
+                    val on = value == 1
+                    if (immersiveHighBeamOn != on) {
+                        immersiveHighBeamOn = on
+                        mainHandler.post { refreshModel() }
+                    }
+                }
+                EcarxVehicleSignals.SIGNAL_LOW_BEAM -> if (value == 0 || value == 1) {
+                    val on = value == 1
+                    if (immersiveLowBeamOn != on) {
+                        immersiveLowBeamOn = on
+                        mainHandler.post { refreshModel() }
+                    }
+                }
+                EcarxVehicleSignals.SIGNAL_NIGHT_MODE -> if (value == 0 || value == 1) {
+                    val on = value == 0
+                    if (immersiveLowBeamOn != on) {
+                        immersiveLowBeamOn = on
+                        mainHandler.post { refreshModel() }
+                    }
+                }
+            }
+        },
+    )
     private val vehiclePoller = CarVehicleSignalPoller(
-        source = EcarxVehicleSignals(),
+        source = EcarxVehicleSignals(
+            propertySource = object : com.dbtool.carplay.bridge.vehicle.PropertySource {
+                override fun int(id: Int): Int? = ipkSignalReader.readInt(id)
+                override fun float(id: Int): Float? = ipkSignalReader.readFloat(id)
+            },
+            failureBackoffMillis = 1_000L,
+        ),
         intervalMs = 200L,
     ) { snapshot ->
         latestVehicleSnapshot = snapshot.takeIf { it.hasAny }
+        val nextGear = snapshot.gear
+        val nextLowBeam = snapshot.lowBeamOn
+        val nextHighBeam = snapshot.highBeamOn
+        val nextTilt = snapshot.tiltDegrees
+        if (nextGear != immersiveVehicleGear ||
+            nextLowBeam != immersiveLowBeamOn ||
+            nextHighBeam != immersiveHighBeamOn ||
+            nextTilt != immersiveVehicleTiltDegrees
+        ) {
+            immersiveVehicleGear = nextGear
+            immersiveLowBeamOn = nextLowBeam
+            immersiveHighBeamOn = nextHighBeam
+            immersiveVehicleTiltDegrees = nextTilt
+            mainHandler.post { refreshModel() }
+        }
+    }
+    private val immersiveSpeedSource = EcarxIpkSpeedSource(app)
+
+    private val fuelRangeSource: CarVehicleStatusSource? get() = platform.localFuelStatus
+    private var fuelRangeSessionSource: CarVehicleStatusSource? = null
+    @Suppress("unused")
+    private val fuelRangeSafetyObserver = runCatching {
+        CarVehicleReadSafety.forLocalFuel(app).observe {
+            mainHandler.post { refreshModel() }
+        }
+    }.getOrNull()
+    private var fuelRangeSubscription: CarVehicleStatusSubscription? = null
+    private var fuelRangeKm: Int? = null
+    private var fuelPercent: Int? = null
+    private var lastFuelReadState: String? = null
+    private val fuelRangePoll = object : Runnable {
+        override fun run() {
+            val subscription = fuelRangeSubscription ?: return
+            val snapshot = runCatching { subscription.latest() }.getOrNull()
+            val next = snapshot?.fuelRangeKm
+            val nextPercent = snapshot?.fuelPercent
+            if (fuelRangeKm != next || fuelPercent != nextPercent) {
+                fuelRangeKm = next
+                fuelPercent = nextPercent
+                refreshModel()
+            }
+            if (fuelRangeSubscription === subscription) mainHandler.postDelayed(this, 1_000L)
+        }
+    }
+
+    private fun refreshFuelRangeSubscription() {
+        Log.i("dbplay-vehicle", "refreshFuelRangeSubscription: nav= glass= source= srcEnabled=")
+        val needed = needsImmersiveGlassCards()
+        val rootSource = fuelRangeSource
+        val canRead = needed && rootSource?.enabled == true
+        val readState = when {
+            !needed -> "cards disabled"
+            rootSource == null -> "source unavailable"
+            !canRead -> if (CarVehicleReadSafety.forLocalFuel(app).state().disabledReason == null)
+                "local setting off" else "disabled by protection"
+            else -> "enabled"
+        }
+        if (lastFuelReadState != readState) {
+            lastFuelReadState = readState
+            Log.i("dbplay-vehicle", "Local fuel range: $readState")
+        }
+        if (!canRead || fuelRangeSessionSource?.enabled == false) {
+            mainHandler.removeCallbacks(fuelRangePoll)
+            fuelRangeSubscription?.close()
+            fuelRangeSubscription = null
+            fuelRangeSessionSource = null
+            fuelRangeKm = null
+            fuelPercent = null
+        }
+        if (!canRead) return
+        if (fuelRangeSubscription == null) {
+            val source = fuelRangeSessionSource ?: rootSource.forSession().also { fuelRangeSessionSource = it }
+            if (!source.enabled) return
+            fuelRangeSubscription = runCatching {
+                source.open(setOf(CarVehicleStatusField.FUEL_RANGE, CarVehicleStatusField.FUEL_PERCENT))
+            }.onFailure { Log.w("dbplay-vehicle", "Local fuel range open: ${it.javaClass.simpleName}") }.getOrNull()
+            val fuelSnapshot = fuelRangeSubscription?.let { runCatching { it.latest() }.getOrNull() }
+            fuelRangeKm = fuelSnapshot?.fuelRangeKm
+            fuelPercent = fuelSnapshot?.fuelPercent
+            if (fuelRangeSubscription != null) mainHandler.postDelayed(fuelRangePoll, 1_000L)
+        }
+    }
+
+    @Volatile
+    private var immersiveSpeedKph: Int? = null
+    private var immersiveSpeedSubscription: AutoCloseable? = null
+
+    /** 2 秒无新采样即清零，避免车速卡停在旧值（与原 Flow 版超时清零同语义）。 */
+    private val immersiveSpeedClear = Runnable {
+        if (immersiveSpeedKph != null) {
+            immersiveSpeedKph = null
+            refreshModel()
+        }
+    }
+
+    private fun startImmersiveSpeed() {
+        if (immersiveSpeedSubscription != null) return
+        // 反射建连（createCar）可能阻塞，放后台常驻线程；订阅失败时静默降级，车速显示"—"。
+        Thread({
+            immersiveSpeedSubscription = immersiveSpeedSource.subscribe { speed ->
+                val changed = speed != immersiveSpeedKph
+                immersiveSpeedKph = speed
+                mainHandler.post {
+                    if (changed) refreshModel()
+                    mainHandler.removeCallbacks(immersiveSpeedClear)
+                    if (speed != null) {
+                        mainHandler.postDelayed(immersiveSpeedClear, 2_000L)
+                    }
+                }
+            }
+        }, "dbplay-immersive-speed").apply { isDaemon = true }.start()
+    }
+
+    private fun startVehiclePoller() {
+        if (vehiclePollerStarted) return
+        synchronized(this) {
+            if (!vehiclePollerStarted) {
+                vehiclePoller.start()
+                vehiclePollerStarted = true
+            }
+        }
+    }
+
+    init {
+        startImmersiveSpeed()
     }
 
     /**
@@ -869,14 +1071,7 @@ class CarAppController(
 
     /** 以非阻塞的常驻采样线程提供读数；首次请求时才启动。 */
     private fun currentClusterVitals(): ClusterVitals? {
-        if (!vehiclePollerStarted) {
-            synchronized(this) {
-                if (!vehiclePollerStarted) {
-                    vehiclePoller.start()
-                    vehiclePollerStarted = true
-                }
-            }
-        }
+        startVehiclePoller()
         val snapshot = latestVehicleSnapshot ?: return null
         return ClusterVitals(
             speedKmh = snapshot.speedKph?.toFloat(),
@@ -1035,6 +1230,64 @@ class CarAppController(
         ttlMs = BRIEFING_CACHE_TTL_MS,
         clock = SystemClock::uptimeMillis,
     )
+
+    /**
+     * 冷启动热点未就绪时的轻量重探计数与定时器：
+     * eCarX 原厂热点跑在车机 TCAM 里，启动完成后可能不发 Android `WIFI_AP_STATE_CHANGED` 广播；
+     * 因此在无线待机且 `enabledState != ON` 时每 3 秒重探一次（最多 2 分钟），
+     * 一旦检测到热点就绪或进入 ACTIVE 会话立即停表，平时零开销。
+     */
+    private var hotspotRetryAttempts = 0
+    private val hotspotReadinessPoll = Runnable {
+        if (!settings.isWireless || sessionState.phase == CarSessionPhase.ACTIVE) {
+            hotspotRetryAttempts = 0
+            return@Runnable
+        }
+        if (hotspotBriefing?.enabledState == CarHotspotEnabledState.ON) {
+            hotspotRetryAttempts = 0
+            return@Runnable
+        }
+        if (hotspotRetryAttempts >= HOTSPOT_RETRY_MAX_ATTEMPTS) return@Runnable
+        hotspotRetryAttempts += 1
+        refreshHotspotHint(force = true)
+    }
+
+    private val wifiApStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != ACTION_WIFI_AP_STATE_CHANGED) return
+            val state = intent.getIntExtra(EXTRA_WIFI_AP_STATE, -1)
+            if (state == WIFI_AP_STATE_ENABLED && settings.isWireless) {
+                mainHandler.post {
+                    hotspotRetryAttempts = 0
+                    refreshHotspotHint(force = true)
+                }
+            }
+        }
+    }
+
+    private fun registerWifiApStateReceiver() {
+        runCatching {
+            val filter = IntentFilter(ACTION_WIFI_AP_STATE_CHANGED)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                app.registerReceiver(wifiApStateReceiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                app.registerReceiver(wifiApStateReceiver, filter)
+            }
+        }.onFailure { Log.w(TAG, "注册热点状态广播失败：${it.javaClass.simpleName}") }
+    }
+
+    private fun stopHotspotReadinessPoll() {
+        mainHandler.removeCallbacks(hotspotReadinessPoll)
+        hotspotRetryAttempts = 0
+    }
+
+    private fun scheduleHotspotReadinessPoll() {
+        if (!settings.isWireless || sessionState.phase == CarSessionPhase.ACTIVE) return
+        if (hotspotRetryAttempts >= HOTSPOT_RETRY_MAX_ATTEMPTS) return
+        mainHandler.removeCallbacks(hotspotReadinessPoll)
+        mainHandler.postDelayed(hotspotReadinessPoll, HOTSPOT_RETRY_INTERVAL_MS)
+    }
 
     /**
      * 模式切换清理的世代号：只有最后一次模式选择仍然有效时，清理完成后才允许触发重连。
@@ -1297,6 +1550,7 @@ class CarAppController(
         }
         // 2026-10-22：HUD 地图投屏的流/关键帧接线（只装一次；开关动作在 applyHudProjection）。
         installHudWiring()
+        registerWifiApStateReceiver()
         refreshHotspotHint()
         refreshModel()
         // 启动时的自动检查。`maybeAutoCheck` 内部按 6 小时节流，
@@ -1584,7 +1838,8 @@ class CarAppController(
         val previousDebugTunnelEnabled = this.settings.debugTunnelEnabled
         // 2026-10-22：HUD 使能通道开关。就地生效（不重连），需要在赋值前取旧值。
         val previousHudPushEnabled = this.settings.hudPushEnabled
-        val enteringImmersive = settings.immersiveNavigationEnabled && !this.settings.immersiveNavigationEnabled
+        val enteringImmersive = (settings.immersiveNavigationEnabled && !this.settings.immersiveNavigationEnabled) ||
+            (settings.splitScreenEnabled && !this.settings.splitScreenEnabled)
         if (enteringImmersive) {
             // Tear down the old instrument owner BEFORE ALT can move to MAIN.
             pendingThemeClusterMode = null
@@ -1795,7 +2050,8 @@ class CarAppController(
         }
     }
     private fun instrumentVideoSuppressed(): Boolean =
-        settings.immersiveNavigationEnabled || sessionState.immersiveNavigationActive
+        settings.immersiveNavigationEnabled || sessionState.immersiveNavigationActive ||
+            settings.splitScreenEnabled || sessionState.splitScreenActive
 
     override fun reportProjectionGesture(message: String) {
         // UI sends fixed phase/reason vocabulary and booleans, not coordinates.
@@ -1810,6 +2066,28 @@ class CarAppController(
 
     override fun onImmersiveSurfaceAvailable(surface: Surface?) {
         session.attachImmersiveVideoSurface(surface)
+    }
+
+    override fun applySplitScreenState(mode: Int, swapped: Boolean) {
+        val clampedMode = mode.coerceIn(0, 4)
+        val modeChanged = settings.splitScreenMode != clampedMode
+        val swappedChanged = settings.splitScreenSwapped != swapped
+        if (!modeChanged && !swappedChanged) return
+        val next = settings.copy(splitScreenMode = clampedMode, splitScreenSwapped = swapped)
+        settings = next
+        reconnectBaseline = reconnectBaseline.copy(splitScreenMode = clampedMode, splitScreenSwapped = swapped)
+        services.settingsStore.save(next)
+        session.updateSettings(next)
+        refreshModel()
+        val needsLayoutUpdate = modeChanged ||
+            (swappedChanged && clampedMode != com.dbtool.carplay.api.display.SplitScreenLayout.MODE_HALF)
+        if (needsLayoutUpdate) {
+            session.applySplitScreenState(clampedMode, swapped)
+        }
+    }
+
+    override fun previewSplitAltViewArea(viewAreaIndex: Int) {
+        session.previewSplitAltViewArea(viewAreaIndex)
     }
 
     /**
@@ -3013,12 +3291,17 @@ class CarAppController(
         // 这是"由模式本身触发"的延迟执行，不是"连上手机就抢仪表"：
         // 只有模式要求显示主题、且当时因会话未就绪被挂起时才会走到这里。
         if (state.phase == CarSessionPhase.ACTIVE) {
+            stopHotspotReadinessPoll()
             pendingThemeClusterMode?.let { mode ->
                 pendingThemeClusterMode = null
                 maybeAttachClusterForLayerMode(mode, source = "会话就绪补建窗")
             }
         }
         if (state.phase == CarSessionPhase.FAILED) {
+            if (settings.isWireless && hotspotBriefing?.enabledState != CarHotspotEnabledState.ON) {
+                hotspotRetryAttempts = 0
+                refreshHotspotHint(force = true)
+            }
             when (state.reconnect.state) {
                 // 这一次（第 N 次）自动重建失败了 ⇒ 记录原因并排下一次，或落耗尽。
                 // 断链 A 的修复点：以前 failStart 之后没有人再排期，3 次额度跑不满。
@@ -3491,6 +3774,7 @@ class CarAppController(
             // 这里不再排队（槽位已经是 null）：若队里正有个待跑任务，它开跑时会看到
             // null ⇒ 直接结束 —— 所以"切到有线"不会多排一个什么都不干的任务，
             // 重复切到有线也不会重复排。
+            stopHotspotReadinessPoll()
             hotspotBriefing = null
             hotspotBriefingCache.clear()
             return
@@ -3568,14 +3852,32 @@ class CarAppController(
             mainHandler.post {
                 // 已经有更新的请求发出 ⇒ 这份结果过期了，丢掉。
                 if (generation != briefingGeneration) return@post
+                val previousState = hotspotBriefing?.enabledState
                 hotspotBriefing = briefing
                 autoFillCarHotspot(briefing)
-                // 只缓存**被采纳**的结果：过期任务算出来的旧快照不能回填缓存。
-                if (briefing != null) {
+                val isReady = briefing?.enabledState == CarHotspotEnabledState.ON
+                // 只缓存已就绪（ON）的结果：冷启动测到"未启动"不能锁进 30 秒缓存。
+                if (briefing != null && isReady) {
                     hotspotBriefingCache.put(snapshot, briefing)
+                    stopHotspotReadinessPoll()
+                } else {
+                    hotspotBriefingCache.clear()
+                    scheduleHotspotReadinessPoll()
                 }
                 // 简报是 model 的一部分，算完必须刷一次，否则界面永远看不到。
                 refreshModel()
+                // 冷启动热点由 OFF 转为 ON（或此前因未就绪连接失败）时，若用户未主动停止且当前未连接，自动拉起无线会话。
+                val recoveredFromNotReady = previousState == CarHotspotEnabledState.OFF ||
+                    sessionState.phase == CarSessionPhase.FAILED
+                if (isReady && recoveredFromNotReady &&
+                    settings.isWireless && !stopRequestedByUser &&
+                    (sessionState.phase == CarSessionPhase.IDLE ||
+                        sessionState.phase == CarSessionPhase.FAILED ||
+                        sessionState.phase == CarSessionPhase.STOPPED)
+                ) {
+                    Log.i(TAG, "热点简报：检测到车机热点已就绪，自动拉起无线会话")
+                    start()
+                }
             }
         }
     }
@@ -3611,6 +3913,10 @@ class CarAppController(
     private fun refreshModel() {
         refreshDockApps()
         refreshNowPlayingSubscription()
+        refreshFuelRangeSubscription()
+        if (needsImmersiveGlassCards()) {
+            startVehiclePoller()
+        }
         // ⚠️ 必须在构造 `_model` **之前**：它可能推进更新状态（发起静默安装），
         // 而下面那行 `update = updateHost.state()` 要读到推进后的值。
         maybeNotifyIdleWindow()
@@ -3620,6 +3926,7 @@ class CarAppController(
         _model.value = CarUiModel(
             activeAudioStreams = session.activeAudioStreams(),
             immersiveNavigationActive = sessionState.immersiveNavigationActive,
+            splitScreenActive = sessionState.splitScreenActive,
             dialLayout = loadDialLayout(),
             drawRegion = loadDrawRegion(),
             videoTransform = loadVideoTransform(),
@@ -3675,11 +3982,19 @@ class CarAppController(
             // `CarPlaySessionBridge` 那一侧也已兜过异常，再兜一层只会把"实现违约"藏起来。
             hud = session.hudStatus(),
             navigation = navigationSnapshot,
+            immersiveRouteProgress = navigationSnapshot?.let { immersiveRouteProgress.fraction },
             immersiveNowPlaying = dockNowPlaying,
             phonePowerLevel = phonePowerLevel?.level,
             phoneChargingState = phonePowerLevel?.chargingState,
             phoneSignalStrength = phonePowerLevel?.communications?.signalStrength,
             phoneMaxCurrentDrawnMa = phonePowerLevel?.maxCurrentDrawnMa,
+            vehicleSpeedKph = immersiveSpeedKph,
+            vehicleGear = immersiveVehicleGear,
+            vehicleLowBeamOn = immersiveLowBeamOn,
+            vehicleHighBeamOn = immersiveHighBeamOn,
+            vehicleTiltDegrees = immersiveVehicleTiltDegrees,
+            fuelRangeKm = fuelRangeKm,
+            fuelPercent = fuelPercent,
             // 2026-10-08 修正：仪表副屏**用户选屏**——候选清单 + 当前选中 id。
             //
             // 候选来源用 `ClusterDisplayFinder.selectable()`（**非主屏**的有效显示）。
@@ -3912,6 +4227,11 @@ class CarAppController(
          * 长时间看到旧结论。用户手动刷新与模式切换走 `force`，不受此值限制。
          */
         const val BRIEFING_CACHE_TTL_MS = 30_000L
+        const val HOTSPOT_RETRY_INTERVAL_MS = 3_000L
+        const val HOTSPOT_RETRY_MAX_ATTEMPTS = 40
+        const val ACTION_WIFI_AP_STATE_CHANGED = "android.net.wifi.WIFI_AP_STATE_CHANGED"
+        const val EXTRA_WIFI_AP_STATE = "wifi_state"
+        const val WIFI_AP_STATE_ENABLED = 13
 
         const val MAX_LOG_LINES = 200
         const val CANVAS_RECONNECT_DEBOUNCE_MILLIS = 1_200L

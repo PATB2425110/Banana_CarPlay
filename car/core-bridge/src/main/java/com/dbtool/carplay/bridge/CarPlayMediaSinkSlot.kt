@@ -108,7 +108,7 @@ class AndroidCarPlayMediaSink(
     private val delegate = AndroidMediaSink(
         // 上游 1.3.0 起 `AndroidMediaSink` 需要 Context：它新增的
         // `CarPlayMediaSessionService`（media3 媒体会话）与麦克风增益都要靠它拿系统服务。
-        context = request.context,
+        appContext = request.context,
         surface = null,
         videoWidth = request.widthPixels,
         videoHeight = request.heightPixels,

@@ -1,0 +1,42 @@
+{
+  "scope": "Seven authorized UI/test changes; other 932 frozen source/resources unchanged",
+  "files": [
+    {
+      "path": "car/core-bridge/src/test/java/com/dbtool/carplay/bridge/ProductionHudProbeRemovalTest.kt",
+      "bytes": 1385,
+      "sha256": "B8910DA324EF4280EF54D4A08B3F42BC9B2118BDEA1C49397E7B779A077D3047"
+    },
+    {
+      "path": "car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassAppearanceSettings.kt",
+      "bytes": 3599,
+      "sha256": "B2C8A2D25B16C7AAFE5A5872CF6A3ABCA59ADE05CCD1CEDB5CC68F55BC2B4BE6"
+    },
+    {
+      "path": "car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCardLayout.kt",
+      "bytes": 7635,
+      "sha256": "1E0C5B7C352EA1E293490C12A7DE9FF58F5CE286375FF954500A38846FAA43D9"
+    },
+    {
+      "path": "car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCards.kt",
+      "bytes": 20380,
+      "sha256": "8C76FC6BCD9FF9EC28E5DC1EBB141EE1D837CBC51C3A70E61C097B4924B827B5"
+    },
+    {
+      "path": "car/ui/src/main/java/com/dbtool/carplay/ui/screens/SettingsScreen.kt",
+      "bytes": 193434,
+      "sha256": "7AFBA053ABD478D57E69117E1F2406EE788755D17C147DA090C35126992DFF78"
+    },
+    {
+      "path": "car/ui/src/test/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCardsTest.kt",
+      "bytes": 8481,
+      "sha256": "FABF4940262AFE4DCFFFB6463075E01742FF3AB6CC4F4489A8999772E95C2799"
+    },
+    {
+      "path": "car/ui/src/test/java/com/dbtool/carplay/ui/screens/PhoneStatusCardTest.kt",
+      "bytes": 8453,
+      "sha256": "38C3ACFF17A0312A4BFF7DD4A9FA8E7B3B847B1B5E30DE5DA5B4584E89C2B160"
+    }
+  ],
+  "originalSourceFilesUnchanged": 1044,
+  "allSourceInputsRechecked": 939
+}

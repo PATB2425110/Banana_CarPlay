@@ -18,6 +18,7 @@ class EcarxVehicleSignalsTest {
                 EcarxVehicleSignals.SIGNAL_ENGINE_SPEED_SAFE to 1_850,
                 EcarxVehicleSignals.SIGNAL_ENGINE_SPEED to 999,
                 EcarxVehicleSignals.SIGNAL_GEAR to 4,
+                EcarxVehicleSignals.SIGNAL_GEAR_LEVER to EcarxVehicleSignals.GEAR_LEVER_D,
                 EcarxVehicleSignals.SIGNAL_OUTSIDE_TEMP to 23,
             ),
         )
@@ -27,7 +28,7 @@ class EcarxVehicleSignalsTest {
 
         assertEquals(72, snapshot.speedKph)
         assertEquals(1_850, snapshot.rpm)
-        assertEquals("D", snapshot.gear)
+        assertEquals("D4", snapshot.gear)
         assertEquals(23, snapshot.outsideTempC)
         assertEquals(1_234L, snapshot.atElapsedMs)
         assertTrue(snapshot.hasAny)
@@ -42,6 +43,7 @@ class EcarxVehicleSignalsTest {
                 EcarxVehicleSignals.SIGNAL_ENGINE_SPEED_SAFE to 1_850,
                 EcarxVehicleSignals.SIGNAL_ENGINE_SPEED to 999,
                 EcarxVehicleSignals.SIGNAL_GEAR to 3,
+                EcarxVehicleSignals.SIGNAL_GEAR_LEVER to EcarxVehicleSignals.GEAR_LEVER_N,
                 EcarxVehicleSignals.SIGNAL_OUTSIDE_TEMP to 23,
             ),
             failingIds = mutableSetOf(EcarxVehicleSignals.SIGNAL_VEH_SPEED),
@@ -110,11 +112,12 @@ class EcarxVehicleSignalsTest {
     }
 
     @Test
-    fun `档位码映射为字母且未知码返回 null`() {
+    fun `实际档位和档位杆位置组合为具体显示`() {
         val known = EcarxVehicleSignals(
             propertySource = FakePropertySource(
                 values = mutableMapOf(
-                    EcarxVehicleSignals.SIGNAL_GEAR to 5,
+                    EcarxVehicleSignals.SIGNAL_GEAR to 6,
+                    EcarxVehicleSignals.SIGNAL_GEAR_LEVER to EcarxVehicleSignals.GEAR_LEVER_M,
                     EcarxVehicleSignals.SIGNAL_OUTSIDE_TEMP to 18,
                 ),
             ),
@@ -122,14 +125,79 @@ class EcarxVehicleSignalsTest {
         val unknown = EcarxVehicleSignals(
             propertySource = FakePropertySource(
                 values = mutableMapOf(
-                    EcarxVehicleSignals.SIGNAL_GEAR to 99,
+                    EcarxVehicleSignals.SIGNAL_GEAR to EcarxVehicleSignals.GEAR_INDICATION_R,
+                    EcarxVehicleSignals.SIGNAL_GEAR_LEVER to EcarxVehicleSignals.GEAR_LEVER_R,
                     EcarxVehicleSignals.SIGNAL_OUTSIDE_TEMP to 18,
                 ),
             ),
         )
 
-        assertEquals("S", known.snapshot().gear)
-        assertNull(unknown.snapshot().gear)
+        assertEquals("M6", known.snapshot().gear)
+        assertEquals("R", unknown.snapshot().gear)
+    }
+
+    @Test
+    fun `D 和 M 模式显示 1 到 8 挡`() {
+        for (gear in 1..8) {
+            val drive = EcarxVehicleSignals(
+                propertySource = FakePropertySource(values = mutableMapOf(
+                    EcarxVehicleSignals.SIGNAL_GEAR to gear,
+                    EcarxVehicleSignals.SIGNAL_GEAR_LEVER to EcarxVehicleSignals.GEAR_LEVER_D,
+                )),
+            )
+            val manual = EcarxVehicleSignals(
+                propertySource = FakePropertySource(values = mutableMapOf(
+                    EcarxVehicleSignals.SIGNAL_GEAR to gear,
+                    EcarxVehicleSignals.SIGNAL_GEAR_LEVER to EcarxVehicleSignals.GEAR_LEVER_M,
+                )),
+            )
+            assertEquals("D$gear", drive.snapshot().gear)
+            assertEquals("M$gear", manual.snapshot().gear)
+        }
+    }
+
+    @Test
+    fun `D 档优先读 31567 实际挡位，缺失时回落 D`() {
+        for (gear in 1..8) {
+            val ptActual = EcarxVehicleSignals(
+                propertySource = FakePropertySource(values = mutableMapOf(
+                    EcarxVehicleSignals.SIGNAL_PT_GEAR_ACT to gear,
+                    EcarxVehicleSignals.SIGNAL_GEAR to -1,
+                    EcarxVehicleSignals.SIGNAL_GEAR_LEVER to EcarxVehicleSignals.GEAR_LEVER_D,
+                )),
+            )
+            assertEquals("D$gear", ptActual.snapshot().gear)
+        }
+        val leverOnly = FakePropertySource(values = mutableMapOf(
+            EcarxVehicleSignals.SIGNAL_GEAR to -1,
+            EcarxVehicleSignals.SIGNAL_GEAR_LEVER to EcarxVehicleSignals.GEAR_LEVER_D,
+        ))
+        assertEquals("D", EcarxVehicleSignals(propertySource = leverOnly).snapshot().gear)
+        val manualFallback = FakePropertySource(values = mutableMapOf(
+            EcarxVehicleSignals.SIGNAL_GEAR_LEVER to EcarxVehicleSignals.GEAR_LEVER_M,
+        ))
+        assertEquals("M", EcarxVehicleSignals(propertySource = manualFallback).snapshot().gear)
+        val recOnlyWithoutLever = FakePropertySource(values = mutableMapOf(
+            EcarxVehicleSignals.SIGNAL_GEAR to 3,
+        ))
+        assertNull(EcarxVehicleSignals(propertySource = recOnlyWithoutLever).snapshot().gear)
+    }
+
+    @Test
+    fun `沉浸卡片短退避后能从空读数恢复到 P`() {
+        var now = 1_000L
+        val source = FakePropertySource(values = mutableMapOf(EcarxVehicleSignals.SIGNAL_GEAR_LEVER to 0))
+        val signals = EcarxVehicleSignals(source, clock = { now }, failureBackoffMillis = 1_000L)
+        assertEquals("P", signals.snapshot().gear)
+
+        now += 200
+        source.values.clear()
+        assertNull(signals.snapshot().gear)
+        source.values[EcarxVehicleSignals.SIGNAL_GEAR_LEVER] = 0
+        now += 999
+        assertNull(signals.snapshot().gear)
+        now += 1
+        assertEquals("P", signals.snapshot().gear)
     }
 
     @Test
@@ -140,9 +208,9 @@ class EcarxVehicleSignalsTest {
 
         signals.snapshot()
         val callsAfterFirstFailure = source.calls.size
-        // 2026-10-24：转速改为「先读 31612，读不到/负值回落 31534」，
-        // 失败路径下会多访问一次属性源，故 5 -> 6。
-        assertEquals(6, callsAfterFirstFailure)
+        // 车辆快照在失败路径共访问 ALL_SIGNAL_IDS 中的全部属性（含近光/远光）。
+        val expectedCount = EcarxVehicleSignals.ALL_SIGNAL_IDS.size
+        assertEquals(expectedCount, callsAfterFirstFailure)
 
         now = EcarxVehicleSignals.FAILURE_BACKOFF_MILLIS - 1
         assertFalse(signals.snapshot().hasAny)
@@ -150,7 +218,43 @@ class EcarxVehicleSignalsTest {
 
         now = EcarxVehicleSignals.FAILURE_BACKOFF_MILLIS
         signals.snapshot()
-        assertEquals(callsAfterFirstFailure + 6, source.calls.size)
+        assertEquals(callsAfterFirstFailure + expectedCount, source.calls.size)
+    }
+
+    @Test
+    fun `近光和远光状态仅接受 0 灭 1 亮，其余视为无效`() {
+        val source = FakePropertySource()
+        source.values[EcarxVehicleSignals.SIGNAL_LOW_BEAM] = 1
+        source.values[EcarxVehicleSignals.SIGNAL_HIGH_BEAM] = 0
+        val signals = EcarxVehicleSignals(source, clock = { 100L })
+
+        val snap1 = signals.snapshot()
+        assertEquals(true, snap1.lowBeamOn)
+        assertEquals(false, snap1.highBeamOn)
+
+        source.values[EcarxVehicleSignals.SIGNAL_LOW_BEAM] = 255
+        source.values[EcarxVehicleSignals.SIGNAL_HIGH_BEAM] = 1
+        val snap2 = signals.snapshot()
+        assertNull(snap2.lowBeamOn)
+        assertEquals(true, snap2.highBeamOn)
+
+        source.values.clear()
+        source.values[EcarxVehicleSignals.SIGNAL_LOW_BEAM] = -1
+        source.values[EcarxVehicleSignals.SIGNAL_NIGHT_MODE] = 0
+        source.values[EcarxVehicleSignals.SIGNAL_HIGH_BEAM] = 1
+        val snapNightFallback = signals.snapshot()
+        assertEquals(true, snapNightFallback.lowBeamOn)
+        assertEquals(true, snapNightFallback.highBeamOn)
+
+        source.values[EcarxVehicleSignals.SIGNAL_NIGHT_MODE] = 1
+        val snapDay = signals.snapshot()
+        assertEquals(false, snapDay.lowBeamOn)
+
+        source.values.clear()
+        source.values[EcarxVehicleSignals.SIGNAL_HIGH_BEAM] = 0
+        source.values[EcarxVehicleSignals.SIGNAL_FLASH] = 1
+        val snapFlash = signals.snapshot()
+        assertEquals(true, snapFlash.highBeamOn)
     }
 
     @Test

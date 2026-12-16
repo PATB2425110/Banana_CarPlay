@@ -141,7 +141,7 @@ class UpstreamMediaSinkBridge(
 internal fun isNavigationSpeech(audioType: String, payloadType: Int, automotive: Boolean): Boolean =
     when (audioType.lowercase()) {
         "telephony", "speechrecognition", "media", "ringtone", "ring" -> false
-        "alert" -> true
+        "alert" -> false
         "default", "compatibility" -> !automotive
         else -> payloadType != 102
     }

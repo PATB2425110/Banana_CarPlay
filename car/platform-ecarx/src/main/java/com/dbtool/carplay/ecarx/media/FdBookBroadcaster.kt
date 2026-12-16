@@ -1,10 +1,14 @@
 package com.dbtool.carplay.ecarx.media
 
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.ServiceConnection
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
+import android.os.Parcel
 import android.os.SystemClock
 import android.util.Log
 
@@ -34,6 +38,15 @@ import android.util.Log
  *
  * 也就是说：**只要把广播发到那个固定的组件上、带上它认的 key，
  * 服务端就会当成"帆书上报的曲目"照单全收**。它不校验发送方是谁。
+ *
+ * ## 数据广播为什么用有序广播 + TX_REFRESH（歌词标题场景的关键）
+ *
+ * 接收端按播放状态去重：同曲歌词标题（网易云把歌词当歌名上报）变化时播放状态
+ * 恒为 3，单拍数据广播会被**整条忽略**——歌名永远停在最后一次真实状态变化时
+ * 带上的一行。伪造状态（假暂停 2→3）能强刷但每句歌词闪一次，2026-11-13 已废弃。
+ * CyanRide 实车验证的正解：数据广播改**有序广播**，投递回执后对
+ * `OnlineMusicService` 的 `IMusicManager` 发 **TX_REFRESH(17)** 让服务端重读
+ * 当前元数据——不伪造状态、不闪、歌词滚动。绑定失败时静默降级为旧行为。
  *
  * ## 两条广播，职责完全不同（搞混就什么都不显示）
  *
@@ -113,6 +126,22 @@ internal class FdBookBroadcaster(context: Context) {
     /** 防抖开始时间；保证连续歌词更新不会无限推迟广播。 */
     private var dataPendingSince = 0L
 
+    // ---- 帆书在线音乐服务（TX_REFRESH 刷新通道，照搬 CyanRide 实车验证的做法）----
+
+    /**
+     * 接收端按播放状态去重：同曲歌词标题（网易云把歌词当歌名）变化时状态恒为
+     * 播放，单拍数据广播会被整条忽略——歌名永远停在最后一次真实状态变化时
+     * 带上的一行（2026-11-13 台账记录的取舍）。伪造状态（假暂停 2→3）能强刷
+     * 但每句歌词都让卡片假暂停一次，是已确认的直接闪动源。
+     *
+     * 正解（CyanRide 实车验证）：数据广播用**有序广播**拿投递回执，回执后对
+     * `OnlineMusicService` 的 `IMusicManager` 发 **TX_REFRESH(17)**，让服务端
+     * **重读当前元数据**——不伪造状态、不闪，歌词照常滚动。
+     */
+    @Volatile
+    private var onlineBinder: IBinder? = null
+    private var onlineBinding = false
+
     /**
      * 封面 URL 提供器 —— 发送时**实时**拉取最新封面 URL。
      *
@@ -184,9 +213,7 @@ internal class FdBookBroadcaster(context: Context) {
             Log.d(TAG, "publish 跳过：歌名为空")
             return
         }
-        // 切歌时先清掉旧封面，避免新歌短暂显示上一首的封面。
-        // （参考实现的 Java 版是给形参 `coverUrl` 重新赋值，Kotlin 的形参是 val，
-        //   所以这里直接操作字段——语义完全一样。）
+        // 已写入新封面时，下次发送从 supplier 取最新 URL。
         if (refreshCover) this.coverUrl = ""
         if (refreshMetadata) metadataRefreshPending = true
         if (trackChanged) trackRefreshPending = true
@@ -211,6 +238,14 @@ internal class FdBookBroadcaster(context: Context) {
         released = true
         handler.removeCallbacks(debouncedSend)
         stopHeartbeat()
+        // 释放在线音乐服务连接：不 unbind 的话每个 attach 周期泄漏一个绑定。
+        // bindService 返回 false / 从未绑定时不调用，否则 IllegalArgumentException。
+        if (onlineBinding || onlineBinder != null) {
+            runCatching { appContext.unbindService(onlineConnection) }
+                .onFailure { Log.w(TAG, "unbind OnlineMusicService 失败：$it") }
+        }
+        onlineBinder = null
+        onlineBinding = false
         // A cancelled track update must not leak into a later publish on this instance.
         // Reset fingerprints too: after the heartbeat timeout the receiver has no card.
         coverRefreshPending = false
@@ -240,9 +275,7 @@ internal class FdBookBroadcaster(context: Context) {
      *
      * ⚠️ 调用方必须**先写入字节再调这里**，否则车机按新 URL 取到的还是旧字节。
      *
-     * 只补发**一条**，且使用最新真实播放状态（不能重放防抖前的旧暂停状态）—— 不走
-     * [FdBookBroadcastPlan.statusSequence] 的状态跳变序列，避免把卡片刷成
-     * "暂停→播放"闪烁。判据见 [FdBookBroadcastPlan.shouldRebroadcastForCover]。
+     * 与最新曲目快照合并发送。实际 URL 变化时允许兼容刷新，保持当前真实播放状态。
      */
     fun onCoverUpdated(coverUrl: String) {
         if (released) return
@@ -304,10 +337,10 @@ internal class FdBookBroadcaster(context: Context) {
             if (!trackRefreshPending) return@Runnable
         }
 
-        // Changed complete snapshots must reach state-deduplicating receivers even if the
-        // phone has no queue number. Refresh=0 follows box va.a, never fake pause=2.
+        // Compare to the last broadcast so a repeated cover callback cannot force a refresh.
+        val coverChanged = coverUrl.isNotEmpty() && coverUrl != lastSentCoverUrl
         val sequence = FdBookBroadcastPlan.statusSequence(
-            snapshotChanged = key != lastSentKey || trackRefreshPending,
+            trackOrCoverChanged = trackRefreshPending || coverChanged,
             status = playStatus,
             lastStatus = lastSentStatus,
             firstSnapshot = lastSentKey.isEmpty(),
@@ -316,9 +349,7 @@ internal class FdBookBroadcaster(context: Context) {
         lastSentKey = key
         lastSentName = name
         lastSentStatus = playStatus
-        // 原车接收端把数据广播当成完整媒体快照处理：歌词/歌名刷新时如果
-        // 不带当前封面 URL，方控会把已有封面清空。封面不会因此重新获取，
-        // 这里只是重复发送已经存在的本地 URL。
+        // 完整快照继续带当前封面 URL，避免接收端在更新歌词/歌名时丢失封面。
         val includeCover = coverRefreshPending || coverUrl.isNotEmpty()
         coverRefreshPending = false
         metadataRefreshPending = false
@@ -337,7 +368,7 @@ internal class FdBookBroadcaster(context: Context) {
             .putExtra(KEY_BOOK_ID, FdBookBroadcastPlan.bookId(itemId))
             .putExtra(KEY_FRAGMENT_ID, FdBookBroadcastPlan.fragmentId(itemId))
         if (includeCover) intent.putExtra(KEY_COVER_URL, coverUrl)
-        dispatch(intent, "数据")
+        dispatchOrdered(intent, "数据")
         lastSentStatus = status
         // 记录"实际发出去的封面"与时刻：封面补发的去重与最小间隔都以它为准。
         lastSentCoverUrl = coverUrl.ifEmpty { null }
@@ -347,6 +378,80 @@ internal class FdBookBroadcaster(context: Context) {
             "数据广播：$name - $author status=$status " +
                 "pos=$positionMillis/$durationMillis cover=${if (coverUrl.isEmpty()) "无" else coverUrl}",
         )
+    }
+
+    /**
+     * 数据广播用**有序广播**：所有接收器跑完后（含帆书 MediaControlReceiver），
+     * 回执里对 OnlineMusicService 发 TX_REFRESH(17)，让服务端重读当前元数据。
+     * 心跳保持普通广播（无数据、不刷新）。
+     */
+    private fun dispatchOrdered(intent: Intent, what: String) {
+        try {
+            intent.action = RECEIVER_ACTION
+            intent.component = ComponentName(RECEIVER_PACKAGE, RECEIVER_CLASS)
+            bindOnlineMusic()
+            appContext.sendOrderedBroadcast(intent, null, object : BroadcastReceiver() {
+                override fun onReceive(receivedContext: Context?, receivedIntent: Intent?) {
+                    refreshOnlineMusic()
+                }
+            }, handler, 0, null, null)
+        } catch (error: Throwable) {
+            Log.w(TAG, "$what 有序广播发送失败：$error")
+        }
+    }
+
+    /** 绑定帆书在线音乐服务（幂等）。只为 TX_REFRESH，**不抢音源、不切源**。 */
+    private fun bindOnlineMusic() {
+        if (onlineBinder != null || onlineBinding || released) return
+        onlineBinding = try {
+            appContext.bindService(
+                Intent(ONLINE_MUSIC_ACTION).setClassName(ONLINE_MUSIC_PACKAGE, ONLINE_MUSIC_CLASS),
+                onlineConnection,
+                Context.BIND_AUTO_CREATE,
+            ).also { bound -> if (!bound) Log.w(TAG, "OnlineMusicService bind 返回 false") }
+        } catch (error: Throwable) {
+            Log.w(TAG, "OnlineMusicService bind 失败：$error")
+            false
+        }
+    }
+
+    /**
+     * TX_REFRESH(17)：服务端重读当前元数据。协议 1:1 复刻 CyanRide 实车实现——
+     * interfaceToken = IMusicManager 描述符，无载荷，flags=0，回执 readException。
+     * 服务未连接时静默跳过：广播本身已发出，行为退化为改动前的"同状态不刷新"。
+     */
+    private fun refreshOnlineMusic() {
+        val binder = onlineBinder ?: return
+        val data = Parcel.obtain()
+        val reply = Parcel.obtain()
+        try {
+            data.writeInterfaceToken(ONLINE_MUSIC_TOKEN)
+            if (binder.transact(ONLINE_MUSIC_TX_REFRESH, data, reply, 0)) {
+                reply.readException()
+            } else {
+                Log.w(TAG, "TX_REFRESH transact 返回 false")
+            }
+        } catch (error: Throwable) {
+            Log.w(TAG, "TX_REFRESH 失败：$error")
+        } finally {
+            reply.recycle()
+            data.recycle()
+        }
+    }
+
+    private val onlineConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            // 平台总传真实 name/binder；可空写法兼容 Robolectric 与异常 ROM。
+            val binder = service ?: return
+            onlineBinder = binder
+            onlineBinding = false
+            Log.i(TAG, "OnlineMusicService 已连接：TX_REFRESH 通道可用")
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            // 丢连接不丢在线状态：下次数据广播的 bindOnlineMusic 会自动重连。
+            onlineBinder = null
+        }
     }
 
     /**
@@ -373,6 +478,15 @@ internal class FdBookBroadcaster(context: Context) {
         const val RECEIVER_ACTION = "ecarx.intent.broadcast.action.MEDIA_CONTROL_RECEIVER"
         const val RECEIVER_PACKAGE = "com.geely.online.service"
         const val RECEIVER_CLASS = "com.media.control.MediaControlReceiver"
+
+        // ---- 帆书在线音乐服务（TX_REFRESH 刷新通道；常量 1:1 复刻 CyanRide，勿改字符串）----
+        const val ONLINE_MUSIC_ACTION = "com.geely.service.ONLINE_MUSIC"
+        const val ONLINE_MUSIC_PACKAGE = "com.geely.online.service"
+        const val ONLINE_MUSIC_CLASS = "com.geely.online.service.OnlineMusicService"
+        const val ONLINE_MUSIC_TOKEN = "com.geely.online.music.IMusicManager"
+
+        /** IMusicManager.refresh：让服务端重读当前元数据（歌词标题场景的关键一步）。 */
+        const val ONLINE_MUSIC_TX_REFRESH = 17
 
         const val KEY_COVER_URL = "RECEIVER_MEDIA_BOOK_COVERURL"
         const val KEY_NAME = "RECEIVER_MEDIA_BOOK_NAME"

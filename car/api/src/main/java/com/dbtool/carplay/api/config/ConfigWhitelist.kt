@@ -41,6 +41,8 @@ object ConfigWhitelist {
         "safeArea",
         "immersiveNavigationEnabled", "immersiveNavigationCardEnabled", "immersiveNavigationAlignment",
         "immersiveNavigationMapLayout", "immersiveNavigationSafeArea", "immersiveNavigationDrawOutside",
+        "splitScreenEnabled",
+        "splitScreenSmoothDock",
     )
 
     /** 与 `CarSettingsReconnectPolicy.LIVE_FIELDS` 逐字一致。 */
@@ -68,6 +70,8 @@ object ConfigWhitelist {
         "immersiveGlassCardsEnabled",
         "immersiveGlassColor",
         "immersiveGlassTransparency",
+        "splitScreenMode",
+        "splitScreenSwapped",
     )
 
     /**

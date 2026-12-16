@@ -51,6 +51,12 @@ enum class CarSessionPhase {
 data class CarSessionState(
     /** Frozen /info ALT ownership for this connection, not a newly saved draft. */
     val immersiveNavigationActive: Boolean = false,
+    /** Frozen /info split-screen ownership for this connection. */
+    val splitScreenActive: Boolean = false,
+    /** True while fast Dock-group renegotiation is restarting stream 110 in-place. */
+    val splitRenegotiating: Boolean = false,
+    /** Active stream-111 viewArea width (px) updated live during divider drag, null when settled. */
+    val liveAltViewAreaWidthPx: Int? = null,
     val phase: CarSessionPhase = CarSessionPhase.IDLE,
     /**
      * 面向用户的一行描述，可直接显示（如「等待 MFi 认证模块就绪」）。

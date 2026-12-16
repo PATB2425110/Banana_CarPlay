@@ -1,9 +1,10 @@
-package com.dbtool.carplay.ui.screens
+﻿package com.dbtool.carplay.ui.screens
 
 import com.dbtool.carplay.api.navigation.CarNavigationSnapshot
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Physical pixel geometry, independent of display density and font scaling. */
 internal object ImmersiveGlassCardLayout {
@@ -22,6 +23,11 @@ internal object ImmersiveGlassCardLayout {
     const val ROAD_BASELINE = 151f + INSTRUCTION_OFFSET_Y
     const val ROAD_TEXT_SIZE = 29f
     const val ROAD_MAX_WIDTH = 320f
+    const val ROUTE_PROGRESS_LEFT = 32f
+    const val ROUTE_PROGRESS_RIGHT = 518f
+    const val ROUTE_PROGRESS_CENTER_Y = 225f
+    const val ROUTE_PROGRESS_HEIGHT = 4f
+    const val ROUTE_REMAINING_TEXT_SIZE = 24f
     const val COVER_LEFT = 32f
     const val COVER_TOP = 30f
     const val COVER_SIZE = 102f
@@ -43,6 +49,20 @@ internal object ImmersiveGlassCardLayout {
     fun canFitNavigation(width: Int, height: Int) = width >= LEFT + WIDTH && height >= TOP + HEIGHT
     fun canFit(width: Int, height: Int) = width >= LEFT + WIDTH && height >= TOP + TOTAL_HEIGHT
 
+    fun routeProgressEnd(fraction: Float): Float =
+        ROUTE_PROGRESS_LEFT + (ROUTE_PROGRESS_RIGHT - ROUTE_PROGRESS_LEFT) * fraction
+
+    fun routeMarkerBounds(end: Float, digitHeight: Float, aspectRatio: Float): GlassRouteMarkerBounds {
+        val halfWidth = digitHeight * aspectRatio / 2f
+        val halfHeight = digitHeight / 2f
+        return GlassRouteMarkerBounds(
+            left = end - halfWidth,
+            top = ROUTE_PROGRESS_CENTER_Y - halfHeight,
+            right = end + halfWidth,
+            bottom = ROUTE_PROGRESS_CENTER_Y + halfHeight,
+        )
+    }
+
     /** Both values are visible ink bounds, not the vector viewport or font baseline. */
     fun arrowTop(roadInkBottom: Float, iconInkBottom: Int): Float = roadInkBottom - iconInkBottom
 
@@ -56,13 +76,42 @@ internal object ImmersiveGlassCardLayout {
         COVER_LEFT + COVER_SIZE / 2f - (inkLeft + inkRight) / 2f
 }
 
+internal data class GlassRouteMarkerBounds(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+internal object GlassSpeedCardLayout {
+    const val DIAMETER = 135
+    const val LEFT = ImmersiveGlassCardLayout.LEFT + ImmersiveGlassCardLayout.WIDTH + ImmersiveGlassCardLayout.GAP
+    const val TOP = ImmersiveGlassCardLayout.TOP
+    const val CENTER = DIAMETER / 2f
+    const val NUMBER_TEXT_SIZE = 60f
+    const val UNIT_WIDTH = 53f
+    const val UNIT_HEIGHT = 22f
+    private const val UNIT_GAP = 4f
+    private const val CONTENT_TOP = (DIAMETER - NUMBER_TEXT_SIZE - UNIT_GAP - UNIT_HEIGHT) / 2f
+    // 车速+km/h 整体中心对齐上半圆圆中心(CENTER=67.5)
+    const val NUMBER_CENTER_Y = CENTER - (UNIT_HEIGHT + UNIT_GAP) / 2f
+    const val UNIT_LEFT = CENTER - UNIT_WIDTH / 2f
+    const val UNIT_TOP = NUMBER_CENTER_Y + NUMBER_TEXT_SIZE / 2f + UNIT_GAP
+    const val GEAR_DIAMETER = 135
+    /** The speed/gear capsule shares the navigation card's exact bottom edge. */
+    const val COMBINED_HEIGHT = ImmersiveGlassCardLayout.HEIGHT
+    // 档位文字中心对齐导航卡路线进度条（ROUTE_PROGRESS_CENTER_Y=225），
+    // 使档位读不到时的「—」横线与进度条处于同一水平线。
+    const val GEAR_CENTER_Y = ImmersiveGlassCardLayout.ROUTE_PROGRESS_CENTER_Y
+    const val GEAR_NUMBER_TEXT_SIZE = NUMBER_TEXT_SIZE
+
+    fun canFit(width: Int): Boolean = width >= LEFT + DIAMETER
+
+    fun numberLeft(inkLeft: Int, inkRight: Int): Float = CENTER - (inkLeft + inkRight) / 2f
+}
+
 /** Signal / battery icon / percentage: three right-aligned rows above the road and lane content. */
 internal object GlassPhoneStatusLayout {
     const val RIGHT = 518f
-    const val SIGNAL_TOP = 20f
+    const val SIGNAL_TOP = 40f
     const val BATTERY_SCALE = 0.8f
-    const val BATTERY_CENTER_Y = 60f
-    const val PERCENT_INK_BOTTOM = 100f
+    const val BATTERY_CENTER_Y = 80f
+    const val PERCENT_INK_BOTTOM = 120f
     const val CENTER_Y = 0f
     const val SIGNAL_STEP = 22f
     const val SIGNAL_BAR_WIDTH = 14f
@@ -133,6 +182,39 @@ internal fun glassLanes(snapshot: CarNavigationSnapshot?): List<GlassLane> =
 internal data class GlassNavigationText(
     val distance: String, val road: String, val remaining: String, val arrival: String,
 )
+
+internal data class GlassArrivalFuel(val rangeKm: Int) {
+    val isNegative: Boolean get() = rangeKm < 0
+    val isLow: Boolean get() = rangeKm < 80
+    fun text(): String = "${rangeKm} km"
+    fun badgeText(): String = "${rangeKm}km"
+}
+
+internal fun glassArrivalFuel(currentRangeKm: Int?, routeMeters: Int?): GlassArrivalFuel? {
+    val current = currentRangeKm?.takeIf { it > 0 } ?: return null
+    val route = routeMeters?.takeIf { it >= 0 } ?: return null
+    val remainingKm = current - route / 1000.0
+    return GlassArrivalFuel(remainingKm.roundToInt())
+}
+
+/**
+ * 计算当前续航在整条导航进度条上的「0 公里（油量耗尽）」位置（0f..1f）。
+ * 仅当当前续航不足以跑完剩余里程时返回非空值；油量充足或数据缺失返回 null。
+ */
+internal fun glassZeroFuelProgressFraction(
+    progressFraction: Float?,
+    currentRangeKm: Int?,
+    remainingRouteMeters: Int?,
+): Float? {
+    val currentKm = currentRangeKm?.takeIf { it > 0 } ?: return null
+    val remainingM = remainingRouteMeters?.takeIf { it > 0 } ?: return null
+    val rangeM = currentKm * 1_000.0
+    if (rangeM >= remainingM) return null
+    val traveled = (progressFraction ?: 0f).coerceIn(0f, 1f)
+    if (traveled >= 1f) return null
+    val zeroFraction = traveled + (1f - traveled) * (rangeM / remainingM).toFloat()
+    return zeroFraction.coerceIn(traveled, 1f)
+}
 
 internal fun glassNavigationText(snapshot: CarNavigationSnapshot?): GlassNavigationText {
     val s = snapshot?.takeIf { it.routeActive && it.hasContent }

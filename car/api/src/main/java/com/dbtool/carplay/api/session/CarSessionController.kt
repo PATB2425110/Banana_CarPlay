@@ -166,4 +166,10 @@ interface CarSessionController {
      * 保留给窗口已经建好、只想临时藏一下画面的场景；完整收起投屏还需拆除副屏窗口。
      */
     fun toggleProjectionUi(): Boolean
+
+    /** Split-screen live viewArea switch & swap without reconnecting. */
+    fun applySplitScreenState(mode: Int, swapped: Boolean): Boolean = false
+
+    /** Live stream-111 (immersive) viewArea/safeArea preview while dragging split divider. */
+    fun previewSplitAltViewArea(viewAreaIndex: Int) {}
 }

@@ -1,0 +1,95 @@
+{
+  "scope": "UI battery icon and percentage +20 physical pixels only. No release, upload, installation, device command or Android visual acceptance.",
+  "totals": {
+    "tests": 2478,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "modules": [
+    {
+      "module": "shared",
+      "suites": 68,
+      "tests": 469,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/api",
+      "suites": 8,
+      "tests": 153,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/core-bridge",
+      "suites": 159,
+      "tests": 1311,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-android",
+      "suites": 1,
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-ecarx",
+      "suites": 7,
+      "tests": 62,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-geely",
+      "suites": 39,
+      "tests": 291,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/ui",
+      "suites": 22,
+      "tests": 162,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/app",
+      "suites": 5,
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "build": "BUILD SUCCESSFUL in 39s",
+  "tasks": "182 actionable tasks: 182 executed",
+  "exitCode": 0,
+  "changedSourceFiles": [
+    "car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCardLayout.kt",
+    "car/ui/src/test/java/com/dbtool/carplay/ui/screens/PhoneStatusCardTest.kt"
+  ],
+  "sourceInputsChecked": 939,
+  "originalSourceFilesUnchanged": 1044,
+  "sourceFiles": [
+    {
+      "path": "car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCardLayout.kt",
+      "sha256": "B34D0418A8614AF76622511A00097F8075703127AA96A302BA02F430E658E8AC"
+    },
+    {
+      "path": "car/ui/src/test/java/com/dbtool/carplay/ui/screens/PhoneStatusCardTest.kt",
+      "sha256": "8A86CC390B1D39DD444D9FBC6B0DF36FD7D8969CFF825A261DCB202B79792699"
+    }
+  ],
+  "log": "C:\\Users\\17900\\AppData\\Local\\Temp\\opencode\\navigation-battery-down20-20261121\\full-tests.log"
+}

@@ -29,6 +29,10 @@ plugins {
 // 新 API 调用不会误报（lint 会做数据流判断）。真要在 28 上跑新 API，
 // 必须写版本分支 —— 这也是我们想要的写法。
 subprojects {
+    // Pass UTF-8 file.encoding to forked JUnit workers when project resides under non-ASCII paths on Windows.
+    tasks.withType(Test::class.java).configureEach {
+        jvmArgs("-Dfile.encoding=UTF-8")
+    }
     if (!path.startsWith(":car:")) return@subprojects
     plugins.withId("com.android.library") {
         extensions.configure<com.android.build.api.dsl.LibraryExtension>("android") {

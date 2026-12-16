@@ -7,7 +7,7 @@ import org.junit.Test
 /**
  * HUD 选屏判据（2026-10-22）。
  *
- * ## 实车基准（2026-10-21，VIN `L6TTEST1111111114`，CS11）
+ * ## 实车基准（2026-10-21，VIN `L6T7854Z7NZ361078`，CS11）
  *
  * ```
  * Display 2: 1920×1080 @30Hz   com.geely.hud/HUDActivity 跑在这里  ← 陷阱

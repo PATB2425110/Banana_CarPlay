@@ -92,6 +92,8 @@ object CarSettingsReconnectPolicy {
         "immersiveGlassCardsEnabled",
         "immersiveGlassColor",
         "immersiveGlassTransparency",
+        "splitScreenMode",
+        "splitScreenSwapped",
     )
 
     /**
@@ -127,6 +129,8 @@ object CarSettingsReconnectPolicy {
             immersiveGlassCardsEnabled = previous.immersiveGlassCardsEnabled,
             immersiveGlassColor = previous.immersiveGlassColor,
             immersiveGlassTransparency = previous.immersiveGlassTransparency,
+            splitScreenMode = previous.splitScreenMode,
+            splitScreenSwapped = previous.splitScreenSwapped,
         )
         return flattened != previous
     }

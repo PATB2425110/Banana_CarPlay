@@ -1,50 +1,46 @@
 package com.dbtool.carplay.ui.screens
 
+import com.dbtool.carplay.api.navigation.CarNavigationSnapshot
 import com.dbtool.carplay.ui.R
-import com.dbtool.carplay.ui.cluster.ClusterManeuverKind
-import com.dbtool.carplay.ui.cluster.clusterManeuverKindOf
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class OsnNavigationIconsTest {
-    @Test fun routeStartRemainsStraightAndDoesNotUseApkArrayIndex() {
-        assertEquals(R.drawable.osn_navi_turn_front, osnManeuverIcon(clusterManeuverKindOf(11)))
-        assertEquals(R.drawable.osn_navi_turn_back, osnManeuverIcon(ClusterManeuverKind.UTURN))
-        assertNotEquals(osnManeuverIcon(clusterManeuverKindOf(11)),
-            osnManeuverIcon(ClusterManeuverKind.UTURN))
+    @Test
+    fun keepLeftAndKeepRightUseForkIconsWithDimmedBranch() {
+        val keepLeft = CarNavigationSnapshot(routeActive = true, maneuverType = 13)
+        val keepRight = CarNavigationSnapshot(routeActive = true, maneuverType = 14)
+        val slightLeft = CarNavigationSnapshot(routeActive = true, maneuverType = 49)
+        val slightRight = CarNavigationSnapshot(routeActive = true, maneuverType = 50)
+
+        assertEquals(R.drawable.osn_navi_keep_left, osnGlassManeuverIcon(keepLeft))
+        assertEquals(R.drawable.osn_navi_keep_right, osnGlassManeuverIcon(keepRight))
+        assertEquals(R.drawable.osn_navi_left_front, osnGlassManeuverIcon(slightLeft))
+        assertEquals(R.drawable.osn_navi_right_front, osnGlassManeuverIcon(slightRight))
     }
-    @Test fun allKnownUiSemanticsHaveResourcesAndUnknownRemainsBlank() {
-        ClusterManeuverKind.entries.filter { it != ClusterManeuverKind.GENERIC }.forEach {
-            assertNotNull(osnManeuverIcon(it))
-        }
-        assertNull(osnManeuverIcon(null))
-        assertNull(osnManeuverIcon(ClusterManeuverKind.GENERIC))
+
+    @Test
+    fun laneAnglesSeparateStraightFromTwentyDegreeForkAndMapSharpTurns() {
+        assertEquals(R.drawable.osn_navi_turn_front, osnLaneIcon(0)?.resource)
+        assertEquals(R.drawable.osn_navi_turn_front, osnLaneIcon(15)?.resource)
+        assertEquals(R.drawable.osn_navi_right_front, osnLaneIcon(20)?.resource)
+        assertEquals(R.drawable.osn_navi_left_front, osnLaneIcon(-20)?.resource)
+        assertEquals(R.drawable.osn_navi_turn_right, osnLaneIcon(90)?.resource)
+        assertEquals(R.drawable.osn_navi_turn_sharp_right, osnLaneIcon(135)?.resource)
+        assertEquals(R.drawable.osn_navi_turn_sharp_left, osnLaneIcon(-135)?.resource)
+        assertEquals(OsnLaneIcon(R.drawable.osn_navi_turn_back, mirror = false), osnLaneIcon(-180))
+        assertEquals(OsnLaneIcon(R.drawable.osn_navi_turn_back, mirror = true), osnLaneIcon(170))
     }
-    @Test fun laneDirectionsUseExactlyTheSameLargeManeuverResources() {
-        for ((bearing, kind) in listOf(
-            0 to ClusterManeuverKind.STRAIGHT,
-            -90 to ClusterManeuverKind.LEFT,
-            90 to ClusterManeuverKind.RIGHT,
-            -45 to ClusterManeuverKind.KEEP_LEFT,
-            45 to ClusterManeuverKind.KEEP_RIGHT,
-            -180 to ClusterManeuverKind.UTURN,
-        )) {
-            assertEquals(osnManeuverIcon(kind), osnLaneIcon(bearing)?.resource)
-            assertNull(osnLaneIcon(bearing)?.exactBearing)
-        }
-        assertEquals(osnLaneIcon(-90), osnLaneIcon(270))
-        assertEquals(osnLaneIcon(-45), osnLaneIcon(315))
-        assertTrue(osnLaneIcon(170)!!.mirror)
-    }
-    @Test fun unusualValidLaneBearingKeepsExactAngleRatherThanUsingOldRoundedAsset() {
-        for (angle in listOf(-135, -30, 1, 30, 75, 135)) {
-            val icon = requireNotNull(osnLaneIcon(angle))
-            assertEquals(R.drawable.osn_navi_turn_front, icon.resource)
-            assertEquals(angle, icon.exactBearing)
-        }
-    }
-    @Test fun invalidLaneAnglesAreNotConvertedToStraight() {
-        assertNull(osnLaneIcon(720))
-        assertNull(osnLaneIcon(32767))
+
+    @Test
+    fun unknownManeuverTypeFallsBackToDescriptionKeywords() {
+        assertEquals(
+            R.drawable.osn_navi_keep_right,
+            osnGlassManeuverIcon(CarNavigationSnapshot(routeActive = true, maneuverType = 0, maneuverDescription = "靠右行驶进入匝道")),
+        )
+        assertEquals(
+            R.drawable.osn_navi_turn_sharp_left,
+            osnGlassManeuverIcon(CarNavigationSnapshot(routeActive = true, maneuverType = 99, maneuverDescription = "向左后方转弯")),
+        )
     }
 }

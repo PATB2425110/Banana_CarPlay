@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicReference
  *
  * ## 2026-10-10：本类自己负责"把车机 Wi-Fi 打开"（PATCH-0064）
  *
- * 真车日志（诊断包 `1791546694008_e2f499c9_67b3c24af6b5`，VIN `L6TTEST1111111111`）
+ * 真车日志（诊断包 `1791546694008_e2f499c9_67b3c24af6b5`，VIN `L6T7854ZXPZ381425`）
  * 显示 `P2P_DIRECT` 7 次会话尝试**全部**停在
  * `checkPrerequisites` 的 `isWifiEnabled == false` 上，而系统日志同时写着
  * `WifiControllerIPCP: current state: WIFI_STATE_DISABLED`——**这台车机的框架 Wi-Fi

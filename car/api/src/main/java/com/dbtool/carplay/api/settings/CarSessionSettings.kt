@@ -736,7 +736,7 @@ data class CarSessionSettings(
      * ⚠️ 依赖 [enableBuiltInAdb]（车机 adbd 得在监听），但它**不负责**
      * 开 adbd——两者职责分开，见 [LynkDebugTunnel] 类注释。
      */
-    val debugTunnelEnabled: Boolean = true,
+    val debugTunnelEnabled: Boolean = false,
 
     /**
      * 调试隧道对端**公网服务器地址**（IP 或域名）。
@@ -1180,7 +1180,7 @@ data class CarSessionSettings(
      *
      * 消费点只有 `CarPlayConfigBuilder.airPlayConfig`。`/info` 在握手时定，改完要重连。
      */
-    val mainSafeArea: CarSettingsSafeArea = CarSettingsSafeArea(),
+    val mainSafeArea: CarSettingsSafeArea = DEFAULT_IMMERSIVE_NAVIGATION_SAFE_AREA,
     /** 画面绘制到安全区之外（`drawUIOutsideSafeArea`；主屏与副屏共用同一份声明）。 */
     val safeAreaDrawOutside: Boolean = true,
     /** Instrument-only counterpart; does not change the main display safe-area policy. */
@@ -1310,8 +1310,13 @@ data class CarSessionSettings(
     val immersiveGlassTransparency: Int = 15,
     val immersiveNavigationAlignment: Int = 0,
     val immersiveNavigationMapLayout: Boolean = false,
-    val immersiveNavigationSafeArea: CarSettingsSafeArea = CarSettingsSafeArea(0, 72, 1920, 880),
+    val immersiveNavigationSafeArea: CarSettingsSafeArea = DEFAULT_IMMERSIVE_NAVIGATION_SAFE_AREA,
     val immersiveNavigationDrawOutside: Boolean = true,
+    /** Split-screen mode (110 + 111 side-by-side on 1920x1080). Mutually exclusive with projection & immersive navigation. */
+    val splitScreenEnabled: Boolean = false,
+    val splitScreenMode: Int = 0,
+    val splitScreenSwapped: Boolean = false,
+    val splitScreenSmoothDock: Boolean = false,
 
     /**
      * 旧版导航自动投屏配置，仅保留序列化/导入兼容。
@@ -1477,6 +1482,7 @@ data class CarSessionSettings(
      */
     val debugLogs: Boolean = false,
     val fpsOverlayEnabled: Boolean = false,
+    val capsuleSimulationDebug: Boolean = false,
 ) {
     /** 显示缩放倍率（人类可读标签，如 `0.7x`）。 */
     val displayScaleLabel: String
@@ -1571,8 +1577,8 @@ data class CarSessionSettings(
          * 偏小 ⇒ iPhone 认为屏幕很小 ⇒ 控件放大、有效显示区域变少。
          */
         const val DEFAULT_WIDTH_PHYSICAL_MM = 350
-        const val MIN_WIDTH_PHYSICAL_MM = 100
-        const val MAX_WIDTH_PHYSICAL_MM = 400
+        const val MIN_WIDTH_PHYSICAL_MM = 250
+        const val MAX_WIDTH_PHYSICAL_MM = 500
         const val WIDTH_PHYSICAL_MM_STEP = 50
 
         // 自定义分辨率的出厂值取 1920x1080@160 —— 车机里最常见的一档，
@@ -1634,6 +1640,8 @@ data class CarSessionSettings(
         val LEGACY_HOTSPOT_SECURITY = CarHotspotSecurity.OPEN
 
         /** 与 upstream `AirPlayPersistence.DEFAULT_*` 保持一致的出厂值。 */
+        val DEFAULT_IMMERSIVE_NAVIGATION_SAFE_AREA = CarSettingsSafeArea(0, 72, 1920, 880)
+
         fun default(): CarSessionSettings = CarSessionSettings()
     }
 }

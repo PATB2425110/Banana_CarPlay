@@ -1,0 +1,1415 @@
+{
+  "file": "AppleCarPlay-1.4.2-375-202611212038.apk",
+  "destination": "C:\\Users\\17900\\Desktop\\饺子互联\\Apple CarPlay\\AppleCarPlay-1.4.2-375-202611212038.apk",
+  "sha256": "1289D7E1A16A640151504F72F02445C1B9AC12B54E71AB727D8846CA57C8C6EA",
+  "bytes": 6177415,
+  "product": "Apple CarPlay",
+  "package": "io.dushu.car",
+  "versionName": "1.4.2",
+  "versionCode": 375,
+  "certificateSHA256": "30ded7ab47342f2b3a4746f42c37544cdd6ed181d1e257c37d3c3cc93756a97e",
+  "signatureSDK28": true,
+  "zipalign": true,
+  "tests": {
+    "tests": 2477,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "testModules": [
+    {
+      "module": "shared",
+      "suites": 68,
+      "tests": 469,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/api",
+      "suites": 8,
+      "tests": 153,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/core-bridge",
+      "suites": 159,
+      "tests": 1311,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-android",
+      "suites": 1,
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-ecarx",
+      "suites": 7,
+      "tests": 62,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/platform-geely",
+      "suites": 39,
+      "tests": 291,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/ui",
+      "suites": 22,
+      "tests": 161,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "car/app",
+      "suites": 5,
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "testLog": {
+    "path": "C:\\Users\\17900\\AppData\\Local\\Temp\\opencode\\navigation-status-lanes-20261121\\full-tests.log",
+    "result": "BUILD SUCCESSFUL in 1m 28s",
+    "tasks": "182 actionable tasks: 182 executed",
+    "exitCode": 0
+  },
+  "releaseLog": {
+    "path": "C:\\Users\\17900\\AppData\\Local\\Temp\\opencode\\navigation-status-lanes-20261121\\release-build.log",
+    "result": "BUILD SUCCESSFUL in 59s",
+    "tasks": "338 actionable tasks: 30 executed, 308 up-to-date",
+    "exitCode": 0
+  },
+  "changedSourceFiles": [
+    "car/ui/src/main/java/com/dbtool/carplay/ui/screens/GlassLaneGeometry.kt",
+    "car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCardLayout.kt",
+    "car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCards.kt",
+    "car/ui/src/main/java/com/dbtool/carplay/ui/screens/OsnNavigationIcons.kt",
+    "car/ui/src/main/java/com/dbtool/carplay/ui/screens/SettingsScreen.kt",
+    "car/ui/src/test/java/com/dbtool/carplay/ui/screens/GlassLaneGeometryTest.kt",
+    "car/ui/src/test/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCardsTest.kt",
+    "car/ui/src/test/java/com/dbtool/carplay/ui/screens/OsnNavigationIconsTest.kt",
+    "car/ui/src/test/java/com/dbtool/carplay/ui/screens/PhoneStatusCardTest.kt"
+  ],
+  "originalSourceFilesUnchanged": 1044,
+  "historicalDeliveryFilesUnchanged": 113,
+  "allOtherFrozenInputsUnchanged": true,
+  "proof": "C:\\Users\\17900\\Desktop\\饺子互联\\Apple CarPlay\\验证记录\\AppleCarPlay-1.4.2-375-202611212038",
+  "frozen": [
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.airplay.AirPlayDisplaySettingsTest.xml",
+      "sha256": "141C36947D548B050A24273D2721B5C3FCDD1E44B20FCDD769DED12C554B8453"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.airplay.AirPlayIapTunnelStreamTest.xml",
+      "sha256": "F30A91FF833015BB87C8E3A0BCE1D8E979CF6011F65D9B743464288AF88CB405"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.airplay.AirPlayInfoPlistTest.xml",
+      "sha256": "EACEC18846272DF3AC33861D6BDA1D108E20EE0548E2C82FE8CA0414DFC29357"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.airplay.CarPlayAudioFormatsTest.xml",
+      "sha256": "FF8773DCBE9B0E29B3563A7B46974F451FA7457F7033DD83352040D22675D75D"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.airplay.CarPlayDisplayScaleTest.xml",
+      "sha256": "77B6B88A1B3C85EE42360020921F980250A3332F1EB6D960C81C18B3B873DBB3"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.airplay.CarPlayMediaEngineTest.xml",
+      "sha256": "983B3002657020F4BFF4A54FA9E27624FC5A5FFF66C4644D29592681B9719579"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.airplay.ClusterContentUrlTest.xml",
+      "sha256": "302622414D2D2A08F9CC020C6FD5C706B5B3AFA87D6EFF63282AB258D1423364"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.airplay.ClusterKeyFrameCommandTest.xml",
+      "sha256": "7808E39FB8E8E168FDDC92B40F0874B3CE9C9E0163342A33F9A51F93C8BF8F4F"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.airplay.MicrophonePacketizerTest.xml",
+      "sha256": "99002FF48349DFA37BAD80988E327909683E9A7C24C455E70274345450F4D983"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.airplay.SafeAreaTest.xml",
+      "sha256": "B2B483D7C8161084B1DA88950E596EC68C79FB4B3830CF4FB0B859DEA7CE5B53"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.airplay.ScreenCodecTest.xml",
+      "sha256": "ECA461E716B5D125EC8B5FA3050064FB052F95B9F1959FE4CBA10D7F0CB0F9B0"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.iap2.AppleMapsPrefetchCompatibilityTest.xml",
+      "sha256": "FEBC1F74BC20BCB09A71135B52DFB4BBD8039165051B1CF684F5C3E4AE1F70C6"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.iap2.Iap2LaneSourceIntegrityTest.xml",
+      "sha256": "D7CCE7701982AE909B1DFCB18B4AC052A0605C9DED1DC52EE3F6C84EC90DEECF"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.iap2.Iap2NowPlayingAttributesTest.xml",
+      "sha256": "ED08349B3E5B3C8E4A4656B56B17AB7946679EDF1FE90A452673FECABD8CD168"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.iap2.Iap2ProtocolTest.xml",
+      "sha256": "5B0C63C3E487E3C7F6A343F61C0E518CF8750C284E2345BBA5C65C7B65AAE9A5"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.iap2.RouteGuidanceSchemaAuditTest.xml",
+      "sha256": "20E47B6C7587663233C5393F1CD6C30BCCD289605A9DE4E5164B5B0918239D53"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.AudioBufferProgressTest.xml",
+      "sha256": "3E8851792B1D90E8D22C2151DC786017EFFF4762C3B8BF269208A48E24983A17"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.AudioChannelMappingTest.xml",
+      "sha256": "BFA57C53B894C32A2460AEF822722FDF2786BD99EAF35A73B47B4D9899DD5733"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.AudioChannelOverrideTest.xml",
+      "sha256": "A4B7E5F85FCFD857575C8FC7340AC88001EB1902CB7B1A8873EBDEC0CF0B527E"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.AudioModeLeaseManagerTest.xml",
+      "sha256": "090D6D19A46BD5C906FFA94B1E0C11E88B4E184C812ECD703ADA9104B7720D87"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.CarPlayMediaArtworkSelectionTest.xml",
+      "sha256": "F0A1A647F7F8AC000063E860FE55951B2ADE07DEA3FC58D5220611DE8D8E6B93"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.CodecApiLevelGuardTest.xml",
+      "sha256": "C6F5934E685F3A2BF51BCE088F76AF46C8A22111783653D14CC3CB294A2E9880"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.CommunicationAudioResumeTest.xml",
+      "sha256": "43B6F7CED0B2C231F4DFBEC2284CDAF55F34FBD7B0060A809E4EEDAB8A152E10"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.MainMediaAudioBufferTest.xml",
+      "sha256": "A00822A9647A8B0C52950D90D157117D896D25D4E1F572F059D623BF3E008969"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.MediaAudioBufferTest.xml",
+      "sha256": "352ACAC0BE355A1ED70CB41C759B5EAC88079271008FA06762F076582C74DB9F"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.MediaCodecSupportTest.xml",
+      "sha256": "7A44A8DE75E48305A8993B04AD863FDA74070B90E6A209B0EED3285BF91D5754"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.MediaOutputGainTest.xml",
+      "sha256": "3A2325D98580E4CFF81449822BD44E194F7F9500723E7A8E06F5D1FAE84D23BA"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.MicrophoneAudioSourceTest.xml",
+      "sha256": "1E2D497E5C020BB7BB2964E63F359BB14163C850C3A5A38AA1CAFCB4F5910A75"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.MicrophoneGainTest.xml",
+      "sha256": "4BFB868FCFEDB9D9205A43E4B88B8E366EB55E2BBED5649034035FC6047D322B"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.NowPlayingStabilityTest.xml",
+      "sha256": "271B5292C93AEB63943C39DBA18C8303AAFA4ABF88B7356C4CBD26925E6B618F"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.OpusEncoderTest.xml",
+      "sha256": "65C03E6229D69C08FA553C63EF6A38BC4AD6417A6D8527A338F9A7D38DD41343"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.StaleFrameDropGuardTest.xml",
+      "sha256": "CDB60F0E6F5E258C9C7D375D2D8DB3FDEB5E484718CDD73FC546B28193B4729D"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.media.VideoWorkQueueStampTest.xml",
+      "sha256": "3D2E4CF0C096338154E2F46502A0630B2A2CCD8E834FDCCC43BD876EAD83334F"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.mfi.MfiAuthenticationClientTest.xml",
+      "sha256": "9C8A97C85C8F6EB0BC25A269E6FC35562DC001C3C30B37A4DC9A3EFBBD19F321"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.mfi.MfiSelfCheckTest.xml",
+      "sha256": "2A5983D534FC4A284C8C51E9A190F8412A8F8CC752383BC4DF340BFF7A1FD820"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.mfi.RemoteMfiAuthenticationClientTest.xml",
+      "sha256": "908CCD988545B0E7B5F7C9F50765E799614FC3C79B193DCE5EB9AF5D073990BD"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.network.CarPlayBonjourTest.xml",
+      "sha256": "9E613F976AA3CD5EDB0F06EAF7FCD8FC893687FFEC5D7CB71F801DB079966D35"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.network.CarPlayTransportCleanupTest.xml",
+      "sha256": "5CBFF25B7DA533EF4931F07A61F0359B2B12CB57328CD39950B1EC52B1BB720E"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.network.EcarxClientRouteTest.xml",
+      "sha256": "51DBF9D9B40951F64FDDEC16FA51B32E6BBF3D9EEEE9DCFF647FA3F3DD0F4D84"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.network.EcarxFactoryRouteWiringTest.xml",
+      "sha256": "AAC39F601845C85F11EFC32932C0F2AC17CABFCBFCF75A21B424AC89327E0EA5"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.network.EcarxHotspotReaderTest.xml",
+      "sha256": "687B8378D1844D7D1A5B377FBC45BF9297DA6520E3BF75774801E3BBB77D449F"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.network.GeelyRoutedHotspotManagerTest.xml",
+      "sha256": "2388044536D141AAC5272B0A4FDEDFD7F5A588D04819335177BE3DE0A7E30138"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.network.LegacyWifiP2pChannelsTest.xml",
+      "sha256": "64A927FF5136D44FB2EE1F518236D38F7EBF2180977E58EDD3F870AD24E946AB"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.network.LegacyWifiP2pGroupOwnershipTest.xml",
+      "sha256": "B3EB324F0ED9C2E0489897FB5E0357A854B6F3B501795BB92184552B1B8E1E8D"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.network.LegacyWifiP2pRecoveryTest.xml",
+      "sha256": "A7E9A470F46565937D9185060AA57A2FBB1D53A2B34D389E2FE8C1611A739CD5"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.network.ManualHotspotInterfaceSelectionTest.xml",
+      "sha256": "73D1DD9DF26277A3D23E6CD80DB55D6DC85D39DE193140E1F2F8C185B689B049"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.network.ManualHotspotReadinessTest.xml",
+      "sha256": "B088C27C8F5EEA5FA42F7A19B3052C29410FB1269FD978A057DEEC37EBD57DC0"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.network.WirelessHotspotManagerTest.xml",
+      "sha256": "0D5E7E3241874166B36E724627674F3E650FFC0F3923DA63311BD601D30C90F2"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.orchestration.ManualHotspotConfigTest.xml",
+      "sha256": "D7287C6706C5546A17BC381B8243D7B3FCB3BC8CCD504485A93869044048C01F"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.orchestration.MfiTargetConfigTest.xml",
+      "sha256": "05A75EC7B7569B3569EDEE35E25E72B0B28B77DD4F0C9C9AC6AC1F1DBF92AA58"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.orchestration.ReuseClientSettleTest.xml",
+      "sha256": "AE017C48A88A69A4E2ACEB6299D6D8296941572277D45460743A232BCC6F3468"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.orchestration.RfcommRetryPolicyTest.xml",
+      "sha256": "597F0956D0A5DFCDEE4902C5A91CDEE728240586F294BB1F171767E077FF6D8F"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.orchestration.SameLanRuntimeConfigTest.xml",
+      "sha256": "96C506DB2C6CD1A7FD9D788B73DA7CF75212716B969144CB3E4FCDAB32C11CF9"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.orchestration.WirelessHandoffTest.xml",
+      "sha256": "E72E5EAFD18270FF653ADC6231C8302682944B143D6A20FAE3B688E779B46C17"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.power.CarPlayPhonePowerBridgeTest.xml",
+      "sha256": "38B5B4BA0105429B1AE8D55FC041449C5AFD4ADE778D25A908F40A3459FAD3CE"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.power.PhoneStatusProtocolTest.xml",
+      "sha256": "70C85647AED124FD5746EAE0334C608E739EBB9D829FDD64B9A122ACBF357A1C"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.transport.Ch341DeviceMatcherTest.xml",
+      "sha256": "B644E618FB7FFE48A6AA1390DBF994B79F518D0C5C75C798BD4EE58D15EDE7DA"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.transport.Ch341I2cStreamEncoderTest.xml",
+      "sha256": "E7BB6CD127E1F33287B32D097FDA9C5FBA1241B930CF9849C7CD093B45E28E2B"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.transport.EthernetIpv6CodecTest.xml",
+      "sha256": "9E076F13D2A23EFFDD9E16731AC7396C891BD755F2CB17ADAB757B925E0A9157"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.transport.Iap2LocationClientTest.xml",
+      "sha256": "2C63F8F32D67CEB69BD94D2FD6056AFE9473A3E2B7C9E9BCB41C1DD07C4DC9C7"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.transport.Iap2RgdComponentDeclarationTest.xml",
+      "sha256": "4F4846B9164C41A4EAFAEB3F9B1DD913247135426A92DDEA258E425EF7A64F2A"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.transport.Iap2VehicleStatusClientTest.xml",
+      "sha256": "6EA42E21A27CA2F93C42ABBB1FA714E6B39FCA0D0BB49DDF5A8A197DEEEC1869"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.transport.Iap2WiredControlClientTest.xml",
+      "sha256": "57DF201E7FB116FC5FF888A80C6F78ECAF26764498B4691FF629A4F90CF821E2"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.transport.Iap2WirelessControlClientTest.xml",
+      "sha256": "15DD4A51B9F4B9DD776D754975D5039AE460B618464A34C8FA5272BD35F7E3CC"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.transport.LinuxI2cTransportTest.xml",
+      "sha256": "3F5660654AD209C1BD7D5DB5A8471EE90CBD86874517F9CD2BA1033FD83090B7"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.transport.Ntb16CodecTest.xml",
+      "sha256": "843EA67B26092302449DE384717BF5D2F2573FA500415F76F16C7A2149E161D8"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.transport.UsbConfigurationRecoveryTest.xml",
+      "sha256": "1439E904A868BFAB80348D6DA434309FA0E03EE4DEE4FCD9ACF5B9DEE0D3C122"
+    },
+    {
+      "path": "junit/shared/TEST-com.shilapi.xcertplay.transport.UsbMuxFrameBufferTest.xml",
+      "sha256": "B63ACDF894FA7EDCD97A81A2C3A3EE30AFD9749601CC7D1FA804C60C127D8745"
+    },
+    {
+      "path": "junit/car/api/TEST-com.dbtool.carplay.api.config.ConfigSnapshotTest.xml",
+      "sha256": "B00853383F7106A57ECDDC66E779AE1196BE8FC7B80629F2F2D41AEE7FBB815B"
+    },
+    {
+      "path": "junit/car/api/TEST-com.dbtool.carplay.api.display.AltScreenSlotPolicyTest.xml",
+      "sha256": "8AF60B4DF911CDD78A82A14303345CD0E210B086D198F39B62BF928EA624F099"
+    },
+    {
+      "path": "junit/car/api/TEST-com.dbtool.carplay.api.display.ClusterDrawRegionTest.xml",
+      "sha256": "A489EF452259881F4BB88DDC8B7FE25D3A0DA0DA6D5328D43F782680294CF306"
+    },
+    {
+      "path": "junit/car/api/TEST-com.dbtool.carplay.api.display.ClusterLayerSwitchMappingTest.xml",
+      "sha256": "78FBFEAFE40F9CCB379366A5C2620213F5BAF67D11F7C9BEA84E9494C0685AEC"
+    },
+    {
+      "path": "junit/car/api/TEST-com.dbtool.carplay.api.hotspot.CarGeelyRoutedHostTest.xml",
+      "sha256": "9D279FDC0A9AEFCE8571B71C42002EF2D1E6550B9CA6E36AE2601A474BC55E21"
+    },
+    {
+      "path": "junit/car/api/TEST-com.dbtool.carplay.api.vehicle.GuardedVehicleStatusSourceTest.xml",
+      "sha256": "BF99C34A3C1F1FB0DF33B0652DC7706F01D1CA5C1E5154E61AF291070912FEE8"
+    },
+    {
+      "path": "junit/car/api/TEST-com.dbtool.carplay.api.vehicle.VehicleReadCrashHandlerTest.xml",
+      "sha256": "46BA78C886E8FF805D1247427D4A2438300A6A3790638F45A8FE489E56A01DB8"
+    },
+    {
+      "path": "junit/car/api/TEST-com.dbtool.carplay.api.vehicle.VehicleReadSafetyPolicyTest.xml",
+      "sha256": "86BB680AAFCAE60E21E733CF67669D2B12E61132EE589FB95D2AAE99E25358AB"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.api.display.ClusterLayerCompositionTest.xml",
+      "sha256": "3037E6F9B54D02663D2A2A9447039F374FA25BBE60F81F8A129D8121268FE6F2"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.api.display.ClusterLayerVisibilityPolicyTest.xml",
+      "sha256": "38272AB48B1BFBBC41B0B776D582D08BFDE8386DC1C40A04835CE1846E224D1B"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ActiveAudioStreamTest.xml",
+      "sha256": "223C297D2CFFC1A9884904D3D47CE9BC2BA144C38AAF956AFFE654ADF7C8EBB0"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.AdbEntryNavigationContractTest.xml",
+      "sha256": "0EA3E69E28E2506022B1DFCDD92BD7295D8B7B8D7DF09588A08759C87380F50C"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.AppleCarPlayProductTest.xml",
+      "sha256": "13BA046EBA563DF52F1386E96C8377FA1340D9ACFE627F0D8D3ED007C36C9503"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.AppleProductRemovalTest.xml",
+      "sha256": "A577EB9623BDC993492CFA65629E4B2A02CC880E5BA061A1AACD4C653779AD02"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.audio.CarAudioFocusGuardTest.xml",
+      "sha256": "704F58178DF746B5CDE033B80C3BF6CBCBB4158E6BEF5E3FD950E4EF807820B0"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.audio.LocalMediaGainWiringTest.xml",
+      "sha256": "6C8E74EF9B8D2E758046FA39723534F35ABBBD2734A080764D295641708FDB35"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.audio.NavigationAudioFocusStateTest.xml",
+      "sha256": "648CD8EE21AA32DCF2E9B56E7FA8A7FFDCB35A20A9F54ED24EBD7CBF19BA44D0"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.bluetooth.BtLinkReleaseCommandTest.xml",
+      "sha256": "BBEC1274136490D11C6D5E761897F0E91F120EC6643377F2BBE8C9CB647D8434"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.bluetooth.BtLinkReleaseResultTest.xml",
+      "sha256": "159CD0262E6B68061A35E504818FF43B78DFDC3A330AF8867A4F7790D571D2CA"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.bluetooth.CarBluetoothReadinessTest.xml",
+      "sha256": "E910139D0B9278757A029AD57A4CE09717A6C18F8D1AC9279E432F78C27F3522"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.BluetoothHandoffDefaultMigrationTest.xml",
+      "sha256": "290751EFD2954C67287159435F1F7D7F15DE818A39864BE18DD927D94A3E3A18"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarAdbDeviceListTest.xml",
+      "sha256": "CAA7380BB44573725B2A49991462E5F63E570FC0E33792033F3CF245AEA67D7C"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarAdbHotspotChannelTest.xml",
+      "sha256": "841C654D19D7A6283967E77CB18D88C91558001A6847C96E6E4A754D6A935DF1"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarAdbHotspotCommandsTest.xml",
+      "sha256": "0F764C5ADEBCCEF7FCB0657BBA707B428D2331BA306937AC7C6C6FB8F9B927FE"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarAdbHotspotConfigTest.xml",
+      "sha256": "D5AA3009E6342CD4C17AEF268EB9C0E8BE57669427D715A82713831A538CE3D5"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarAdbHotspotConfPathTest.xml",
+      "sha256": "68324C48EF76D746076A4A219EDB6DD678FEE63F1CC99D454C17C5E257B2D71C"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarAdbHotspotReadinessTest.xml",
+      "sha256": "19A080708A0FCA9739A49120A939F8470CCE967DF4672681CA582F1CD5631664"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarAdbShellQuirksTest.xml",
+      "sha256": "1786963CF6BC0154DC74CD3DFCA900681FA2553A9BF9FD5502875A5F09CFBCD3"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarClusterCruiseGateTest.xml",
+      "sha256": "CFA292900468A0BEB74292672B21DF1AFB437E927867FE2BD44C24B9FCE44851"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarClusterProjectionDiagnosabilityContractTest.xml",
+      "sha256": "2BA72C0836BAC3A7A88DCAF2F53C91C63E14734C70FB688A1CA067A640DD9521"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarClusterSafeAreaPolicyTest.xml",
+      "sha256": "D1AE6FF8A207CDD2020BC831BC0B60EDFED81212429D1718B5F7DB90C204DBD8"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarCustomDisplayTest.xml",
+      "sha256": "A9966DFC2E2BD614B216BFCA63D9007DAAF7E312E994A2BE637337AB86E53031"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarErrorTextTest.xml",
+      "sha256": "56D4A8E604D6C66CC1D4110DEAC966FE1B788007B4C6E3D78675C66D53833F22"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarHotspotNameRulesTest.xml",
+      "sha256": "C6FD155C0AD6381DCAEBF353EF52F12D9B092302A7696FA9F89F133B1293F188"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarHotspotSubnetTest.xml",
+      "sha256": "13D58E66BECA6C02E4F3463F21C3BFE6C0C4623AB3567C3F6A9772E249CE03AF"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarInstallChannelOrderTest.xml",
+      "sha256": "233FC12102F65B80B311F2C847515D73BC346EEF6D13525BA05EEAD9FEB20C5F"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarInstallScriptTest.xml",
+      "sha256": "D07E0A622303CBDB5B378C67C842E37AF1FBECF4FE944B65853551910A33CE35"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarKeyHidMapTest.xml",
+      "sha256": "F9970C3D23E66B5A27F5C51BF4131D363052FC8363A4CBF3C835CDE28B8A6BD0"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarKillallExitCodeTest.xml",
+      "sha256": "3DE2E76CDE6D41A8E1337AC59EF7BF87A70FEDAF51B8471D8ACC07D347A004F3"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarNowPlayingTest.xml",
+      "sha256": "A7237EE022BF6368B2450C72658BF51030E963D67278BCCC89C98B7FE43BAB36"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarPlayClusterRouteClientTest.xml",
+      "sha256": "A714EC48AFDA6938E2688772BE0CC4F8A08C3DC18FF0C14AE5C06BFB1EBCCCC1"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarPlayScreenExitContractTest.xml",
+      "sha256": "BF08DEDB9D1E5F637869B85FC006DEB3BDA4EF54CC903BD996DEB012AD16D27E"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarSameLanResolverTest.xml",
+      "sha256": "FC35F92D69625B977D8A366BC4F14947755CCACAFE32E4D89F008AEFB4875CE2"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarSettingsReconnectPolicyTest.xml",
+      "sha256": "141BCCE8500AEFCBE747C4A2706EC6488C3118084CF336462F54C182C7DE4A40"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarSilentUpdatePolicyTest.xml",
+      "sha256": "2BC10FB10FF30C3200A093E55853F84968FDFF46F16A7DDD2522B6EB01439B89"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarVideoCanvasToleranceTest.xml",
+      "sha256": "CCF255CB3ED59B304F7431C0BA9FCFD2BAF2AC290321B61B8D4973012A803089"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.CarVideoSizeLimiterTest.xml",
+      "sha256": "D3FE80BDE4BDC02216A91EB40DAECCF11C5192EA49FD2FC707775EF11DBF8C26"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ClusterDisplayPickTest.xml",
+      "sha256": "054C3562D9CE129EE272A0A2B8D30B7312A2C4502F958FDFC62C83FFC435DFC9"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ClusterLayerModePersistenceTest.xml",
+      "sha256": "882D9275DE26170F296ABC0985C98520BDE6EB4636E4212404D4033DEA551722"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ClusterPhoneStopContractTest.xml",
+      "sha256": "AFB486F6AFE823D9F7E52F61F8D4D26C17F2B92C9C047FBCFAB98E33EFDC6DAE"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ClusterPhysicalSizeContractTest.xml",
+      "sha256": "57687E32463259A337C41E322A9EFE71F958FF1B4CB60A64FAE341EA6335BE1D"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ClusterProjectionIntentPolicyTest.xml",
+      "sha256": "36A3CA2A0107A9DCF7FB6278C2BE213F4404568A5FDC1E8C637F708C6903274F"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ClusterProjectionIntentRouteTest.xml",
+      "sha256": "E390EF8AE1F17A0EDB7115E057D6253DDA9EA6D43A3440F18F26057F421B3570"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ClusterProjectionIntentWiringTest.xml",
+      "sha256": "D796AD2CD7F4E613637CCD80DE8D617092E3477089222BA677B297C976CCACCD"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ClusterSafeAreaClampTest.xml",
+      "sha256": "F3FDAB43BD54B36E65B52DC5D2F33CD6817C098619672F76588F484AEC6942B5"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ClusterSafeAreaContractTest.xml",
+      "sha256": "9F591AB1A6D316DD85FED32DCBCA6F6B2F859B0C6339375AE0BC3A2EEBEE19BC"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.DebugTunnelDefaultOnMigrationTest.xml",
+      "sha256": "EEB821E39E1D2143405E165F98A7B26ED86FF5C9DD8E41D02916AF9EC1721023"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.DebugTunnelSettingsContractTest.xml",
+      "sha256": "03786FDB8E84FB03F44740CBB2F4DEEE13EBF56E72D9D25EA5DDF34724C9DA61"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.DebugTunnelTokenSettingsContractTest.xml",
+      "sha256": "165B61E5286BE2F6019C5315769D57B8AE61C5C1B7534AB520A9438E6EA3EFD2"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.AirPlayTcpCaptureTest.xml",
+      "sha256": "DEAD33EEA94FCFC951EAF931714B0786622144C510F6A4BFEA12C9DEA77D9AAA"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.CarAudioOutputAnalysisTest.xml",
+      "sha256": "69A7DCC0DF2B2AB8567ED3AF52E06D631A0486573FC9355B39D76ABB0929D651"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.CarDebugTunnelStatusTest.xml",
+      "sha256": "63B2706E542A3A322AABA42FF23C4A30CF150A7FAC51E38010B11D5A22645966"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.CarDiagnosticEcarxContractTest.xml",
+      "sha256": "8E58D9F4BC6735EB6B25F081FCB46BE448F23617091B346B0AA981997470F6EE"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.CarDiagnosticRollingLogContractTest.xml",
+      "sha256": "5993B6A7FDBC365BF7DB495FFDA00F0C470FA17A514A4468F50B40A00635EE2E"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.CarDiagnosticSettingsDumpTest.xml",
+      "sha256": "C5E9B4B91853E34855DE7A077FD8FA2195D3F31EBA669E8A654E838484A40A85"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.CarDiagnosticVendorInitContractTest.xml",
+      "sha256": "6FFCFCBD53FE6ECAB1EB1DA3D919B90DE3A3EBB79AFE87BED3ED904118C9AC84"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.CarMfiBlockPolicyTest.xml",
+      "sha256": "9CC387C9787AC4D2D189E8B15201E244DD2F811A8755186F9CA6F51EEA53CDF9"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.CarReceiverExitLogsTest.xml",
+      "sha256": "CFC1706263DB45084BB533C02E8676BDD54B530076E904452437074A68AB2EF1"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.CarSensitiveTextTest.xml",
+      "sha256": "DD36A453D4F496E2105130064D0116E38E4A522FD1FE6B3DCF072AADCEAD64BD"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.CarShellOutputTest.xml",
+      "sha256": "71D84AF42CC37CF44ABAD566379DF6ED7FD5A683721A5A3E833294B33CFCD85C"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.CarVinReaderTest.xml",
+      "sha256": "4EDED68BCF44CFDCB3998E9021BF1DE1422196EBC24822FD92D31F190F9A082B"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.DeveloperTunnelUiMaskingContractTest.xml",
+      "sha256": "6E559F5B5115842D9F4F10AFA91C8E906B934A6F7613E0C804E450A44136EFCE"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.DiagnosticWiringContractTest.xml",
+      "sha256": "39EDD309AFBCE24DF035BAAF6306B56ACBDAD5B51BDFFBD0BF97B46D6C872DCD"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.developer.RollingLogFileWriterTest.xml",
+      "sha256": "1986124CC3F3A67DB4E53C0EA924C7C5D9464715D827488035655FE3A99F930C"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.display.CanvasResolutionChangeTest.xml",
+      "sha256": "F669235D89469AC8E985492DFC0B56116E6248D9BE2350463F5633A15025C03A"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.FullscreenInsetContractTest.xml",
+      "sha256": "8F122921B6DAAB90FA6D71443212498D27CE2C0A76A5CB2BB2B2CD61E040D65B"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.AdbDisableContractTest.xml",
+      "sha256": "4F6D55981576E93712F30D0A6E092FD2316ADFC589330B69112A1C4731ADEBE4"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarAdbHotspotAutoStartContractTest.xml",
+      "sha256": "237CD1736F4F1C90212A478362C1E157EA43081947C7EC25C00857C60EF3DAC0"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarAdbHotspotBootInstallerTest.xml",
+      "sha256": "01EED0A6BAFF1476AAB32FE19FD95348C14141F187099C7874DD075394CD2EF8"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarAdbHotspotBootInstallSkipTest.xml",
+      "sha256": "F06504A47519AC0798320067E8BB64C8D2F418EB7D2BD75B1AB1F82FB161378E"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarConfigFileDigestTest.xml",
+      "sha256": "7CE59EF748C88B20DAE5A3EE6A45DB20FAD7B4EC9F71B262A56C1B19ACD2AB0C"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarHotspotApInterfaceTest.xml",
+      "sha256": "F620FBF8677921EE280DA2BB3B01ACE1BC162FBBF8AAFE34FB69F30F74CCB3D0"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarHotspotEndpointCandidatesTest.xml",
+      "sha256": "E54AA0345F250A2E0BD2007445C42E39096B76823273242F6C75621FEEAE8E39"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarHotspotModeInitContractTest.xml",
+      "sha256": "C0D3AD626302BCD3FC18F56FE3BE3A0F30CC578A5C971B5FC47BE105201B3BF4"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarHotspotModeIsolationContractTest.xml",
+      "sha256": "2B933CAAAB71D6FFFBFAC385337B6C0D0AE267E853167A27CE3A2341FE65B569"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarHotspotModeUiConvergenceContractTest.xml",
+      "sha256": "1AB8575AB9B77D42B9AE1A2AB48337DF69A02994BB36A65E6E280E3925E1CBC6"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarHotspotResidueTest.xml",
+      "sha256": "D376CE5DD259C189843876B229F37DB4ED7B0D9712C4C3C64F34D8A9034548FF"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarIwDevOutputTest.xml",
+      "sha256": "60400286042C7AA57FD4875885BA3D2CE6A861DAA7DAE9A50BA00DF28E6A3015"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarManualEndpointGateTest.xml",
+      "sha256": "A31FDD991BC25B80832C184FF7E0C1E155FD760A332A02A1607C73CA72EC275A"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarManualHotspotAddressTest.xml",
+      "sha256": "9A1293ACC8C814373738EAF7DAA4EC36526FB358CDD3AF9E2DC15FAF3E654A6F"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarManualHotspotMatchTest.xml",
+      "sha256": "3764BDBCD4EC6808C88D508C29538FE4A432EB302E5D7965C81B8E5DEF3A2E82"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarManualHotspotPrecheckTest.xml",
+      "sha256": "D817C5D7F7FE35E3BB847ED54C05252B6FBFFC35E87801E9B64C43B08F8D8CBF"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarNativeHotspotCredentialsTest.xml",
+      "sha256": "8E2F41B5F72A0B53ED420478ABA2BE7DE7B951044081DE5EBA3EC562DD2DC1B5"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarNativeHotspotMergeTest.xml",
+      "sha256": "2C2E7C427DD4C0DFC87923D5FE5350D911381447F60C0D3637789DB8D60CEB23"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarNativeHotspotReuseTest.xml",
+      "sha256": "09AA03FD6701BE70EE6F0ACA4509DD272DA900F68C16D4AE2415800989A0B146"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarReuseStartupSpeedTest.xml",
+      "sha256": "0168D254F3E7FF13DCFD8445EDCDAE333907208714838F5C63DFB559CDB4FA89"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarSameLanReaderContractTest.xml",
+      "sha256": "E6F4F9603ACAC8D1503CCB1137A580EAC9176C8498A663A4760E8C2CDF60D3D1"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarSelfHostedHotspotContractTest.xml",
+      "sha256": "94356F8A7393B15520B957891D646E29D21E323EC13E5642199250D88E707E93"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.CarTcamHotspotTest.xml",
+      "sha256": "483052AAEF669F1CC2D230FCDF019C6C55041F0E7F78BF01B4F92236AF477915"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.EcarxHotspotAdaptationTest.xml",
+      "sha256": "1028D885E733BF43E949CF782242963FED01EEE7C7C4375F55EBD5301808921B"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.EcarxHotspotAttachmentPolicyTest.xml",
+      "sha256": "D5E77D1E632C9893EE29C8B716EF018D4488A7486365CBD1B3FDF746BAB30B02"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.EcarxHotspotDiagnosticSummaryTest.xml",
+      "sha256": "4B7603C083F77F91BEABD5B52FF5AF1F668FFE74EBD53C015134A01DDB46207A"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.EcarxWifiApReaderTest.xml",
+      "sha256": "51DCC7DAF64E694C0BCEFB4CE4C28C904AFA079D98262B39AD6C64CD704431DC"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.HotspotBriefingCacheTest.xml",
+      "sha256": "48C46C403A5970A3A220E11110E1EA0647ADF2DA2C9E71A3DE786089F9379F39"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.HotspotManualReuseContractTest.xml",
+      "sha256": "A15F91D2E106B518DC118524EAFE929D9F999CB10B4D242C35B3C55FC0428836"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.HotspotManualSetupContractTest.xml",
+      "sha256": "51CA9793FE9262C34EEA5C9AF8B0B60AFD61AA917014827AC13976D41D6521EC"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.HotspotReuseContractTest.xml",
+      "sha256": "50A47B7F5047DFBCC0D470DB28545D4C161BB68A60C014E9FC962C87DE2EDFC9"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.ManualHotspotExclusionSplitTest.xml",
+      "sha256": "43888CC2BABA2C214B5335108BCB7AFC7D9E956425B234DB3E42C694A66BA5DD"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.RoutedHostParityTest.xml",
+      "sha256": "0560AE7FB9A94DB39C750C627728FD775709B07F1BDE028BA6BEA7EDEC9E24DA"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.TcamFactoryGatewayBindBypassTest.xml",
+      "sha256": "FC7A72123ADF8E39F7C30674037332DCF11B72F2D3D2AFAECBE0DAA49101EC9D"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.TcamHotspotApiLevelGuardTest.xml",
+      "sha256": "70E6FAB165534F13570318887E0A634B8C2892DC7CF08B0DFE4C120B0A312E5B"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.hotspot.TcamHotspotGateTest.xml",
+      "sha256": "989AAA2DEAAC70B1A4DFA3256E2100E315D06ED2DD359C419E2E3C1EC8543578"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.HotspotBriefingStageTest.xml",
+      "sha256": "642244DAADDC53929EE6961F69E04A785316BC859FD0296AA4096D024370C1EB"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.HotspotClientCountWiringTest.xml",
+      "sha256": "EA096B886FC1DFE7DDFA256D2B6A49E4D2F0B790B90BBBFB2213C9BC964FC9C8"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.HotspotEndpointCandidatesWiringContractTest.xml",
+      "sha256": "C9498E9B4CEDF2CC6BE009EE2C6A2B222C887D5CE3C2D238A452CBC74E518F11"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.HotspotSummaryRewriteTest.xml",
+      "sha256": "3C6434D83AF482A1DAA358FD965873C5146D1DC9F470FBCC006F0C27D98DF6C5"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.HudGuidanceWiringContractTest.xml",
+      "sha256": "37E818CEC16B35F013512817EE08F3EB08D3C9927F0715C0D297270914732B32"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.HudSettingsContractTest.xml",
+      "sha256": "D67203568908A86A10790FB0E02B1440C8418D7ADEFA88593C387723940A7414"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ImmersiveForkRemovalTest.xml",
+      "sha256": "7FF3A5D9F1DEA3D92AD5CE40D32CDEFD31E78FE91BDBC5ADA665F800AEB28F30"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ImmersiveGlassCardsIsolationTest.xml",
+      "sha256": "35311BE7EAF3774FD3ED7496DEF09BD0189022D0B279443827C60CFD7DA59EA2"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ImmersiveNavigationConfigTest.xml",
+      "sha256": "EA2E46C7C2DC9895BC477042BE33F68417F1F1E37496BDFB6496592F657BA640"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ImmersiveNavigationPolicyTest.xml",
+      "sha256": "70B7F291A159E4D4649A5CBC3631012672E234BA72159576712FEEB67166E94A"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ImmersiveNavigationWiringTest.xml",
+      "sha256": "C16DDC16D65218D969D27CAF8DA0E280CCF80B6B0BF82CD5A631C7BEE6E77159"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ImmersiveVideoSafeAreaTest.xml",
+      "sha256": "D33475DD67EDDD8F786C730B12A2D444177EA9DBC3A1C9F7663B9CBBD155F59B"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ManualProjectionWiringTest.xml",
+      "sha256": "58D4FB6AB5BE978C42C33AB74A5867E73B9E07D1DF79ED192C059618E0BB883B"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.media.CarMediaControlCommandTest.xml",
+      "sha256": "F4AFF80811022A3DCB172A7FB730D06A18E64462B7153B6EDBB8E85D9880A98D"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.media.CarNowPlayingIdentityTest.xml",
+      "sha256": "3C1266441F90C51C4BF6DA2F9F35087A4F3E0C411AB474CD79498FEA9745EA61"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.mfi.CarMfiAccessoryKeyTest.xml",
+      "sha256": "761E2DB163857F184CC7D4AF4BF243A15410B59B00F0A5D4A4D77DE46336CCD0"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.mfi.CarMfiDerSignatureTest.xml",
+      "sha256": "D31951988E6EC4E37D5F0816352A3324F099D7B1BBE46570E3DA737D69B52A22"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.mfi.CarMfiLoopbackServerTest.xml",
+      "sha256": "2EC60B1990729EA9CCBFDAB6C93CF69ADFD71A9D6CF129A2C62117A0062E0250"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.NativeCardDiagnosticsContractTest.xml",
+      "sha256": "1C644B006DD1B9620B7B4C3C9D37EF7DF775D38AF3CD79C40CCC21D0ACA3114C"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.NativeHotspotCredentialsWiringContractTest.xml",
+      "sha256": "66935B2FD73A89DFCC8D9207AAF8A624B0E4BB85AAD73BF9A3208FBF69EFEA35"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.navigation.CarHudGuidancePushTest.xml",
+      "sha256": "F12781D3E3949A61939A858D7BE4F2791616C2DD1CEFE760CF2AC057FFD66A02"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.navigation.CarPlayNavigationDataSourceTest.xml",
+      "sha256": "BDB1633214D9726C609ED31EEDDDCB5B26127090D5F1DA8033E5208BCB6BB9CF"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.navigation.GeelyMapBroadcastTest.xml",
+      "sha256": "D0BB29814724F2F1DFD1D0589CA72CCF3779B55311693413399258624771E55D"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.navigation.HudBridgeLaneMappingTest.xml",
+      "sha256": "635702D26A11DB46F54EF81679F3205532C3481B699B999C40C0320C56D4EA25"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.navigation.HudSubscriptionEpochTest.xml",
+      "sha256": "C8C8776D6290C7AC56F1C3D7614FF601C5B145BC78C2F4F458C925B29F66AA71"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.navigation.JointRouteRecoveryTest.xml",
+      "sha256": "D6F35B092FD35B6285647650C984620E2CB68800494FBCBA6320985D4FAF208E"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.NavigationFocusAndHostUiContractTest.xml",
+      "sha256": "84645E45D2F30213D238B669914AF768F234DA75122305E4E8DDFAC11EB409C0"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.PhoneStatusProjectionTest.xml",
+      "sha256": "FCCD4B174D14C6B1336218B8D31F88001B1EF96D61AAD99BF10AFC760A87ECFC"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.power.PowerPausePolicyTest.xml",
+      "sha256": "FC080C42D1C475763BDCA4E7F3DC4BB8CBDFF6C8FC54E25F37489B696301765B"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.ProductionHudProbeRemovalTest.xml",
+      "sha256": "CB355C8E9FF5FCC5A864D3788348EA9BF63D30097FE19573BC439E7C2E20CEDD"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.SafeAreaRectModelTest.xml",
+      "sha256": "95DA969E22596D995832B8D451E0BA8329F1AEF9E0803B45531A95402499F29B"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.session.CarAppControllerAutoReconnectWiringTest.xml",
+      "sha256": "2DF0702D0BCEFDEFC753E4B8B5DE291DD71F03A4E2941EF124102E5F0C0A6788"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.session.CarReconnectChainTest.xml",
+      "sha256": "697649DC1A71419000248487E41F0266E543EBB098DA37F42D26B7D1890B07DC"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.session.CarReconnectChainWiringTest.xml",
+      "sha256": "7D7CB3957DD09E570B91A59C042187697741AF746B0B2E435147934B50D525EA"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.session.CarSessionAutoReconnectPolicyTest.xml",
+      "sha256": "70BCB5BEEA999711BFDA6AF5796788907162F621A63C7588E354B9A1020918C5"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.SettingsAutosaveContractTest.xml",
+      "sha256": "23F35F45D9637C419AC096BD7EB9BABBC740445C286FC0C08D530FB1C86C64A3"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.SettingsDefaultMigrationTest.xml",
+      "sha256": "EAA1CC6A95DE2D370E0887C61DF50301ECE5B3AF1E893EFD3867A97EBFA2C885"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.StartupStageTimingTest.xml",
+      "sha256": "AB47211147DA9DED6D2FA4AA3E9B519D8E57E42DA57B4A9CEB15558329409813"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.SystemBarApplyDisciplineContractTest.xml",
+      "sha256": "EFE1B833B9CAC5C759BF85036E38A357B414AC9657E3335BEF8B865AB7658686"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.TabletImmersiveRestoreCompatibilityTest.xml",
+      "sha256": "3821A16282A8DF33F883A2455684DE717F3DAFCCB4EE6F90E69CF7620691333F"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.TcamSsidPolicyTest.xml",
+      "sha256": "897D9471C3975B25542C78394A7C62E7B3F436B9E000340E7398D333348EB700"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.TopBarClearanceContractTest.xml",
+      "sha256": "AF0E945F8181C62939C0233DB0C122EFC8140C0A6A14E7E9DA051B3EE9DB562E"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.update.CarUpdateHardeningTest.xml",
+      "sha256": "7B8413FFAD22AD7EA393DBAB81412CF5E3FB694D0D57CE25F54D1280B8C768F3"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.UpstreamVehicleStatusBridgeTest.xml",
+      "sha256": "7AA5F8CC49490B2B0F49DE2520D988BC64A1E4159889D334F5D6905F202A39AC"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.UsbVpnInternetIsolationTest.xml",
+      "sha256": "10A1346931A97C6D8C4A0ECD453636A64BFBE2908A2BD908EDE105657FBA8051"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.vehicle.CarVehicleSignalPollerTest.xml",
+      "sha256": "713147F0CB06FCE6AC077325C528067B112663A1F913EFC1E4E1D2F6527BFE29"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.vehicle.EcarxVehicleSignalsTest.xml",
+      "sha256": "A5F4530CF1D5831CEF8DC2820AF0F5574BA386F8A6347D84E25E3E498E06E28F"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.vehicle.EcarxVfhudChannelTest.xml",
+      "sha256": "E7318D9AF01CAC5B50D045C641B4E63A5154CF3C41175F9BF45376FFF7359354"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.vehicle.HudPayloadCodecTest.xml",
+      "sha256": "1EF89F72DCE4B516E508403800EE38493F543C53F1133A1D54F5B151C1BEC6C2"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.VehicleStatusWiringTest.xml",
+      "sha256": "7ED76F99D9D81F80F923C2EFB710D4ADFCE251D1E8CAD21613DCFEB1F31E8DEE"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.VideoCodecConfigDiagnosticsTest.xml",
+      "sha256": "0B2A5E2981D6F40A79A437653A46309B4AA5B2ACA364FE238E9230546E51ED8D"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.VideoSurfaceContrastContractTest.xml",
+      "sha256": "D306FD7328C732C2A29E5D5D5B87B54895C732CB787BF6EFC07D66F428F300FA"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.bridge.WiredControllerRecoveryTest.xml",
+      "sha256": "3E37DD163F9D374703D40A998C307F1D367A17CB6684E3341DB4F09D993F4BF0"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.dbtool.carplay.projection.CarProjectionStateTest.xml",
+      "sha256": "3AA83BFC993EED6DEC99D64DC973508068DDC01881ACB19BE260C4168FCDA932"
+    },
+    {
+      "path": "junit/car/core-bridge/TEST-com.shilapi.xcertplay.media.MirrorSurfaceGateTest.xml",
+      "sha256": "94A5A4F88C1CE9FE188721E14ED0CC34FE6F529AAB676772B054A59193F0C6FE"
+    },
+    {
+      "path": "junit/car/platform-android/TEST-com.dbtool.carplay.android.AndroidCarInputAdapterDebounceTest.xml",
+      "sha256": "4744CD2CECEB5F3240ED78DA91B8D5103D4CC8CA3F5FDA18D06F0A3EC87AD733"
+    },
+    {
+      "path": "junit/car/platform-ecarx/TEST-com.dbtool.carplay.ecarx.bluetooth.A2dpProxyRegistryTest.xml",
+      "sha256": "30567D8C2552996AC2D6A2D520BCD0A9B90C6A94AE35CE84926C310AB98BEDFD"
+    },
+    {
+      "path": "junit/car/platform-ecarx/TEST-com.dbtool.carplay.ecarx.media.FdBookBroadcastPlanTest.xml",
+      "sha256": "A6732D5924B99E6C611A2F72F04270EF99F4CBF2B2BA4ABEC2BA81C38C077E78"
+    },
+    {
+      "path": "junit/car/platform-ecarx/TEST-com.dbtool.carplay.ecarx.media.FdBookReceiverRefreshTest.xml",
+      "sha256": "DF4DE6D0D6D3E33986C46BA21E40F1B063B54FB57F39ABBED258A8A2416EA4EA"
+    },
+    {
+      "path": "junit/car/platform-ecarx/TEST-com.dbtool.carplay.ecarx.media.LoopbackPeerLookupTest.xml",
+      "sha256": "052B87242BAB64ADB191F37529602CA427F116E203954A4F18E829193FD3C431"
+    },
+    {
+      "path": "junit/car/platform-ecarx/TEST-com.dbtool.carplay.ecarx.media.MediaArtworkTrackKeyTest.xml",
+      "sha256": "AB0FBD11CE7202849D5BD5EBD78DB37B52FC0E3BE212049CB12DC56DE754D11B"
+    },
+    {
+      "path": "junit/car/platform-ecarx/TEST-com.dbtool.carplay.ecarx.power.EcarxPowerModeValuesTest.xml",
+      "sha256": "5E5D5B042E5DDA3FE30A1E7438A86E378DFF508C7953C771E21CD6A40CDF6AF4"
+    },
+    {
+      "path": "junit/car/platform-ecarx/TEST-com.dbtool.carplay.ecarx.VendorJarContractTest.xml",
+      "sha256": "E1124422C36C29EDD6928D7B922371674463CA2C6CF2D8C0F7E7446D8AB3AC65"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.ClusterLaneGeometryTest.xml",
+      "sha256": "60DA88CD742ED9CEF370011932DF4D4332009947BE61B13CC3E44F3D80056A3B"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.ClusterLaneWiringTest.xml",
+      "sha256": "B7C357A948EC67D071759395AD1D7A597BD73DB1068DC28FE3198782CF0261D0"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.ClusterLayerAutoAttachTest.xml",
+      "sha256": "86EF28EE63130854C19123D29BA85A30CCB75A41CF41BB605F47B28E684731B5"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.ClusterMusicCardLayoutTest.xml",
+      "sha256": "01EDA532675868C1851E9C1B30D4BDF1479164C71F00BEB936E4394D00904C16"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.GeelyClusterFlip180ContractTest.xml",
+      "sha256": "9936522900E927E8378046A83AB8F9661E1422A33A3B63B89FE6677C4D960AF7"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.GeelyClusterLayerApplyTest.xml",
+      "sha256": "18792FD8957CFC36D5246AA9737FF70D0949DADD38D6912332E60EC6F7525F28"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.GeelyClusterModeSessionTest.xml",
+      "sha256": "742ADD7C89941C2836698B6DFF851E663249BBB31C6B8AC80ECB097FCDF9B848"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.GeelyClusterPresentationCallbackTest.xml",
+      "sha256": "731B9DBFF9C2A82133A9B6FAA14D29C7A2CC667E41E0158379F15C707FA8C21E"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.GeelyClusterPresentationNoReattachTest.xml",
+      "sha256": "8AE9FDB7F68464808B9D11AB6E4EC1AC4924C3C2AACFCBFC6407F0050BACE90C"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.GeelyClusterRestoreJournalTest.xml",
+      "sha256": "C66AB6D9A92B2836B1C77E41797D6AC963E81E7A1452F9978AAEF660C5F1D229"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.GeelyClusterSurfaceAuditTest.xml",
+      "sha256": "11C4ACB360474B48A120F974841D62568BAB45EE0EFDEA94CFE03E24E5D6CCDF"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.GeelyDimModeValuesTest.xml",
+      "sha256": "98716368AD08FDAEAD3A9A474AD811DC2EBD423CC924F3C02860B0E137E6FE37"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.GeelyDisplaySelectorTest.xml",
+      "sha256": "AEF71663D2AE09F26EFAC1F466837EF6B4B6FD46B9D0CC7EE1F3AFEFABBEDCB0"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.GeelyHudTurnMappingTest.xml",
+      "sha256": "009611534B5483FFAF227109097276B6283AEF9743D4E022C64C4FD1445FEA4C"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.hud.HudDisplayRouterTest.xml",
+      "sha256": "5D256089726C0845C116923CFF8577EA5DF46D3AFCDA382A29C7A6057742EC0D"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.HudBridgeCapabilitiesTest.xml",
+      "sha256": "BF21670821AEC771C2326431FE11F1F889DB6F96D123A39F59B88F53C1C20044"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.HudLifecycleEpochTest.xml",
+      "sha256": "3E2583989C4988E549E7293A5873BF6D1C76ECA025BE07D0E76EEC33F3CCF2D0"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.HudNavigationStateTest.xml",
+      "sha256": "3DACA5204EDEF4C708D4022A2FA0BA9CBE9696ADBE58EB3CBEDD94ABABD4FE5C"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.HudProtocolIdentityTest.xml",
+      "sha256": "7E05E63B264C44739344FA6A61FCE125D129AFCA79D346365C78DC6519B19C9A"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.HudStopBarrierTest.xml",
+      "sha256": "2400D586648263A84081AA21B72D6C62B3BE69667EB0AE5B309D0D637A60CE1E"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.HudTargetResolverTest.xml",
+      "sha256": "D7D1E7712D843683E94D96CD756D9AD1D008ED58D4122AD48672FE3A05256F78"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.lynk.LynkDebugTunnelHandshakeTest.xml",
+      "sha256": "73C86ABC09EECFD1B17F747F6A42D0E7C21231D6B74FE3D5F194508EFEB5F3D9"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.lynk.LynkDebugTunnelStatusMappingTest.xml",
+      "sha256": "321976E4536D5A86450A541672F19F07D0739E7B8686BB7733BFB27D97FBC2E6"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.lynk.LynkDebugTunnelTest.xml",
+      "sha256": "D990DAACB7629FC69CF8B0D54191BF6D2094D8DA4A316AE49C99E39F25C11024"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.LynkHudLaneWireCodecTest.xml",
+      "sha256": "E9A17498C7E031FBF4FEED2C379F78255E909FB38ECB1B6BFC96660CAF1633D9"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.LynkHudNormalizerTest.xml",
+      "sha256": "EC6C6F7D35B78E4A1C3E8662C6CADF898B25C091D26B7CED2DCCC660F09A94D9"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.LynkHudWireCodecTest.xml",
+      "sha256": "1E754FE6F413CE08378B5694DA2CA2AC18A7C80B6D72B2CCAEAD29BBEFA09DA6"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.StartupRestoreTasksTest.xml",
+      "sha256": "A5408B13FFF42C57551737B43577D6BDED0C9C0C5654DB9D00871DA64543B230"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.vehicle.GeelyOwnedBindingRegistryTest.xml",
+      "sha256": "6E412199DA86F30C9203DA0D0C8DB3EAEB2E649426FD9B539A8338CC47FEA7E6"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.vehicle.GeelyProtectedVehicleClientTest.xml",
+      "sha256": "1F94F9AAFF8DC8A3E84B4FECD5D4EADCCD2EE6F74A7A1CCC2648C1B2C9CBE024"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.vehicle.GeelyStandardPermissionGateTest.xml",
+      "sha256": "2652921141EAD1E79D261C0926949F3457F84280901BB76AB9F4E2BFE1A87F6A"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.vehicle.GeelyStandardPropertyDecoderTest.xml",
+      "sha256": "E73C49E4DB0893BBFEB6F75FA85C30618654CC3345710E507961B72F072C01E9"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.vehicle.GeelyStandardPropertyGetterTest.xml",
+      "sha256": "9DEF897FC7810EF8F45F8B5F709DDE89BF998E6844BB1168CA0659C07D2F4367"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.vehicle.GeelyStandardPropertyPolicyTest.xml",
+      "sha256": "AA99D81369C69DA583EE16BCF89B57334C650516832C504644FA7CEE1F4A055F"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.vehicle.GeelyVehiclePropertyClientsTest.xml",
+      "sha256": "E81E16E88ABDE822F1C91437AB76B15DFF7DACD6358AECBED8D7842868F412BA"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.vehicle.GeelyVehiclePropertyDecoderTest.xml",
+      "sha256": "6198B1DF754FA49839C29499CC1E217D2AFBA89990F0E58981BC280617581E43"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.vehicle.GeelyVehicleReadFailuresTest.xml",
+      "sha256": "614A7DC27AD30B92BCFA54B7EB1F381767360BE99269F12E2B688C13124D10ED"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.vehicle.GeelyVehicleStatusLeaseTest.xml",
+      "sha256": "7FF37C039C4D6A37EB3D6DB1158A790813671134A2760727FBEC34E40C898744"
+    },
+    {
+      "path": "junit/car/platform-geely/TEST-com.dbtool.carplay.geely.vehicle.GeelyVehicleStatusMappingTest.xml",
+      "sha256": "02D3F92B65A4F27B9564F11043A5B505777DA916F12C19E304A85C1DE7AB8ACC"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.CarPlayScreenStateTest.xml",
+      "sha256": "7380D5EFF042F511B532343631AF17F775EF0304250265CDE0650109E581BB65"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.cluster.ClusterNavigationCardTest.xml",
+      "sha256": "8157F55237E6386C8EB34AAE05BDC3CD10BBD23248688BFD5C2557FAA9541A99"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.HomeConnectionActionContractTest.xml",
+      "sha256": "20A324BA9F8F3E24CB20C0C3A84B99138C1D777EB92B8BE9B7CC4F91A648340F"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.HomeWorkingExitContractTest.xml",
+      "sha256": "D6E3B3CA03800BD4E96541D9C6E027AACBA2BBFE6B6810FD3D833CDE951BE8FD"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.ClusterFullMapTextTest.xml",
+      "sha256": "5137EE0AE7EB47B991256A13ADFA261AEC33CA93F697DE182A610034D73CB58F"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.ClusterLayerStatusTextTest.xml",
+      "sha256": "8DB0F6DAD2A96B43DB0BE459A714037AF9DE5F4EEC1A3A3C6B3DE3FE4C52B8AE"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.ClusterMapZoomTextTest.xml",
+      "sha256": "55CF30A87BA453C962FAD682E98CF3BBD415E35096C6F5547F2FBCAA35379C21"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.GlassLaneGeometryTest.xml",
+      "sha256": "494F25C87844E0EBF63F0D9BD50DF6FD92FC64202D05C892B92C34A8F71CB1D7"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.GlassNavigationEmptyStateTest.xml",
+      "sha256": "65021F2FE3D359DC240D064E7C13D0763E168334B07B3CB9A992F8D7FE5BE4B5"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.GlassPhonePowerTextTest.xml",
+      "sha256": "86FC40C507F04C20B0637D4C74BE1501A2F5839B94D472E035FE00825994BBA7"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.GlassRouteStateTest.xml",
+      "sha256": "5646190C7B96DEEF41446A4AC1B2CD447F5F05832E1C716B6853E6D3BFA1DB95"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.HomeImmersiveNavigationEntryTest.xml",
+      "sha256": "B2695BBC1C921C372FE5338723741C17F047A17FF86233E6EDE4F864BF51CC76"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.HudStatusTextTest.xml",
+      "sha256": "5E66E158C755463AE394EAE64931B021BFD9F9B30E0D799D20B60A0AC8E3D4B1"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.ImmersiveGlassAppearanceTest.xml",
+      "sha256": "B746887B2B6A281EAC9355861E1855CFD15E4119EDF45C6A5F58A5488F51CD68"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.ImmersiveGlassCardsTest.xml",
+      "sha256": "7568D589A5141C55402355C963F5CB139CB7DFE0EF3ED27241ADC28A25D292CC"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.ImmersiveSafeAreaInputTest.xml",
+      "sha256": "3C1BAEB3BF20D4A1F4D5B52A63E529AD2BA70082DF1F1E4EE0BD3D34F3986234"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.NavigationCardTextTest.xml",
+      "sha256": "577EC57D53BA98D7C0A192FADCA7E408134CE4D24654BAF93CE22732C20B8D2B"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.OsnNavigationIconsTest.xml",
+      "sha256": "7ED1C903285C80520C778BBD24628C2A29380DB3FC57BB22121FC1A428B76568"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.PhoneStatusCardTest.xml",
+      "sha256": "AD360369BF8F4CEED579661EBAC0BFCA2809B420230CAE60F44122C82138F482"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.SettingsTwoPaneTest.xml",
+      "sha256": "44E7664A912DF464A47413C39587F1BE2845880E46EF4ACB5106E0BB53DE7D0F"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.screens.VehicleReadSafetySectionTest.xml",
+      "sha256": "F1F3DBA884EA42DD7A9DCBAD01320D27637BABCB50E2EFEC33DF31B48EC41950"
+    },
+    {
+      "path": "junit/car/ui/TEST-com.dbtool.carplay.ui.ThreeFingerProjectionGestureTest.xml",
+      "sha256": "BE6B1A85F2EA3F536EFBACF6AAFF089C20C259E03BB79F7F1EAD21690058C2C6"
+    },
+    {
+      "path": "junit/car/app/TEST-com.dbtool.carplay.app.AppBrandingIdentityTest.xml",
+      "sha256": "0ED916E6C58CB4F08A3C53C4A5B157983366609F62925884255CFBF3FE643F82"
+    },
+    {
+      "path": "junit/car/app/TEST-com.dbtool.carplay.app.AppLauncherIconContractTest.xml",
+      "sha256": "428C37711A11BD8B8D58614EF5BD5A2A36F4EDBC63E6570A87E134CE40FD7B9A"
+    },
+    {
+      "path": "junit/car/app/TEST-com.dbtool.carplay.app.BlockGateTest.xml",
+      "sha256": "A252830666728AB1C29D7315CDF48E8DEAAE3130917A253F4D116FE86B73F4E6"
+    },
+    {
+      "path": "junit/car/app/TEST-com.dbtool.carplay.app.DexWarmupTest.xml",
+      "sha256": "448E052F6587C03EC820598DFF3E23CEE8CB855DD1910EA9ACCB80E298EAEC31"
+    },
+    {
+      "path": "junit/car/app/TEST-com.dbtool.carplay.app.NavigationCardKeyTest.xml",
+      "sha256": "7B2A9FA0E07CE5D88E64769E683DAA466696E150A8DD6B368AFBF1A7A35A58A0"
+    },
+    {
+      "path": "release-preflight.json",
+      "sha256": "D8ECBAF67A6DCC507E2C70D479BD9FA08DE1E585A156E6992A2096721E4927B2"
+    },
+    {
+      "path": "final-tests.log",
+      "sha256": "2CF895EAF2C90EFA269A3715A24EBC432F1C042A0915D6955D937122E8C84442"
+    },
+    {
+      "path": "release-build.log",
+      "sha256": "A3DF824EEC2C7D40520EBB925F7B3BA320045BDDA1D3D03AE6814FC5947F3DA4"
+    },
+    {
+      "path": "output-metadata.json",
+      "sha256": "9757F2FCF8BE5BCE44D7510C1508A0C6482255AC866BD189C16F300858E0FB72"
+    },
+    {
+      "path": "r8-mapping.txt",
+      "sha256": "A54C380BDC394EC65E7BB0E06B488D2900C6789909E3E01FC56E731A58949A66"
+    },
+    {
+      "path": "verify-navigation-layout-release.cjs",
+      "sha256": "C40E9B86778A559B52649E9691ABA1AEE8FD386A7917F4148525D107ED735F9C"
+    },
+    {
+      "path": "source-delta/car/ui/src/main/java/com/dbtool/carplay/ui/screens/GlassLaneGeometry.kt",
+      "sha256": "05A8161DE0FE85D2145C9B12C6B2F51FFDCD3B2681F99B9D2F09DF1BAB46B638"
+    },
+    {
+      "path": "source-delta/car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCardLayout.kt",
+      "sha256": "358927729D5F2ED73E579A06EE2A975FF95B5222388FABF81388651953201B73"
+    },
+    {
+      "path": "source-delta/car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCards.kt",
+      "sha256": "86931F2D751ECDCE19D617F35F74F605CA352A08A0ED7E23FAC1A924D7F52F7C"
+    },
+    {
+      "path": "source-delta/car/ui/src/main/java/com/dbtool/carplay/ui/screens/OsnNavigationIcons.kt",
+      "sha256": "B9308658E47FF428A8F5A05DE6C457E1E0D16F9A4CC57ECB7301B680B188A298"
+    },
+    {
+      "path": "source-delta/car/ui/src/main/java/com/dbtool/carplay/ui/screens/SettingsScreen.kt",
+      "sha256": "1DBD5333C7A46B5A8C9DF537F61A7E5095535844F97DF7BE3EBCB5D54335B525"
+    },
+    {
+      "path": "source-delta/car/ui/src/test/java/com/dbtool/carplay/ui/screens/GlassLaneGeometryTest.kt",
+      "sha256": "2C0B248C1AADD8A8930E1B0EA7FBF1BE345BC4C7BC7DAAD3C098C88D2FF06177"
+    },
+    {
+      "path": "source-delta/car/ui/src/test/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCardsTest.kt",
+      "sha256": "533C2D5D787E75CD3882AB238AD72D4934F1C14690174AFD2C5DF762BA9A178B"
+    },
+    {
+      "path": "source-delta/car/ui/src/test/java/com/dbtool/carplay/ui/screens/OsnNavigationIconsTest.kt",
+      "sha256": "1B3C75D57484B93608E23F84A7D94A4E376B9B75BB9CF713165110FA5880A90C"
+    },
+    {
+      "path": "source-delta/car/ui/src/test/java/com/dbtool/carplay/ui/screens/PhoneStatusCardTest.kt",
+      "sha256": "7313C3960E6A11809627C8B58C7E9AFF9BAC0712480C6AA22CB9BBD68DAFBAAF"
+    }
+  ],
+  "shieldProtected": false,
+  "installed": false,
+  "visualAndVehicleAcceptance": false,
+  "vehicleStatusHandshakeFixIncluded": false,
+  "warning": "Keep vehicle-state reading OFF. Known iPhone IdentificationRejected with optional A1 declarations is not fixed by this UI-only release."
+}

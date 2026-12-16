@@ -53,21 +53,26 @@ class CarPlayScreenStateTest {
 
     @Test
     fun `等待类阶段给出可执行的副标题`() {
-        val preparing = project(CarSessionPhase.PREPARING_MFI, detail = "准备认证")
-        assertEquals("准备认证", preparing.title)
-        assertEquals("正在准备 MFi 认证模块", preparing.subtitle)
+        val preparing = project(CarSessionPhase.PREPARING_MFI, detail = "车机查找认证模块")
+        assertEquals("车机查找认证模块", preparing.title)
+        assertEquals("车机正在初始化 MFi 认证模块", preparing.subtitle)
+        assertEquals(0.15f, preparing.progress)
+        assertEquals("15%", preparing.progressLabel)
 
-        val waitingMfi = project(CarSessionPhase.WAITING_FOR_MFI, detail = "等待认证模块")
-        assertEquals("等待认证模块", waitingMfi.title)
-        assertEquals("请确认 MFi 认证模块已连接", waitingMfi.subtitle)
+        val waitingMfi = project(CarSessionPhase.WAITING_FOR_MFI, detail = "车机等待 MFi 模块响应")
+        assertEquals("车机等待 MFi 模块响应", waitingMfi.title)
+        assertEquals("等待 MFi 认证模块返回应答", waitingMfi.subtitle)
+        assertEquals(0.15f, waitingMfi.progress)
 
-        val waitingDevice = project(CarSessionPhase.WAITING_FOR_DEVICE, detail = "等待 iPhone 接入")
-        assertEquals("等待 iPhone 接入", waitingDevice.title)
-        assertEquals("请按车机提示在 iPhone 上确认 CarPlay", waitingDevice.subtitle)
+        val waitingDevice = project(CarSessionPhase.WAITING_FOR_DEVICE, detail = "车机等待 iPhone 通过 USB 接入")
+        assertEquals("车机等待 iPhone 通过 USB 接入", waitingDevice.title)
+        assertEquals("等待 iPhone 与车机建立物理/蓝牙链路", waitingDevice.subtitle)
+        assertEquals(0.30f, waitingDevice.progress)
 
-        val connecting = project(CarSessionPhase.CONNECTING, detail = "与 iPhone 配对")
-        assertEquals("与 iPhone 配对", connecting.title)
-        assertEquals("正在完成 CarPlay 握手，请稍候", connecting.subtitle)
+        val connecting = project(CarSessionPhase.CONNECTING, detail = "车机与 iPhone 交换配对密钥")
+        assertEquals("车机与 iPhone 交换配对密钥", connecting.title)
+        assertEquals("车机与 iPhone 正在交换握手与投屏数据", connecting.subtitle)
+        assertEquals(0.65f, connecting.progress)
     }
 
     @Test
@@ -169,5 +174,18 @@ class CarPlayScreenStateTest {
         )
         assertTrue(active.showVideo)
         assertTrue(active.touchEnabled)
+    }
+
+    @Test
+    fun `splitRenegotiating keeps showVideo true while ACTIVE`() {
+        val state = CarSessionState(
+            phase = CarSessionPhase.ACTIVE,
+            splitScreenActive = true,
+            splitRenegotiating = true,
+            detail = "正在切换 Dock 模式（竖屏底部），快速重连画面中",
+        )
+        val screen = CarUiStateMapper.project(state = state, settings = null)
+        assertTrue(screen.showVideo)
+        assertTrue(screen.splitRenegotiating)
     }
 }

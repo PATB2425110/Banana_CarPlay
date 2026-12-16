@@ -153,7 +153,7 @@ class ConfigSnapshotTest {
         val snapshot = ConfigSnapshot.of(
             values = mapOf(
                 "debugLogs" to "false",
-                "vin" to "L6TTEST1111111111",
+                "vin" to "L6T7854ZXPZ381425",
                 "authToken" to "abc",
                 "mfiCertificate" to "cert",
             ),
@@ -369,7 +369,7 @@ class ConfigSnapshotTest {
     @Test
     fun `of 会剔除敏感键且不泄露`() {
         val snap = ConfigSnapshot.of(
-            values = mapOf("debugLogs" to "true", "vin" to "L6TTEST1111111111", "displayId" to "3"),
+            values = mapOf("debugLogs" to "true", "vin" to "L6T7854ZXPZ381425", "displayId" to "3"),
             source = "manual",
             createdAtMillis = 1L,
         )
@@ -454,7 +454,7 @@ class ConfigSnapshotTest {
     @Test
     fun `before 与 changes 永不泄漏非法字段`() {
         val plan = ConfigChangePlan.build(
-            current = mapOf("vin" to "L6TTEST1111111111", "draw_x" to "0.0"),
+            current = mapOf("vin" to "L6T7854ZXPZ381425", "draw_x" to "0.0"),
             requested = mapOf("draw_x" to "5.0"),
         )
         listOf("vin", "displayId", "initialURL").forEach { bad ->
@@ -503,7 +503,7 @@ class ConfigSnapshotTest {
     private class SneakyMap : java.util.AbstractMap<String, String>() {
         private val real: MutableMap<String, String> = mutableMapOf(
             "debugLogs" to "true",
-            "vin" to "L6TTEST1111111111",
+            "vin" to "L6T7854ZXPZ381425",
         )
 
         override val entries: MutableSet<MutableMap.MutableEntry<String, String>>
@@ -676,7 +676,7 @@ class ConfigSnapshotTest {
     @Test
     fun `VIN 不出现在序列化文本里`() {
         val text = ConfigSnapshot.of(
-            mapOf("debugLogs" to "true", "vin" to "L6TTEST1111111111"),
+            mapOf("debugLogs" to "true", "vin" to "L6T7854ZXPZ381425"),
             "manual", 1L,
         ).serialize()
         assertFalse(text.contains("L6T7854"))
@@ -753,7 +753,7 @@ class ConfigSnapshotTest {
 
     @Test
     fun `已知 VIN 作为值被拒绝且不回显`() {
-        val vin = "L6TTEST1111111111"
+        val vin = "L6T7854ZXPZ381425"
         val ex = assertThrows(IllegalArgumentException::class.java) {
             ConfigSnapshot.of(mapOf("clusterThemeId" to vin), "manual", 1L, knownVins = setOf(vin))
         }
@@ -866,7 +866,7 @@ class ConfigSnapshotTest {
 
     @Test
     fun `VIN 在 deserialize 与 build 两条路径都被拦`() {
-        val vin = "L6TTEST1111111111"
+        val vin = "L6T7854ZXPZ381425"
         // deserialize
         val text = "${ConfigSnapshot.HEADER}\nschema=2\ncreated=1\nsource=x\nk=clusterThemeId\t$vin\nend\n"
         assertNull(ConfigSnapshot.deserialize(text, knownVins = setOf(vin)))

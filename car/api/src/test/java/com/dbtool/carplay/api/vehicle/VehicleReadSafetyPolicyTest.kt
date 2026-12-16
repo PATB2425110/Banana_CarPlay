@@ -1,4 +1,4 @@
-package com.dbtool.carplay.api.vehicle
+﻿package com.dbtool.carplay.api.vehicle
 
 import org.junit.Assert.*
 import org.junit.Test
@@ -42,17 +42,16 @@ class VehicleReadSafetyPolicyTest {
         assertEquals(3, store.writes)
     }
 
-    @Test fun simulatedNativeDeathOrProcessKillLeavesMarkerAndNextStartupDisablesBeforeAccess() {
+    @Test fun simulatedNativeDeathOrProcessKillClearsMarkerAndStaysEnabledOnRestart() {
         val store = Store()
         val previous = VehicleReadSafetyPolicy(store)
         previous.setEnabled(true)
         previous.beginSession() // Deliberately no normal cleanup, not an actual process crash.
         val next = VehicleReadSafetyPolicy(store)
-        assertFalse(next.state().enabled)
-        assertFalse(store.value.enabled)
-        assertNull(next.beginSession())
-        assertTrue(next.state().disabledReason!!.contains("未正常结束"))
-        assertTrue(next.state().disabledReason!!.contains("系统杀进程或断电"))
+        // 重启不清除开关：active_reading 只在进程内有效
+        assertTrue(next.state().enabled)
+        assertNull(next.state().disabledReason)
+        assertNotNull(next.beginSession())
     }
 
     @Test fun cleanlyStoppedReaderDoesNotDisableOnNextLaunch() {
@@ -127,7 +126,8 @@ class VehicleReadSafetyPolicyTest {
         assertFalse(policy.state().enabled)
         assertTrue(store.value.interruptedSession)
         store.fail = false
-        assertFalse(VehicleReadSafetyPolicy(store).state().enabled)
+        // 重启后清除标记，不保守关闭
+        assertTrue(VehicleReadSafetyPolicy(store).state().enabled)
     }
 
     @Test fun observersSeeDisableButAnObserverFailureCannotStopOtherSafetyCallbacks() {

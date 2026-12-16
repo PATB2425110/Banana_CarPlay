@@ -118,12 +118,10 @@ class AppleProductRemovalTest {
         assertTrue(s.contains("description = \"通过饺子踏板把转向、距离、道路和可用车道交给原车导航组件。\""))
         assertTrue(s.contains("description = \"打开立即投屏，不再跟随导航开始或结束；CarPlay画面中三指左滑投屏、右滑收起。\""))
     }
-    @Test fun immersiveNumericEditorUpdatesOnlyImmersivePreference() {
+    @Test fun immersiveSettingsStayFixedOnDefaultSafeArea() {
         val s = source("car/ui/src/main/java/com/dbtool/carplay/ui/screens/SettingsScreen.kt")
             .substringAfter("private fun ImmersiveNavigationSettings(").substringBefore("private fun ClusterFrameGroup(")
-        assertTrue(s.contains("immersiveSafeAreaFromText(xText, yText, wText, hText)"))
-        assertTrue(s.contains("enabled = numeric != null"))
-        assertTrue(s.contains("update(draft.copy(immersiveNavigationSafeArea = it))"))
+        assertTrue(s.contains("ImmersiveGlassAppearanceSettings(draft, update)"))
         assertFalse(s.contains("draft.copy(safeArea ="))
     }
     @Test fun settingsBottomUses110PhysicalPixelsAndThemeBackground() {

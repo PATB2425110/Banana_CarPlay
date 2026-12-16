@@ -80,6 +80,9 @@ interface CarPlatform {
     /** Optional, read-only vehicle telemetry; absent on tablets and ordinary Android platforms. */
     val vehicleStatus: com.dbtool.carplay.api.vehicle.CarVehicleStatusSource? get() = null
 
+    /** Optional fuel range for the local navigation card. */
+    val localFuelStatus: com.dbtool.carplay.api.vehicle.CarVehicleStatusSource? get() = null
+
 }
 
 /**

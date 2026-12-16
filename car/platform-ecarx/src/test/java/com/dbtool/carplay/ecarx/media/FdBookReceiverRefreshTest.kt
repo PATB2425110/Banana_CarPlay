@@ -21,16 +21,20 @@ class FdBookReceiverRefreshTest {
         val receiver = ReceiverGate()
         var key: String? = null
         var lastStatus = 0
+        var lastCover: String? = null
         fun publish(title: String, cover: String): List<Int> {
             val next = FdBookBroadcastPlan.fingerprint(title, "artist", cover, 3, 180000, "same-item")
             if (key == next) return emptyList()
-            val sequence = FdBookBroadcastPlan.statusSequence(true, 3, lastStatus)
+            val sequence = FdBookBroadcastPlan.statusSequence(cover != lastCover, 3, lastStatus)
             sequence.forEach { receiver.receive(it, title, cover) }
             key = next
             lastStatus = sequence.last()
+            lastCover = cover
             return sequence
         }
         assertEquals(listOf(3), publish("歌曲A", "cover-A"))
+        assertEquals(listOf(3), publish("歌词", "cover-A"))
+        assertEquals("cover-A", receiver.cover)
         assertEquals(listOf(0, 3), publish("歌曲B", "cover-B"))
         assertEquals("歌曲B", receiver.title)
         assertEquals("cover-B", receiver.cover)
@@ -60,7 +64,7 @@ class FdBookReceiverRefreshTest {
             assertTrue(FdBookBroadcastPlan.fingerprint(lyric, "artist", "same-cover", 2, 180000, id).isNotEmpty())
             assertEquals(book, FdBookBroadcastPlan.bookId(id))
             assertEquals(fragment, FdBookBroadcastPlan.fragmentId(id))
-            assertEquals(listOf(0, 2), FdBookBroadcastPlan.statusSequence(true, 2, 2))
+            assertEquals(listOf(2), FdBookBroadcastPlan.statusSequence(false, 2, 2))
         }
     }
 

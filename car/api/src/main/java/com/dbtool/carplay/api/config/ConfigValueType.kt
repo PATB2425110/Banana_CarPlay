@@ -157,6 +157,10 @@ internal object ConfigValueType {
         put("immersiveNavigationMapLayout", bool)
         put("immersiveNavigationDrawOutside", bool)
         put("immersiveNavigationAlignment", Spec(Kind.INT, min = 0f, max = 2f))
+        put("splitScreenEnabled", bool)
+        put("splitScreenMode", Spec(Kind.INT, min = 0f, max = 4f))
+        put("splitScreenSwapped", bool)
+        put("splitScreenSmoothDock", bool)
 
         // ---- safeArea：`CarSessionSettings.kt:386 CarSettingsSafeArea(x/y/width/height: Int)`
         //   ⚠️ 曾经当成 0..200 的 Float —— 没有任何字符串编码能既表达矩形又过那个校验。

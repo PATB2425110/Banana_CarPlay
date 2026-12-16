@@ -55,7 +55,10 @@ object GeelyHudTurnMapping {
         11, 51 -> 0
         13 -> 11
         14 -> 12
-        47 -> 3
+        // 47→6 是 `.ai/HUD-BRIDGE-REVERSE.md` 勘误后的值（旧读数 3 会把急左转画成
+        // 普通右转 0x67）；交叉证据：SELFDRAW-REVERSE classify 47=急左、OneOS 图标
+        // 相邻序 0x6a=急左/0x6b=急右，与本表其余分支（48→4、49→8、50→2）全部吻合。
+        47 -> 6
         48 -> 4
         49 -> 8
         50 -> 2

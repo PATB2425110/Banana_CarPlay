@@ -283,6 +283,18 @@ class CarPlaySessionBridge(
     @Volatile
     private var activeTcamHotspot: TcamHotspotManager? = null
 
+    @Volatile
+    private var baseAirPlayConfigForConnection: com.shilapi.xcertplay.airplay.AirPlayConfig? = null
+
+    private val fastSplitRenegotiating = AtomicBoolean(false)
+    private val fastSplitToken = AtomicInteger(0)
+    @Volatile
+    private var fastSplitFallbackDeadlineNs = 0L
+    private val pendingAltPreviewIndex = AtomicInteger(-1)
+    private val altPreviewExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "dbplay-alt-preview").apply { isDaemon = true }
+    }
+
     private val controller: CarPlayController? get() = activeHandle?.controller
 
     private val sink: CarPlayMediaSink? get() = activeHandle?.sink
@@ -799,6 +811,10 @@ class CarPlaySessionBridge(
         // 不挡掉它的话，"停止"之后会话会自己又建起来。
         // 原子自增，不抢 lifecycleLock：建栈中的 worker 看到世代号变了会在检查点放弃（见 buildToken）。
         generation.incrementAndGet()
+        fastSplitToken.incrementAndGet()
+        fastSplitRenegotiating.set(false)
+        fastSplitFallbackDeadlineNs = 0L
+        pendingAltPreviewIndex.set(-1)
         // 会话没了，电源监听也必须停：否则熄火 15 秒后还会对一个已经停止的会话再调一次 stop。
         powerPauseCoordinator.stop()
         // 车机那张媒体卡片是**我们的**责任，会话一停就得自己撤掉——
@@ -872,20 +888,49 @@ class CarPlaySessionBridge(
                 airPlaySessionRef.get()?.let {
                     expectedEndReasons[it] = CarSessionEndReason.RECONNECT
                 }
-                detachSession()?.let(::closeSession)
-                updateState {
-                    it.copy(
-                        phase = CarSessionPhase.RECONNECTING,
-                        detail = "正在重启 CarPlay 协议栈",
-                        // 会话已经不在：设备三件套与音频通道必须跟着清，
-                        // 否则重连窗口里首页还会显示上一台 iPhone 的音频通道。
-                        activeAudioChannels = emptySet(),
-                    ).withoutDevice()
+                val detached = detachSession()
+                val wasWired = detached != null && !settings.isWireless
+                detached?.let(::closeSession)
+                val keepSplitUiActive = fastSplitRenegotiating.get() &&
+                    System.nanoTime() < fastSplitFallbackDeadlineNs
+                if (!keepSplitUiActive) {
+                    updateState {
+                        it.copy(
+                            phase = CarSessionPhase.RECONNECTING,
+                            detail = "正在重启 CarPlay 协议栈",
+                            // 会话已经不在：设备三件套与音频通道必须跟着清，
+                            // 否则重连窗口里首页还会显示上一台 iPhone 的音频通道。
+                            activeAudioChannels = emptySet(),
+                            splitRenegotiating = false,
+                            liveAltViewAreaWidthPx = null,
+                        ).withoutDevice()
+                    }
+                    // 兜底再发一次“故意重连”的结束事件：旧会话的结束回调可能晚到、
+                    // 甚至被 `releaseAirPlaySession` 判为过期（新会话已激活）。
+                    // 控制器收到后只做幂等清理，**绝不**排自动重连。
+                    emit(CarSessionEvent.SessionEnded(CarSessionEndReason.RECONNECT))
+                } else {
+                    updateState {
+                        it.copy(
+                            phase = CarSessionPhase.ACTIVE,
+                            splitScreenActive = true,
+                            splitRenegotiating = true,
+                            liveAltViewAreaWidthPx = null,
+                            detail = "正在重建会话以完成 Dock 切换…",
+                        )
+                    }
                 }
-                // 兜底再发一次“故意重连”的结束事件：旧会话的结束回调可能晚到、
-                // 甚至被 `releaseAirPlaySession` 判为过期（新会话已激活）。
-                // 控制器收到后只做幂等清理，**绝不**排自动重连。
-                emit(CarSessionEvent.SessionEnded(CarSessionEndReason.RECONNECT))
+                if (wasWired) {
+                    // Wait briefly so iPhone's USB NCM / iAP2 stack finishes tearing down the
+                    // previous session before the next CarPlayStartSession arrives over the same cable.
+                    try {
+                        Thread.sleep(WIRED_RECONNECT_SETTLE_MILLIS)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        return@synchronized
+                    }
+                    if (closed || generation.get() != mine) return@synchronized
+                }
                 buildToken = mine
                 startInternal()
             }
@@ -1064,16 +1109,20 @@ class CarPlaySessionBridge(
      * 记住当前值是为了**会话重建后自动重绑**（与主屏同一套逻辑，见 buildSession）。
      */
     override fun attachClusterVideoSurface(surface: Surface?) {
-        if (settings.immersiveNavigationEnabled || immersiveModeForConnection) return
+        if (settings.immersiveNavigationEnabled || settings.splitScreenEnabled || inAppAltModeForConnection) return
         currentClusterSurface = surface
         sink?.attachClusterSurface(surface)
     }
     private var currentImmersiveSurface: Surface? = null
     @Volatile private var immersiveModeForConnection = false
+    @Volatile private var splitModeForConnection = false
+    @Volatile private var splitMainLandscapeDockForConnection = true
+    @Volatile private var splitMainUiHidden = false
+    private val inAppAltModeForConnection: Boolean get() = immersiveModeForConnection || splitModeForConnection
     private var immersiveConfigForConnection = CarSessionSettings.default()
     override fun attachImmersiveVideoSurface(surface: Surface?) {
         currentImmersiveSurface = surface
-        if (immersiveModeForConnection) sink?.attachClusterSurface(surface)
+        if (inAppAltModeForConnection) sink?.attachClusterSurface(surface)
     }
 
     /**
@@ -1083,7 +1132,7 @@ class CarPlaySessionBridge(
      * 仪表窗口会立刻断流。这里走渲染槽位的镜像入口，两条输出并存。
      */
     override fun attachHudVideoSurface(surface: Surface?) {
-        if (settings.immersiveNavigationEnabled || immersiveModeForConnection) return
+        if (settings.immersiveNavigationEnabled || settings.splitScreenEnabled || inAppAltModeForConnection) return
         currentHudSurface = surface
         sink?.attachHudSurface(surface)
     }
@@ -1205,7 +1254,7 @@ class CarPlaySessionBridge(
     }
 
     override fun setProjectionEnabled(enabled: Boolean): Boolean {
-        if (immersiveModeForConnection) {
+        if (inAppAltModeForConnection) {
             // No instrument window or OEM mode request in this path.
             projectionWanted = true
             airPlaySession?.let(::ensureClusterContentSent)
@@ -1334,6 +1383,198 @@ class CarPlaySessionBridge(
      * 重连、用户点开关）。`showUI` 每次都带 `forceKeyFrame`，无脑重发等于每秒钟逼
      * 手机重发 I 帧 —— 那是明摆着的浪费。用流号做代次：换流（`SETUP` 重来）才允许再推。
      */
+    override fun applySplitScreenState(mode: Int, swapped: Boolean): Boolean {
+        pendingAltPreviewIndex.set(-1)
+        val session = airPlaySession ?: return false
+        if (!splitModeForConnection) return false
+        val resolved = com.dbtool.carplay.api.display.SplitScreenLayout.resolve(
+            mode,
+            swapped,
+            settings.splitScreenSmoothDock,
+        )
+        platform.diagnostics.log(
+            TAG,
+            "分屏切换：mode=$mode swapped=$swapped mainVisible=${resolved.mainVisible} mainIdx=${resolved.mainViewAreaIndex} " +
+                "altVisible=${resolved.altVisible} altIdx=${resolved.altViewAreaIndex}",
+        )
+        if (resolved.mainVisible && resolved.isMainLandscapeDockGroup != splitMainLandscapeDockForConnection) {
+            val dockLabel = if (resolved.isMainLandscapeDockGroup) "横屏左侧" else "竖屏底部"
+            val activeController = controller
+            val baseConfig = baseAirPlayConfigForConnection
+            if (activeController != null && baseConfig != null) {
+                val updatedMain = CarPlayConfigBuilder.splitMainDisplayConfig(
+                    settings = settings.copy(splitScreenMode = mode, splitScreenSwapped = swapped),
+                    splitResolved = resolved,
+                    fps = baseConfig.main.fps,
+                )
+                val updatedCluster = baseConfig.cluster?.let { clusterCfg ->
+                    resolved.altViewAreaIndex?.let { idx -> clusterCfg.copy(initialViewAreaIndex = idx) }
+                        ?: clusterCfg
+                }
+                val updatedConfig = baseConfig.copy(main = updatedMain, cluster = updatedCluster)
+                baseAirPlayConfigForConnection = updatedConfig
+                splitMainLandscapeDockForConnection = resolved.isMainLandscapeDockGroup
+                clusterContentUrlStream = 0
+                clusterContentUrlSent = null
+                val splitToken = fastSplitToken.incrementAndGet()
+                fastSplitFallbackDeadlineNs = System.nanoTime() + 18_000_000_000L
+                fastSplitRenegotiating.set(true)
+                expectedEndReasons[session] = CarSessionEndReason.RECONNECT
+                platform.diagnostics.log(
+                    TAG,
+                    "分屏切换：跨 Dock 模式组（$dockLabel），保持界面停留在分屏页并重协商 AirPlay 显示流",
+                )
+                updateState {
+                    it.copy(
+                        phase = CarSessionPhase.ACTIVE,
+                        splitRenegotiating = true,
+                        liveAltViewAreaWidthPx = null,
+                        detail = "正在切换 Dock 模式（$dockLabel），快速重连画面中",
+                    )
+                }
+                workExecutor.execute {
+                    val mine = generation.get()
+                    if (settings.isWireless) {
+                        runCatching {
+                            bluetoothHandoffReleaser.onSessionEnded(settings.bluetoothHandoffPolicy)
+                        }
+                    }
+                    val ok = runCatching { activeController.renegotiateDisplayConfig(updatedConfig) }
+                        .getOrDefault(false)
+                    if (!ok) {
+                        platform.diagnostics.log(TAG, "分屏切换：快速显示重协商不可用，保持当前页并在后台完整重连")
+                        reconnect()
+                    } else {
+                        mainHandler.postDelayed({
+                            if (!closed && generation.get() == mine &&
+                                fastSplitToken.get() == splitToken &&
+                                fastSplitRenegotiating.get() &&
+                                airPlaySessionRef.get() == null
+                            ) {
+                                platform.diagnostics.log(TAG, "分屏切换：6.5s 未完成快速重连，保持当前页并在后台完整重连")
+                                reconnect()
+                            }
+                        }, 6_500L)
+                    }
+                    // Hard safety cap: if session still hasn't recovered after 18s, surface normal RECONNECTING state.
+                    mainHandler.postDelayed({
+                        if (!closed &&
+                            fastSplitToken.get() == splitToken &&
+                            fastSplitRenegotiating.compareAndSet(true, false) &&
+                            airPlaySessionRef.get() == null
+                        ) {
+                            fastSplitFallbackDeadlineNs = 0L
+                            updateState {
+                                it.copy(
+                                    phase = CarSessionPhase.RECONNECTING,
+                                    splitRenegotiating = false,
+                                    liveAltViewAreaWidthPx = null,
+                                    detail = "Dock 切换重连超时，请检查手机连接",
+                                ).withoutDevice()
+                            }
+                            emit(CarSessionEvent.SessionEnded(CarSessionEndReason.RECONNECT))
+                        }
+                    }, 18_000L)
+                }
+                return true
+            }
+            platform.diagnostics.log(
+                TAG,
+                "分屏切换：跨 Dock 模式组（$dockLabel），自动重连协商",
+            )
+            reconnect()
+            return true
+        }
+        workExecutor.execute {
+            if (airPlaySessionRef.get() !== session) return@execute
+            fun sendSplitViewAreas(): Boolean = runCatching {
+                var ok = true
+                if (resolved.mainVisible) {
+                    if (splitMainUiHidden) {
+                        session.setMainUiShown(true)
+                        splitMainUiHidden = false
+                    }
+                    val mainIdx = resolved.mainViewAreaIndex
+                    if (mainIdx != null && !session.setDisplayViewArea(isAlt = false, viewAreaIndex = mainIdx)) {
+                        ok = false
+                    }
+                } else if (!splitMainUiHidden) {
+                    session.setMainUiShown(false)
+                    splitMainUiHidden = true
+                }
+                if (resolved.altVisible) {
+                    projectionWanted = true
+                    ensureClusterContentSent(session)
+                    session.setClusterUiShown(true)
+                    val altIdx = resolved.altViewAreaIndex
+                    if (altIdx != null && !session.setDisplayViewArea(isAlt = true, viewAreaIndex = altIdx)) {
+                        ok = false
+                    }
+                } else {
+                    projectionWanted = false
+                    session.setClusterUiShown(false)
+                }
+                ok
+            }.getOrDefault(false)
+
+            var allAccepted = sendSplitViewAreas()
+            if (!allAccepted && airPlaySessionRef.get() === session && !closed) {
+                runCatching { Thread.sleep(160L) }
+                if (airPlaySessionRef.get() === session && !closed) {
+                    allAccepted = sendSplitViewAreas()
+                }
+            }
+            updateState { it.copy(liveAltViewAreaWidthPx = null) }
+            if (allAccepted) {
+                platform.diagnostics.log(TAG, "分屏切换：updateViewArea 零重连生效")
+            } else if (airPlaySessionRef.get() === session) {
+                platform.diagnostics.log(TAG, "分屏切换：updateViewArea 重试后仍未确认，保留当前会话与音频不触发重连")
+            }
+        }
+        return true
+    }
+
+    override fun previewSplitAltViewArea(viewAreaIndex: Int) {
+        val session = airPlaySessionRef.get() ?: return
+        if (!splitModeForConnection) return
+        val preset = com.dbtool.carplay.api.display.SplitScreenLayout.ALT_PRESETS
+            .firstOrNull { it.index == viewAreaIndex } ?: return
+        val prev = pendingAltPreviewIndex.getAndSet(preset.index)
+        if (prev != -1) return
+        altPreviewExecutor.execute {
+            while (!closed) {
+                val targetIndex = pendingAltPreviewIndex.getAndSet(-1)
+                if (targetIndex < 0) break
+                val active = airPlaySessionRef.get() ?: break
+                if (active !== session || fastSplitRenegotiating.get()) break
+                if (!projectionWanted) {
+                    projectionWanted = true
+                    ensureClusterContentSent(active)
+                }
+                val ok = runCatching {
+                    active.setDisplayViewArea(isAlt = true, viewAreaIndex = targetIndex, requestKeyFrame = false)
+                }.getOrDefault(false)
+                if (ok) {
+                    val width = com.dbtool.carplay.api.display.SplitScreenLayout.ALT_PRESETS
+                        .firstOrNull { it.index == targetIndex }?.widthPx
+                    if (width != null) {
+                        updateState { current ->
+                            if (current.splitScreenActive && !current.splitRenegotiating) {
+                                current.copy(liveAltViewAreaWidthPx = width)
+                            } else {
+                                current
+                            }
+                        }
+                    }
+                }
+                // Pace rapid drag updates so iPhone MapKit/encoder finishes rendering smoothly without dropping frames.
+                if (pendingAltPreviewIndex.get() >= 0) {
+                    runCatching { Thread.sleep(110L) }
+                }
+            }
+        }
+    }
+
     private fun ensureClusterContentSent(session: AirPlaySession) {
         if (!projectionWanted) return
         val stream = session.clusterStream
@@ -1341,9 +1582,9 @@ class CarPlaySessionBridge(
         // 2026-10-11：内容 URL 与 `CarPlayConfigBuilder` 同源（同一个 `contentUrl()`），
         // 否则「声明里是 M / showUI 推的是 N」会让 iPhone 反复换内容。
         val url = CarPlayClusterDisplay.contentUrl(
-            showNavigationCard = if (immersiveModeForConnection) immersiveConfigForConnection.immersiveNavigationCardEnabled else settings.clusterNavigationCard,
-            alignment = if (immersiveModeForConnection) immersiveConfigForConnection.immersiveNavigationAlignment else settings.clusterAlignment,
-            mapLayoutTrial = if (immersiveModeForConnection) immersiveConfigForConnection.immersiveNavigationMapLayout else settings.clusterMapLayoutTrial,
+            showNavigationCard = if (inAppAltModeForConnection) immersiveConfigForConnection.immersiveNavigationCardEnabled else settings.clusterNavigationCard,
+            alignment = if (inAppAltModeForConnection) immersiveConfigForConnection.immersiveNavigationAlignment else settings.clusterAlignment,
+            mapLayoutTrial = if (inAppAltModeForConnection) immersiveConfigForConnection.immersiveNavigationMapLayout else settings.clusterMapLayoutTrial,
         )
         // 流号与 URL 都没变才跳过（见 [clusterContentUrlSent]）。
         if (stream == clusterContentUrlStream && url == clusterContentUrlSent) return
@@ -1387,6 +1628,10 @@ class CarPlaySessionBridge(
         // setProjectionEnabled -> showUI writes a socket and closes the session on StrictMode.
         if (settings.immersiveNavigationEnabled || immersiveModeForConnection) {
             platform.diagnostics.log(TAG, "通用平台沉浸111：跳过仪表恢复定时器，沿用主屏后台内容发送")
+            return
+        }
+        if (settings.splitScreenEnabled || splitModeForConnection) {
+            platform.diagnostics.log(TAG, "通用平台分屏111：跳过仪表恢复定时器，沿用主屏后台内容发送")
             return
         }
         val deadline = android.os.SystemClock.elapsedRealtime() + 20_000L
@@ -2736,11 +2981,16 @@ class CarPlaySessionBridge(
             // 没有副屏能力的平台返回 null ⇒ 与合并前完全一致。
             // No phone-side ALT display when both video consumers are disabled.
             // Local instrument theme rendering does not require an iPhone video stream.
-            cluster = if (settings.immersiveNavigationEnabled) null else if (settings.projectionEnabled || settings.hudProjectionEnabled) clusterSpecResolver() else null,
+            cluster = if (settings.immersiveNavigationEnabled || settings.splitScreenEnabled) null else if (settings.projectionEnabled || settings.hudProjectionEnabled) clusterSpecResolver() else null,
             // 沉浸：顶部避让值（见上方注释）。非沉浸时恒为 0，不影响既有行为。
             immersiveSafeAreaTopPx = immersiveSafeAreaTopPx,
         )
+        baseAirPlayConfigForConnection = airPlayConfig
         immersiveModeForConnection = current.immersiveNavigationEnabled
+        splitModeForConnection = current.splitScreenEnabled
+        splitMainLandscapeDockForConnection = com.dbtool.carplay.api.display.SplitScreenLayout
+            .resolve(current.splitScreenMode, current.splitScreenSwapped, current.splitScreenSmoothDock)
+            .isMainLandscapeDockGroup
         immersiveConfigForConnection = current
         stepTimer.mark("组装 airPlayConfig（含图标读取）")
         // 无线热点方案在这里解析。
@@ -2849,24 +3099,28 @@ class CarPlaySessionBridge(
                 // 就开了开关，那时 `setProjectionEnabled(true)` 会因 clusterStream=0
                 // 被拒；流出现后由 HUD 协调器补一次，才不会永远空窗。
                 if (type == AndroidCarPlayMediaSink.SCREEN_TYPE_ALT) {
-                    if (current.immersiveNavigationEnabled) {
+                    if (immersiveModeForConnection) {
                         if (active) workExecutor.execute {
                             airPlaySession?.takeIf { immersiveModeForConnection }?.let(::ensureClusterContentSent)
+                        }
+                    } else if (splitModeForConnection) {
+                        if (active) workExecutor.execute {
+                            airPlaySession?.takeIf { splitModeForConnection }?.let(::ensureClusterContentSent)
                         }
                     } else platform.hudProjection?.onScreenStreamActive(active)
                 }
             }
             // HUD 镜像解码器的 config 状态（P1-A：Surface 晚到时回放 lastVideoConfig）。
             mediaSink.setHudMirrorStateListener { ready ->
-                if (!current.immersiveNavigationEnabled) platform.hudProjection?.onConfigReady(ready)
+                if (!current.immersiveNavigationEnabled && !current.splitScreenEnabled) platform.hudProjection?.onConfigReady(ready)
             }
             currentSurface?.let(mediaSink::attachSurface)
             // 副屏同理：会话重建后把已有的仪表 Surface 重新绑回 ALT 轨。
-            if (current.immersiveNavigationEnabled) currentImmersiveSurface?.let(mediaSink::attachClusterSurface)
+            if (current.immersiveNavigationEnabled || current.splitScreenEnabled) currentImmersiveSurface?.let(mediaSink::attachClusterSurface)
             else currentClusterSurface?.let(mediaSink::attachClusterSurface)
             // HUD 镜像也重绑：新 sink 不认识上一轮的 Surface；不重绑则窗口还在、
             // 解码器却不知道往哪画（HUD 黑屏，但日志里窗口状态一切正常）。
-            if (!current.immersiveNavigationEnabled) currentHudSurface?.let(mediaSink::attachHudSurface)
+            if (!current.immersiveNavigationEnabled && !current.splitScreenEnabled) currentHudSurface?.let(mediaSink::attachHudSurface)
 
             val focusGuard = CarAudioFocusGuard(
                 context = appContext,
@@ -3014,14 +3268,30 @@ class CarPlaySessionBridge(
                 platform.diagnostics.log(TAG, "有线会话已关闭：释放旧句柄并等待USB/VPN清理")
                 val clean = closeSession(old)
                 airPlaySessionRef.set(null)
-                updateState {
-                    it.copy(
-                        phase = if (clean) CarSessionPhase.RECONNECTING else CarSessionPhase.FAILED,
-                        detail = if (clean) "等待重新连接 USB" else "USB资源尚未释放，请稍后重连",
-                        activeAudioChannels = emptySet(),
-                    ).withoutDevice()
+                val keepSplitUiActive = fastSplitRenegotiating.get() &&
+                    System.nanoTime() < fastSplitFallbackDeadlineNs
+                if (!keepSplitUiActive) {
+                    updateState {
+                        it.copy(
+                            phase = if (clean) CarSessionPhase.RECONNECTING else CarSessionPhase.FAILED,
+                            detail = if (clean) "等待重新连接 USB" else "USB资源尚未释放，请稍后重连",
+                            activeAudioChannels = emptySet(),
+                            splitRenegotiating = false,
+                            liveAltViewAreaWidthPx = null,
+                        ).withoutDevice()
+                    }
+                    emit(CarSessionEvent.SessionEnded(CarSessionEndReason.RECONNECT))
+                } else {
+                    updateState {
+                        it.copy(
+                            phase = CarSessionPhase.ACTIVE,
+                            splitScreenActive = true,
+                            splitRenegotiating = true,
+                            liveAltViewAreaWidthPx = null,
+                            detail = "正在重建 USB 会话以切换 Dock 模式…",
+                        )
+                    }
                 }
-                emit(CarSessionEvent.SessionEnded(CarSessionEndReason.RECONNECT))
                 // User stop/reconnect changes generation without waiting for lifecycleLock.
                 if (!clean || closed || generation.get() != observedGeneration || settings.isWireless) {
                     return@synchronized
@@ -3067,12 +3337,14 @@ class CarPlaySessionBridge(
         // 停在无线通道就绪"的直接原因。这里只挡**进行中**状态的降级；
         // Failed / Reconnecting / Stopped 是真实生命周期变化，仍允许覆盖。
         var downgradeBlocked = false
+        val suppressDockSwitchDowngrade = fastSplitRenegotiating.get() &&
+            System.nanoTime() < fastSplitFallbackDeadlineNs
         updateState { current ->
             val wouldDowngradeActive = current.phase == CarSessionPhase.ACTIVE &&
                 phase != CarSessionPhase.ACTIVE &&
-                phase != CarSessionPhase.FAILED &&
-                phase != CarSessionPhase.RECONNECTING &&
-                phase != CarSessionPhase.STOPPED
+                phase != CarSessionPhase.STOPPED &&
+                (suppressDockSwitchDowngrade ||
+                    (phase != CarSessionPhase.FAILED && phase != CarSessionPhase.RECONNECTING))
             if (wouldDowngradeActive) {
                 downgradeBlocked = true
                 current
@@ -3126,16 +3398,45 @@ class CarPlaySessionBridge(
 
         override fun onSessionActive(session: AirPlaySession) {
             // 方控 HID 的落点在这里拿到——见 airPlaySessionRef 的说明。
+            fastSplitToken.incrementAndGet()
+            fastSplitRenegotiating.set(false)
+            fastSplitFallbackDeadlineNs = 0L
+            pendingAltPreviewIndex.set(-1)
             airPlaySessionRef.set(session)
             steeringWheelForwardLogged.set(false)
             updateState {
                 it.copy(phase = CarSessionPhase.ACTIVE, detail = "CarPlay 会话已建立",
-                    immersiveNavigationActive = immersiveModeForConnection)
+                    immersiveNavigationActive = immersiveModeForConnection,
+                    splitScreenActive = splitModeForConnection,
+                    splitRenegotiating = false,
+                    liveAltViewAreaWidthPx = null)
             }
             emit(CarSessionEvent.SessionStarted)
+            splitMainUiHidden = false
             if (immersiveModeForConnection) {
                 projectionWanted = true
                 workExecutor.execute { if (airPlaySessionRef.get() === session) ensureClusterContentSent(session) }
+            } else if (splitModeForConnection) {
+                val splitResolved = com.dbtool.carplay.api.display.SplitScreenLayout.resolve(
+                    settings.splitScreenMode,
+                    settings.splitScreenSwapped,
+                    settings.splitScreenSmoothDock,
+                )
+                val mainInitiallyVisible = splitResolved.mainVisible
+                val altInitiallyVisible = splitResolved.altVisible
+                projectionWanted = altInitiallyVisible
+                workExecutor.execute {
+                    if (airPlaySessionRef.get() !== session) return@execute
+                    if (!mainInitiallyVisible) {
+                        splitMainUiHidden = true
+                        session.setMainUiShown(false)
+                    }
+                    if (altInitiallyVisible) {
+                        ensureClusterContentSent(session)
+                    } else {
+                        session.setClusterUiShown(false)
+                    }
+                }
             }
             // PATCH-0025：会话建立后按落盘的投屏开关自动恢复投屏。
             // 第二路流（111）常在会话 active 之后才到，故用带重试的调度。
@@ -3158,13 +3459,25 @@ class CarPlaySessionBridge(
                 platform.diagnostics.log(TAG, "忽略过期的 CarPlay 会话结束回调（reason=$reason）")
                 return
             }
+            if (reason == CarSessionEndReason.RECONNECT && fastSplitRenegotiating.get()) {
+                platform.diagnostics.log(
+                    TAG,
+                    "分屏快速切换 Dock 模式：保留 ACTIVE 页面状态等待新 AirPlay 会话就绪",
+                )
+                return
+            }
             updateState {
                 // 设备信息必须跟着会话一起清掉（见 `withoutDevice` 的说明）。
                 //
                 // 只有 REMOTE 才把 phase 改成 RECONNECTING：其余来源（用户停止 /
                 // 熄火暂停 / 故意重建）的 phase 由发起方设置，这里不能覆盖 ——
                 // 否则 stop() 刚写的 STOPPED 会被改回 RECONNECTING。
-                val cleared = it.copy(activeAudioChannels = emptySet(), immersiveNavigationActive = false).withoutDevice()
+                val cleared = it.copy(
+                    activeAudioChannels = emptySet(),
+                    immersiveNavigationActive = false,
+                    splitScreenActive = false,
+                    splitRenegotiating = false,
+                ).withoutDevice()
                 if (reason == CarSessionEndReason.REMOTE) {
                     cleared.copy(
                         phase = CarSessionPhase.RECONNECTING,
@@ -3264,6 +3577,7 @@ class CarPlaySessionBridge(
     companion object {
         /** 与 upstream `CarPlayHostActivity.CONTROLLER_CLOSE_TIMEOUT_MILLIS` 一致。 */
         const val CONTROLLER_CLOSE_TIMEOUT_MILLIS = 4_000L
+        private const val WIRED_RECONNECT_SETTLE_MILLIS = 150L
 
         /**
          * 车机原生热点探测结果的复用时限。

@@ -71,7 +71,8 @@ class GeelyHudTurnMappingTest {
         assertEquals(0, GeelyHudTurnMapping.turnKind(11))
         assertEquals(11, GeelyHudTurnMapping.turnKind(13))
         assertEquals(12, GeelyHudTurnMapping.turnKind(14))
-        assertEquals(3, GeelyHudTurnMapping.turnKind(47))
+        // 47→6 为勘误值（旧读数 3 会把急左转画成普通右转 0x67）。
+        assertEquals(6, GeelyHudTurnMapping.turnKind(47))
         assertEquals(4, GeelyHudTurnMapping.turnKind(48))
         assertEquals(8, GeelyHudTurnMapping.turnKind(49))
         assertEquals(2, GeelyHudTurnMapping.turnKind(50))

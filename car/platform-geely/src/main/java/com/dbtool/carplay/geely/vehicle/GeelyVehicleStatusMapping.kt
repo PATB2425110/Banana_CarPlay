@@ -1,4 +1,4 @@
-package com.dbtool.carplay.geely.vehicle
+﻿package com.dbtool.carplay.geely.vehicle
 
 import com.dbtool.carplay.api.vehicle.CarVehicleStatusField
 import com.dbtool.carplay.api.vehicle.CarVehicleStatusSnapshot
@@ -11,6 +11,7 @@ internal enum class GeelyVehicleSignal(val constantName: String, val expectedId:
     OUTSIDE_TEMPERATURE("SignalId_AmbTRawAmbTVal", 30634),
     OUTSIDE_TEMPERATURE_QUALITY("SignalId_AmbTRawQly", 30635),
     LOW_FUEL_WARNING("SignalId_FuLvlLoWarn", 31021),
+    FUEL_PERCENT("SignalId_PercOfFuLvlIndcn", 31031),
     NIGHT_MODE("SignalId_TwliBriSts", 30619);
 
     fun resolveRuntimeId(value: Any?): Int? {
@@ -72,6 +73,7 @@ internal object GeelyVehicleStatusMapping {
         GeelyVehicleSignal.OUTSIDE_TEMPERATURE, GeelyVehicleSignal.OUTSIDE_TEMPERATURE_QUALITY ->
             CarVehicleStatusField.OUTSIDE_TEMPERATURE
         GeelyVehicleSignal.LOW_FUEL_WARNING -> CarVehicleStatusField.LOW_FUEL_WARNING
+        GeelyVehicleSignal.FUEL_PERCENT -> CarVehicleStatusField.FUEL_PERCENT
         GeelyVehicleSignal.NIGHT_MODE -> CarVehicleStatusField.NIGHT_MODE
     }
 
@@ -84,9 +86,12 @@ internal object GeelyVehicleStatusMapping {
             add(GeelyVehicleSignal.OUTSIDE_TEMPERATURE)
             add(GeelyVehicleSignal.OUTSIDE_TEMPERATURE_QUALITY)
         }
+        if (CarVehicleStatusField.FUEL_PERCENT in fields) add(GeelyVehicleSignal.FUEL_PERCENT)
         if (CarVehicleStatusField.LOW_FUEL_WARNING in fields) add(GeelyVehicleSignal.LOW_FUEL_WARNING)
         if (CarVehicleStatusField.NIGHT_MODE in fields) add(GeelyVehicleSignal.NIGHT_MODE)
     }
+
+    fun fuelPercent(raw: Int?): Int? = raw?.takeIf { it in 0..100 }
 
     fun fuelRangeKm(raw: Int?, unit: Int?): Int? {
         if (raw == null || raw !in 0..MAX_FUEL_RANGE_KM) return null
@@ -119,6 +124,7 @@ internal object GeelyVehicleStatusMapping {
     fun map(
         fields: Set<CarVehicleStatusField>,
         readings: Map<GeelyVehicleSignal, GeelyVehicleReading>,
+        requireFuelAvailability: Boolean = true,
     ): GeelyMappedVehicleStatus {
         val times = mutableMapOf<CarVehicleStatusField, Long>()
         val expiries = mutableMapOf<CarVehicleStatusField, Long>()
@@ -131,9 +137,13 @@ internal object GeelyVehicleStatusMapping {
         ): T? {
             if (field !in fields) return null
             val result = convert() ?: return null
-            // Temperature has its own verified quality=3. Other fields cannot rely on
-            // old-ROM full-property presence alone: HAL availability was stripped from it.
-            val requireAvailability = field != CarVehicleStatusField.OUTSIDE_TEMPERATURE
+            // Temperature has its own quality signal. The local fuel estimate may use
+            // complete XUI properties, while CarPlay telemetry requires HAL availability.
+            val requireAvailability = when (field) {
+                CarVehicleStatusField.FUEL_RANGE, CarVehicleStatusField.FUEL_PERCENT -> requireFuelAvailability
+                CarVehicleStatusField.OUTSIDE_TEMPERATURE -> false
+                else -> true
+            }
             val properties = signals.map {
                 readings[it]?.takeIf { r -> r.integer(requireAvailability) != null }?.property
             }
@@ -153,7 +163,16 @@ internal object GeelyVehicleStatusMapping {
         val range = keep(
             CarVehicleStatusField.FUEL_RANGE,
             listOf(GeelyVehicleSignal.FUEL_RANGE, GeelyVehicleSignal.FUEL_RANGE_UNIT),
-        ) { fuelRangeKm(value(GeelyVehicleSignal.FUEL_RANGE), value(GeelyVehicleSignal.FUEL_RANGE_UNIT)) }
+        ) {
+            fuelRangeKm(
+                value(GeelyVehicleSignal.FUEL_RANGE, requireFuelAvailability),
+                value(GeelyVehicleSignal.FUEL_RANGE_UNIT, requireFuelAvailability),
+            )
+        }
+        val percent = keep(
+            CarVehicleStatusField.FUEL_PERCENT,
+            listOf(GeelyVehicleSignal.FUEL_PERCENT),
+        ) { fuelPercent(value(GeelyVehicleSignal.FUEL_PERCENT, false)) }
         val temperature = keep(
             CarVehicleStatusField.OUTSIDE_TEMPERATURE,
             listOf(GeelyVehicleSignal.OUTSIDE_TEMPERATURE, GeelyVehicleSignal.OUTSIDE_TEMPERATURE_QUALITY),
@@ -170,7 +189,7 @@ internal object GeelyVehicleStatusMapping {
             CarVehicleStatusField.NIGHT_MODE, listOf(GeelyVehicleSignal.NIGHT_MODE),
         ) { nightMode(value(GeelyVehicleSignal.NIGHT_MODE)) }
         return GeelyMappedVehicleStatus(
-            CarVehicleStatusSnapshot(range, temperature, warning, night), times.toMap(), expiries.toMap(),
+            CarVehicleStatusSnapshot(range, percent, temperature, warning, night), times.toMap(), expiries.toMap(),
         )
     }
 }

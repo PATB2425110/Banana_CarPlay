@@ -251,8 +251,8 @@ class AirPlayInfoPlistTest {
                 .map { it as Map<*, *> }
                 .single { it["type"] == 100 && it["audioType"] == "default" }["audioOutputFormats"] as Int
 
-        assertEquals(0xc7fc, defaultOutput(base))
-        assertEquals(0x7000c3fc, defaultOutput(base.copy(wirelessAudio = true)))
+        assertEquals(0xc540, defaultOutput(base))
+        assertEquals(0x7000c000, defaultOutput(base.copy(wirelessAudio = true)))
     }
 
     @Test
@@ -271,5 +271,35 @@ class AirPlayInfoPlistTest {
             .map { (it as Map<*, *>)["type"] }
             .toSet()
         assertEquals(setOf(100, 101, 102), types)
+    }
+
+    @Test
+    fun dynamicMainDisplayResizePreservesHevcCapabilityAndMaxFps() {
+        val initial = AirPlayConfig(
+            deviceName = "test",
+            deviceId = "02:00:00:00:00:02",
+            btMac = "02:00:00:00:00:02",
+            sourceVersion = "366.0",
+            hevc = true,
+            main = AirPlayDisplayConfig(
+                widthPixels = 1920,
+                heightPixels = 1080,
+                widthPhysicalMm = 305,
+                heightPhysicalMm = 171,
+                fps = 60,
+            ),
+        )
+        val resized = initial.withMainDisplayGeometry(
+            widthPixels = 960,
+            heightPixels = 1080,
+            widthPhysicalMm = 152,
+            heightPhysicalMm = 171,
+        )
+        val info = AirPlayInfoPlist.build(resized)
+        assertTrue(info.containsKey("hevcInfo"))
+        val mainDisplay = (info["displays"] as List<*>).single() as Map<*, *>
+        assertEquals(60, mainDisplay["maxFPS"])
+        assertEquals(960, mainDisplay["widthPixels"])
+        assertEquals(1080, mainDisplay["heightPixels"])
     }
 }

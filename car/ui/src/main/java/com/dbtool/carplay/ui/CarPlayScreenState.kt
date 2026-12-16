@@ -102,6 +102,10 @@ data class CarPlayScreenState(
      * "自动重连已停止"）。放在尾部并给默认值，不影响既有构造点。
      */
     val reconnect: CarReconnectStatus = CarReconnectStatus(),
+    val progress: Float? = null,
+    val progressLabel: String? = null,
+    val splitRenegotiating: Boolean = false,
+    val liveAltViewAreaWidthPx: Int? = null,
 ) {
     val isActive: Boolean get() = indicator == CarStatusIndicator.READY
 }
@@ -175,6 +179,7 @@ object CarUiStateMapper {
                 else -> add(CarUiAction.STOP)
             }
         }
+        val (progress, progressLabel) = progressOf(state)
         return CarPlayScreenState(
             phase = state.phase,
             title = titleOf(state),
@@ -191,6 +196,10 @@ object CarUiStateMapper {
             technicalDetail = state.detail,
             needsDeveloperSettings = needsDevSettings,
             reconnect = state.reconnect,
+            progress = progress,
+            progressLabel = progressLabel,
+            splitRenegotiating = state.splitRenegotiating,
+            liveAltViewAreaWidthPx = state.liveAltViewAreaWidthPx,
         )
     }
 
@@ -303,10 +312,26 @@ object CarUiStateMapper {
             else -> "启动后自动连接 CarPlay"
         }
 
-        CarSessionPhase.PREPARING_MFI -> "正在准备 MFi 认证模块"
-        CarSessionPhase.WAITING_FOR_MFI -> "请确认 MFi 认证模块已连接"
-        CarSessionPhase.WAITING_FOR_DEVICE -> "请按车机提示在 iPhone 上确认 CarPlay"
-        CarSessionPhase.CONNECTING -> "正在完成 CarPlay 握手，请稍候"
+        CarSessionPhase.PREPARING_MFI -> "车机正在初始化 MFi 认证模块"
+        CarSessionPhase.WAITING_FOR_MFI -> "等待 MFi 认证模块返回应答"
+        CarSessionPhase.WAITING_FOR_DEVICE -> "等待 iPhone 与车机建立物理/蓝牙链路"
+        CarSessionPhase.CONNECTING -> "车机与 iPhone 正在交换握手与投屏数据"
+    }
+
+    private fun progressOf(state: CarSessionState): Pair<Float?, String?> = when (state.phase) {
+        CarSessionPhase.PREPARING_MFI,
+        CarSessionPhase.WAITING_FOR_MFI -> 0.15f to "15%"
+        CarSessionPhase.WAITING_FOR_DEVICE -> when {
+            "蓝牙" in state.detail || "USB 权限" in state.detail || "重置 USB" in state.detail -> 0.45f to "45%"
+            else -> 0.30f to "30%"
+        }
+        CarSessionPhase.CONNECTING -> when {
+            "NCM 推流" in state.detail || "传画面" in state.detail -> 0.90f to "90%"
+            "7000" in state.detail || "NCM 网卡" in state.detail -> 0.80f to "80%"
+            else -> 0.65f to "65%"
+        }
+        CarSessionPhase.RECONNECTING -> 0.20f to "20%"
+        else -> null to null
     }
 
     private fun factsOf(
