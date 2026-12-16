@@ -1,4 +1,4 @@
-> **DBPlay-ImmersiveNav 独立工程**：基于DBPLAY1.4.2，新增主屏110/111沉浸切换，已删除仪表主题实现/资源/授权流程。使用与验证说明见 [docs/IMMERSIVE-IMPLEMENTATION-STATUS.md](docs/IMMERSIVE-IMPLEMENTATION-STATUS.md)。以下为继承的上游项目介绍，不是本分支的仪表主题功能说明。本轮未出APK、未实机验收。
+> **DBPlay 2.1 (387)**：基于 DBPLAY 持续迭代，支持主屏 110/111 分屏（重连版 / 丝滑版）、iOS Liquid Glass 液态玻璃沉浸卡片（3D 双波面液态油量、动态车速光弧、歌词左右滚动、日夜自适应高分实时模糊）、原车仪表卡片踏板推送与诊断模拟调试。详细改动记录见 [PATCHES.md](PATCHES.md)。以下为继承的上游项目介绍。
 
 <div align="center">
   <img src="https://raw.githubusercontent.com/shilapi/xcertplay/refs/heads/master/asset/xcertplay_small.png" width="180" height="180" alt="xcertplay icon" />

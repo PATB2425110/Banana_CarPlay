@@ -1,5 +1,27 @@
 # 对上游的改动登记（Patch Ledger）
 
+## 2026-12-16：DBPlay 2.1 (387) 全量功能迭代与视觉/稳定性重构
+
+- **分屏双模式与零断音重连架构**（`SplitScreenLayout.kt`、`CarPlayConfigBuilder.kt`、`CarPlayScreen.kt`）：
+  - 分屏模式提供「重连版」（主控 2/3 和全屏显示左侧 Dock）与「丝滑版」（始终显示底部侧 Dock），支持左右互换，所有 UI 说明统一用「主控 / 沉浸」取代 `110 / 111`。
+  - 拖动分割竖条采用本地即时拉伸，松手后一次性提交目标分屏模式；切换提示仅在切换成功后显示一次，全屏时浮标自动调整透明度。
+- **iOS Liquid Glass 沉浸式卡片与实时模糊**（`ImmersiveGlassCards.kt`、`ImmersiveGlassAppearance.kt`、`ImmersiveGlassAppearanceSettings.kt`、`CarPlayScreen.kt`）：
+  - 导航、音乐、车速/档位胶囊三张卡片支持 Apple iOS 液态玻璃风格及日夜自动反色（结合系统主题、`isBackdropDark` 实时背景亮度与车灯状态）。
+  - 实时背景高斯模糊提升至 `480×270`（`radius = 12, passes = 3`）并降低玻璃纯色遮罩浓度；取消卡片内部高光，改用 `clipOutPath` + 3-pass 盒式高斯模糊缓存位图绘制无色阶四周镂空外阴影。
+  - 车速/档位胶囊采用顶部/底部窄高光与左右大面积阴影描边；导航与音乐卡片保持原有四周渐变高光；其他非 iOS 沉浸主题保持苹果设计之前的原有绘制样式。
+- **车速/档位/液态油量胶囊与模拟调试**（`ImmersiveGlassCards.kt`、`CarSessionSettings.kt`、`SettingsScreen.kt`）：
+  - iOS 液态油量内缩 `10px` 间隔外框，复刻左深右浅 3D 扭转双波面、圆柱径向受光渐变及底壁微光反光，左右双月随车辆真实惯性倾角与连续相位对称反相荡漾。
+  - iOS 速度光效对齐液态油量内胆圆弧（`inset = 10f`）并锁在胶囊内部，加粗至 `16.0f / 8.5f / 3.8f`，起点始终清晰可见、外层模糊向实时强光晕收拢；非 iOS 原版扫光同步改为连续 `Path` 修复高速“光珠”断裂。
+  - 「诊断」页新增「油量、车速与档位模拟调试」开关，实时演示 0–120 km/h 加减速、`P/R/N/D/S` 换挡及油量升降晃动。
+- **音乐卡片与导航卡片细节完善**（`ImmersiveGlassCards.kt`）：
+  - 音乐卡片标题/歌词与歌手/专辑超出 `360f` 宽度时自动平滑左右往返滚动显示（`marqueeText`）；进度条改为黑白色适配深浅模式（浅色深墨黑、深色纯白）。
+  - 导航卡片转向大箭头、距离、路名、车道箭头、进度条车模接触阴影与车灯指示居中对齐。
+- **视频防花屏与设置/布局修复**（`VideoDecodeFlow.kt`、`AndroidMediaSink.kt`、`CarPlayApp.kt`、`CarPlayScreen.kt`、`CarSessionSettings.kt`、`SettingsScreen.kt`）：
+  - 保留 `VideoSyncGate` 随机访问点防花屏门控并对齐 H.265 解码色彩处理；切页/进设置时保持 `CarPlayScreen` 存活避免黑屏。
+  - 解耦 `CarPlayScreen` 与前景页 `windowInsetsPadding` 并将分屏 `TextureView` 高度设为 `MATCH_PARENT`，修复平板 `60px` 顶栏高度差造成的底部 2 横黑块及高度错位。
+  - 主屏安全区 `mainSafeArea` 默认值设为 `左 0, 上 72, 宽 1920, 高 880`（`DEFAULT_IMMERSIVE_NAVIGATION_SAFE_AREA`）；「卡片颜色与透明度」设置默认展开（移除 R/G/B 滑块，保留预设与透明度）；默认关闭 `debugTunnelEnabled`；「原车仪表卡片」下方新增支持划选与一键复制的两行踏板下载信息。
+- **版本与仓库安全**：应用版本更新为 `2.1 (387)`；`.gitignore` 加入 `car/keystore/`、`*.jks`、`*.keystore` 防止签名密钥入库。
+
 ## 2026-11-22：自绘直行兜底、到达旗和半高灰色车道分支
 
 - 16:39 踏板仍受理 34 帧，均为归一化轻左；无当时自绘端原始转向帧。保留 `49/50` 轻转向修复，新增明确直行指令兜底；缺详情或路线过渡期仍不画箭头。
