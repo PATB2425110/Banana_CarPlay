@@ -114,6 +114,8 @@ internal class GeelyVehicleStatusLease(
                 CarVehicleStatusField.OUTSIDE_TEMPERATURE -> old.copy(outsideTemperatureC = null)
                 CarVehicleStatusField.LOW_FUEL_WARNING -> old.copy(lowFuelWarning = null)
                 CarVehicleStatusField.NIGHT_MODE -> old.copy(nightMode = null)
+                CarVehicleStatusField.INSIDE_TEMPERATURE -> old.copy(insideTemperatureC = null)
+                CarVehicleStatusField.MAX_RANGE_GASOLINE -> old.copy(maxRangeGasolineKm = null)
             }
             val values = GeelyMappedVehicleStatus(
                 cleared, before.values.receiptTimeMillis - field,

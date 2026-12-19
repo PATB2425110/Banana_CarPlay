@@ -12,7 +12,14 @@ class UpstreamVehicleStatusBridgeTest {
         override fun open(fields: Set<CarVehicleStatusField>): CarVehicleStatusSubscription {
             this.fields += fields
             return object : CarVehicleStatusSubscription {
-                override fun latest() = CarVehicleStatusSnapshot(fuelRangeKm = 400, outsideTemperatureC = -1, lowFuelWarning = true, nightMode = false)
+                override fun latest() = CarVehicleStatusSnapshot(
+                    fuelRangeKm = 400,
+                    outsideTemperatureC = -1,
+                    lowFuelWarning = true,
+                    nightMode = false,
+                    insideTemperatureC = 22,
+                    maxRangeGasolineKm = 650,
+                )
                 override fun close() { closes++ }
             }
         }
@@ -21,9 +28,28 @@ class UpstreamVehicleStatusBridgeTest {
     @Test fun mapsOnlySelectedFieldsAndKeepsFuelSemantics() {
         val source = Source()
         val bridge = UpstreamVehicleStatusBridge(source)
-        val lease = bridge.open(setOf(3, 5, 99))
-        assertEquals(setOf(CarVehicleStatusField.FUEL_RANGE, CarVehicleStatusField.LOW_FUEL_WARNING), source.fields.single())
-        assertEquals(Iap2VehicleStatusSnapshot(400, -1, true, false), lease.latest())
+        val lease = bridge.open(setOf(3, 5, 6, 9, 31, 99))
+        assertEquals(
+            setOf(
+                CarVehicleStatusField.FUEL_RANGE,
+                CarVehicleStatusField.INSIDE_TEMPERATURE,
+                CarVehicleStatusField.LOW_FUEL_WARNING,
+                CarVehicleStatusField.MAX_RANGE_GASOLINE,
+            ),
+            source.fields.single(),
+        )
+        assertEquals(
+            Iap2VehicleStatusSnapshot(
+                rangeKm = 400,
+                outsideTemperatureC = -1,
+                rangeWarning = true,
+                nightMode = false,
+                insideTemperatureC = 22,
+                rangeGasolineKm = 400,
+                maxRangeGasolineKm = 650,
+            ),
+            lease.latest(),
+        )
         bridge.close()
     }
 

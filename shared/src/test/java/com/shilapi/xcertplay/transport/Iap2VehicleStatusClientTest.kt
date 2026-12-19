@@ -10,7 +10,15 @@ import java.io.IOException
 
 class Iap2VehicleStatusClientTest {
     private class Source : Iap2VehicleStatusProvider {
-        var value = Iap2VehicleStatusSnapshot(480, -12, false, true)
+        var value = Iap2VehicleStatusSnapshot(
+            rangeKm = 480,
+            outsideTemperatureC = -12,
+            rangeWarning = false,
+            nightMode = true,
+            insideTemperatureC = 22,
+            rangeGasolineKm = 480,
+            maxRangeGasolineKm = 650,
+        )
         var opens = 0
         var closes = 0
         var selected: Set<Int> = emptySet()
@@ -42,7 +50,7 @@ class Iap2VehicleStatusClientTest {
 
     @Test fun firstSnapshotHasExactFieldWidthsSignedTemperatureAndByteOrder() {
         val h = Harness()
-        assertTrue(h.client.accept(start(3, 4, 5)))
+        assertTrue(h.client.accept(start(3, 4, 5, 6, 9, 31)))
         val frame = h.sent.single()
         assertEquals(0xa101, frame.messageId)
         val values = fields(frame).associate { it.id to it.payload }
@@ -50,9 +58,15 @@ class Iap2VehicleStatusClientTest {
         assertArrayEquals(byteArrayOf(1, 0xe0.toByte()), values[3])
         // -12 C = -120 * 0.1 C = 0xff88 (i16)
         assertArrayEquals(byteArrayOf(0xff.toByte(), 0x88.toByte()), values[4])
+        // 22 C = 220 * 0.1 C = 0x00dc (i16)
+        assertArrayEquals(byteArrayOf(0, 0xdc.toByte()), values[5])
         // rangeWarning = false = 0 (u8)
-        assertArrayEquals(byteArrayOf(0), values[5])
-        assertEquals(setOf(3, 4, 5), h.source.selected)
+        assertArrayEquals(byteArrayOf(0), values[6])
+        // rangeGasoline = 480 km = 0x01e0 (u16)
+        assertArrayEquals(byteArrayOf(1, 0xe0.toByte()), values[9])
+        // maxRangeGasoline = 650 km = 0x028a (u16)
+        assertArrayEquals(byteArrayOf(2, 0x8a.toByte()), values[31])
+        assertEquals(setOf(3, 4, 5, 6, 9, 31), h.source.selected)
     }
 
     @Test fun noRequestMeansNoReadLeaseOrSend() {
@@ -64,7 +78,7 @@ class Iap2VehicleStatusClientTest {
 
     @Test fun onlyRequestedFieldsAndChangedValuesAreSent() {
         val h = Harness()
-        h.client.accept(start(3, 5))
+        h.client.accept(start(3, 6))
         h.client.poll()
         assertEquals(1, h.sent.size)
         h.source.value = h.source.value.copy(outsideTemperatureC = 20)
@@ -78,9 +92,9 @@ class Iap2VehicleStatusClientTest {
 
     @Test fun duplicateSelectorsDeduplicateAndUnknownSelectorsDoNotBecomeAllFields() {
         val h = Harness()
-        h.client.accept(start(5, 5, 0, 99))
-        assertEquals(setOf(5), h.source.selected)
-        assertEquals(listOf(5), ids(h.sent.single()))
+        h.client.accept(start(6, 6, 0, 2, 99))
+        assertEquals(setOf(6), h.source.selected)
+        assertEquals(listOf(6), ids(h.sent.single()))
     }
 
     @Test fun repeatedStartImmediatelyReplaysCurrentSnapshotWithoutRestartingSource() {
@@ -143,9 +157,9 @@ class Iap2VehicleStatusClientTest {
 
     @Test fun invalidWidthValuesAreOmittedNotClampedOrWrapped() {
         val h = Harness()
-        h.source.value = Iap2VehicleStatusSnapshot(-1, 3277, true, false)
-        h.client.accept(start(3, 4, 5))
-        assertEquals(listOf(5), ids(h.sent.single()))
+        h.source.value = Iap2VehicleStatusSnapshot(-1, 3277, true, false, insideTemperatureC = -3277, rangeGasolineKm = 65536, maxRangeGasolineKm = -1)
+        h.client.accept(start(3, 4, 5, 6, 9, 31))
+        assertEquals(listOf(6), ids(h.sent.single()))
         h.source.value = Iap2VehicleStatusSnapshot(65536, -3277)
         h.client.poll()
         assertEquals(1, h.sent.size)
@@ -164,12 +178,12 @@ class Iap2VehicleStatusClientTest {
     @Test fun sourceFailureDoesNotInventStateOrEscapeIntoControlLoop() {
         val h = Harness()
         h.source.failRead = true
-        h.client.accept(start(3, 5))
+        h.client.accept(start(3, 6))
         h.client.poll()
         assertTrue(h.sent.single().payload.isEmpty())
         h.source.failRead = false
         h.client.poll()
-        assertEquals(listOf(3, 5), ids(h.sent.last()))
+        assertEquals(listOf(3, 6), ids(h.sent.last()))
     }
 
     @Test fun channelClosureDoesNotCloseAnotherChannelsLease() {
@@ -244,9 +258,10 @@ class Iap2VehicleStatusClientTest {
             assertTrue(off.asList().none { it.id == 21 })
             val vehicleComponent = Iap2ParameterList.parse(on.require(21).payload)
             assertEquals(0, Iap2WireCodec.readU16(vehicleComponent.require(0).payload, 0))
-            assertTrue(vehicleComponent.asList().any { it.id == 3 })
-            assertTrue(vehicleComponent.asList().any { it.id == 4 })
-            assertTrue(vehicleComponent.asList().any { it.id == 5 })
+            assertTrue(vehicleComponent.asList().none { it.id == 2 })
+            for (expectedId in listOf(3, 4, 5, 6, 9, 31)) {
+                assertTrue(vehicleComponent.asList().any { it.id == expectedId })
+            }
         }
     }
 

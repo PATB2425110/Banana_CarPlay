@@ -9,9 +9,9 @@
   - 现场日志（`2026-12-19 17:03:30.153` 与 `17:05:02.839`）实锤第三次跨 Dock 快速重协商时 `111` 刚 `SETUP` 即收到 `codec=H265 body=0 data=0` 空配置包，触发 `Truncated video configuration` 直接关闭整条会话并退回主页连接界面。
   - 现于 `OP_VIDEO_CONFIG` 分支跳过 `body.isEmpty()` 或 `codecData.isEmpty()` 的空包并记警告日志；非空损坏包仍保留原有 `require(codecData.size > lengthOffset)` 校验。
 - **分屏 `1/3` 沉浸卡片与布局调整**（随本次 `ead9247` 一并合入：`SplitScreenLayout.kt`、`SplitScreenLayoutTest.kt`、`CarPlayScreen.kt`、`ImmersiveGlassCardLayout.kt`、`ImmersiveGlassCards.kt`、`ImmersiveGlassCardsTest.kt`）。
-- **修正 iAP2 车辆状态 `0xA100/0xA101` 参数 ID 对齐**（`Iap2Endpoint.kt`、`Iap2VehicleStatusClient.kt`、`UpstreamVehicleStatusBridge.kt`、`Iap2VehicleStatusClientTest.kt`、`UpstreamVehicleStatusBridgeTest.kt`）：
-  - 实测日志中 iPhone 17 Pro 每次 `0xA100 StartVehicleStatusUpdates` 均请求 `[3]` 与 `[4]`（`raw-body = 00 04 00 03 00 04 00 04`），而旧表错写为 `0=Range, 1=Temp, 2=Warning, 3=NightMode`，导致 `[3]` 被误回成 `u8(3, 1)`、`[4]` 被过滤丢弃。
-  - 现修正为 `3=Range (u16, km)`、`4=OutsideTemperature (i16, 0.1°C，吉利整数 °C 乘以 10 编码)`、`5=RangeWarning (u8, 0/1)`，`Iap2IdentificationClient.kt` 的 `0x1D01 [21]` 同步由 `void(2/3/4)` 改为 `void(3/4/5)`，并移除 `0xA100/0xA101` 中的 `NightMode`（夜间模式继续走 AirPlay `setNightMode`）。
+- **修正 iAP2 车辆状态 `0xA100/0xA101` 与 `0x1D01 [21]` 完整参数 ID 对齐**（`Iap2Endpoint.kt`、`Iap2IdentificationClient.kt`、`Iap2VehicleStatusClient.kt`、`CarVehicleStatusSource.kt`、`UpstreamVehicleStatusBridge.kt`及单测）：
+  - 对齐 iAP2 `VehicleStatus` 协议表：声明与收发均使用 `3=Range (u16, km)`、`4=OutsideTemperature (i16, 0.1°C)`、`5=InsideTemperature (i16, 0.1°C)`、`6=RangeWarning (u8, 0/1)`、`9=RangeGasoline (u16, km)`、`31=MaxRangeGasoline (u16, km)`，移除保留位 `2` 与 `NightMode`（夜间模式继续走 AirPlay `setNightMode`）。
+  - 吉利平台已有 `FUEL_RANGE`（`31062/31063`）、`OUTSIDE_TEMPERATURE`（`30634/30635`，整数 °C `×10` 编码）、`LOW_FUEL_WARNING`（`31021`）会直接上报 `[3]`、`[4]`、`[6]`、`[9]`；`InsideTemperature [5]` 与 `MaxRangeGasoline [31]` 已打通全链路契约，在无已验证原车信号前保持 `null` 安全省略、不伪造 `0`。
 - **追加调整（`1/3` 卡片与安全区）**：
   - `GlassOneThirdCardLayout`：`CIRCLE_LEFT` `60 → 20`、`NAV_LEFT` `230 → 190`、`NAV_WIDTH` `350 → 430`（`640px` 区域内左右对称 `20px` 边距，卡间距 `35px`、内边距 `PADDING_H = 24f` 保持不变）。
   - `drawOneThirdCompactNavCard`：内部图标与文字适度放大（电池 `0.58f → 0.68f` / `20f → 22f`，油量胶囊向右锚定并向左自然拉宽、图标 `15f → 24f` / 高 `26f → 30f` / 字 `18f → 22f` / 间距 `6f` / 左右内距 `12f`，底部到达与续航文字 `18f → 20f`）。

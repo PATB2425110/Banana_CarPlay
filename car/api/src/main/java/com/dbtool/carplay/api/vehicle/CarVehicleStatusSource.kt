@@ -7,10 +7,13 @@ data class CarVehicleStatusSnapshot(
     val outsideTemperatureC: Int? = null,
     val lowFuelWarning: Boolean? = null,
     val nightMode: Boolean? = null,
+    val insideTemperatureC: Int? = null,
+    val maxRangeGasolineKm: Int? = null,
 )
 
 enum class CarVehicleStatusField {
     FUEL_RANGE, FUEL_PERCENT, OUTSIDE_TEMPERATURE, LOW_FUEL_WARNING, NIGHT_MODE,
+    INSIDE_TEMPERATURE, MAX_RANGE_GASOLINE,
 }
 
 /** Each open owns an independent lease; retiring Bluetooth must not stop the tunnel's lease. */

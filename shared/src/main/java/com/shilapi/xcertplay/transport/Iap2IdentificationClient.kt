@@ -241,9 +241,12 @@ class Iap2IdentificationClient(private val session: Iap2Session) {
                     group(21) {
                         u16(0, 0)
                         string(1, "Vehicle Status")
-                        void(3)
-                        void(4)
-                        void(5)
+                        void(3)  // Range
+                        void(4)  // OutsideTemperature
+                        void(5)  // InsideTemperature
+                        void(6)  // RangeWarning
+                        void(9)  // RangeGasoline
+                        void(31) // MaxRangeGasoline
                     }
                 }
                 if (config.locationInformationEnabled) {

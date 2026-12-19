@@ -29,6 +29,9 @@ data class Iap2VehicleStatusSnapshot(
     val outsideTemperatureC: Int? = null,
     val rangeWarning: Boolean? = null,
     val nightMode: Boolean? = null,
+    val insideTemperatureC: Int? = null,
+    val rangeGasolineKm: Int? = null,
+    val maxRangeGasolineKm: Int? = null,
 )
 
 interface Iap2VehicleStatusSubscription : AutoCloseable {
@@ -74,7 +77,7 @@ class Iap2VehicleStatusClient(
         val requested = try {
             val parameters = Iap2ParameterList.parse(frame.payload).asList()
             require(parameters.all { it.payload.isEmpty() }) { "A100 selectors must be void" }
-            parameters.map { it.id }.filter { it in 3..5 }.toSet()
+            parameters.map { it.id }.filter { it in SUPPORTED_FIELDS }.toSet()
         } catch (error: Exception) {
             log("iap2 rx=0xa100 vehicle-status rejected: ${error.message}")
             return true
@@ -124,15 +127,20 @@ class Iap2VehicleStatusClient(
             snapshot.outsideTemperatureC
                 ?.takeIf { it * 10 in Short.MIN_VALUE..Short.MAX_VALUE }
                 ?.let { put(4, it * 10) }
-            snapshot.rangeWarning?.let { put(5, if (it) 1 else 0) }
+            snapshot.insideTemperatureC
+                ?.takeIf { it * 10 in Short.MIN_VALUE..Short.MAX_VALUE }
+                ?.let { put(5, it * 10) }
+            snapshot.rangeWarning?.let { put(6, if (it) 1 else 0) }
+            snapshot.rangeGasolineKm?.takeIf { it in 0..0xffff }?.let { put(9, it) }
+            snapshot.maxRangeGasolineKm?.takeIf { it in 0..0xffff }?.let { put(31, it) }
         }.filterKeys { it in fields }
         val changed = current.filter { (id, value) -> initial || lastSent[id] != value }
         if (initial || changed.isNotEmpty()) {
             val body = Iap2BodyBuilder.opaque(UPDATE)
             for ((id, value) in changed.toSortedMap()) {
                 when (id) {
-                    3 -> body.u16(id, value)
-                    4 -> body.i16(id, value)
+                    3, 9, 31 -> body.u16(id, value)
+                    4, 5 -> body.i16(id, value)
                     else -> body.u8(id, value)
                 }
             }
@@ -162,6 +170,7 @@ class Iap2VehicleStatusClient(
         const val START = 0xa100
         const val UPDATE = 0xa101
         const val STOP = 0xa102
+        val SUPPORTED_FIELDS: Set<Int> = setOf(3, 4, 5, 6, 9, 31)
         const val POLL_INTERVAL_MILLIS = 1_000L
         private const val OPEN_RETRY_MILLIS = 30_000L
     }

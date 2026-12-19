@@ -21,9 +21,11 @@ class UpstreamVehicleStatusBridge(
         check(!closed) { "Vehicle status session closed" }
         val mapped = fields.mapNotNull {
             when (it) {
-                3 -> CarVehicleStatusField.FUEL_RANGE
+                3, 9 -> CarVehicleStatusField.FUEL_RANGE
                 4 -> CarVehicleStatusField.OUTSIDE_TEMPERATURE
-                5 -> CarVehicleStatusField.LOW_FUEL_WARNING
+                5 -> CarVehicleStatusField.INSIDE_TEMPERATURE
+                6 -> CarVehicleStatusField.LOW_FUEL_WARNING
+                31 -> CarVehicleStatusField.MAX_RANGE_GASOLINE
                 else -> null
             }
         }.toSet()
@@ -48,6 +50,9 @@ class UpstreamVehicleStatusBridge(
                 outsideTemperatureC = value.outsideTemperatureC,
                 rangeWarning = value.lowFuelWarning,
                 nightMode = value.nightMode,
+                insideTemperatureC = value.insideTemperatureC,
+                rangeGasolineKm = value.fuelRangeKm,
+                maxRangeGasolineKm = value.maxRangeGasolineKm,
             )
         }
 
