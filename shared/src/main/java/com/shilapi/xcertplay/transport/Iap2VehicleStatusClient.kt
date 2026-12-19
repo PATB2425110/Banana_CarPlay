@@ -74,7 +74,7 @@ class Iap2VehicleStatusClient(
         val requested = try {
             val parameters = Iap2ParameterList.parse(frame.payload).asList()
             require(parameters.all { it.payload.isEmpty() }) { "A100 selectors must be void" }
-            parameters.map { it.id }.filter { it in 0..3 }.toSet()
+            parameters.map { it.id }.filter { it in 3..5 }.toSet()
         } catch (error: Exception) {
             log("iap2 rx=0xa100 vehicle-status rejected: ${error.message}")
             return true
@@ -120,18 +120,19 @@ class Iap2VehicleStatusClient(
             Iap2VehicleStatusSnapshot()
         }
         val current = buildMap {
-            snapshot.rangeKm?.takeIf { it in 0..0xffff }?.let { put(0, it) }
-            snapshot.outsideTemperatureC?.takeIf { it in Short.MIN_VALUE..Short.MAX_VALUE }?.let { put(1, it) }
-            snapshot.rangeWarning?.let { put(2, if (it) 1 else 0) }
-            snapshot.nightMode?.let { put(3, if (it) 1 else 0) }
+            snapshot.rangeKm?.takeIf { it in 0..0xffff }?.let { put(3, it) }
+            snapshot.outsideTemperatureC
+                ?.takeIf { it * 10 in Short.MIN_VALUE..Short.MAX_VALUE }
+                ?.let { put(4, it * 10) }
+            snapshot.rangeWarning?.let { put(5, if (it) 1 else 0) }
         }.filterKeys { it in fields }
         val changed = current.filter { (id, value) -> initial || lastSent[id] != value }
         if (initial || changed.isNotEmpty()) {
             val body = Iap2BodyBuilder.opaque(UPDATE)
             for ((id, value) in changed.toSortedMap()) {
                 when (id) {
-                    0 -> body.u16(id, value)
-                    1 -> body.i16(id, value)
+                    3 -> body.u16(id, value)
+                    4 -> body.i16(id, value)
                     else -> body.u8(id, value)
                 }
             }

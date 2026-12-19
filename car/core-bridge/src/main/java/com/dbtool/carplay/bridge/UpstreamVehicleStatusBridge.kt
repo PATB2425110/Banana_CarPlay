@@ -21,10 +21,9 @@ class UpstreamVehicleStatusBridge(
         check(!closed) { "Vehicle status session closed" }
         val mapped = fields.mapNotNull {
             when (it) {
-                0 -> CarVehicleStatusField.FUEL_RANGE
-                1 -> CarVehicleStatusField.OUTSIDE_TEMPERATURE
-                2 -> CarVehicleStatusField.LOW_FUEL_WARNING
-                3 -> CarVehicleStatusField.NIGHT_MODE
+                3 -> CarVehicleStatusField.FUEL_RANGE
+                4 -> CarVehicleStatusField.OUTSIDE_TEMPERATURE
+                5 -> CarVehicleStatusField.LOW_FUEL_WARNING
                 else -> null
             }
         }.toSet()

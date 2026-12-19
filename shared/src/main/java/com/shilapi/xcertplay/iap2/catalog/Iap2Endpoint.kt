@@ -407,23 +407,21 @@ object Iap2Endpoints {
         Iap2Direction.IPHONE_TO_ACCESSORY,
     )
 
-    // Vehicle field widths follow the deployment's supplied A100/A101 contract.
+    // Vehicle field IDs match iAP2 A100/A101 VehicleStatus (3=Range u16 km, 4=OutsideTemperature i16 0.1C, 5=RangeWarning u8).
     val START_VEHICLE_STATUS_UPDATES = endpoint(
         0xa100, "StartVehicleStatusUpdates", "Vehicle", Iap2Direction.IPHONE_TO_ACCESSORY,
         fields = listOf(
-            field(0, "Range", Iap2WireType.VOID),
-            field(1, "OutsideTemperature", Iap2WireType.VOID),
-            field(2, "RangeWarning", Iap2WireType.VOID),
-            field(3, "NightMode", Iap2WireType.VOID),
+            field(3, "Range", Iap2WireType.VOID),
+            field(4, "OutsideTemperature", Iap2WireType.VOID),
+            field(5, "RangeWarning", Iap2WireType.VOID),
         ),
     )
     val VEHICLE_STATUS_UPDATE = endpoint(
         0xa101, "VehicleStatusUpdate", "Vehicle", Iap2Direction.ACCESSORY_TO_IPHONE,
         fields = listOf(
-            field(0, "Range", Iap2WireType.U16),
-            field(1, "OutsideTemperature", Iap2WireType.I16),
-            field(2, "RangeWarning", Iap2WireType.U8),
-            field(3, "NightMode", Iap2WireType.U8),
+            field(3, "Range", Iap2WireType.U16),
+            field(4, "OutsideTemperature", Iap2WireType.I16),
+            field(5, "RangeWarning", Iap2WireType.U8),
         ),
     )
     val STOP_VEHICLE_STATUS_UPDATES = endpoint(

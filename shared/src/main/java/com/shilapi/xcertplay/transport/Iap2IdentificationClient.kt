@@ -241,9 +241,9 @@ class Iap2IdentificationClient(private val session: Iap2Session) {
                     group(21) {
                         u16(0, 0)
                         string(1, "Vehicle Status")
-                        void(2)
                         void(3)
                         void(4)
+                        void(5)
                     }
                 }
                 if (config.locationInformationEnabled) {

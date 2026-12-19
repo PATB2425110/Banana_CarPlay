@@ -21,7 +21,7 @@ class UpstreamVehicleStatusBridgeTest {
     @Test fun mapsOnlySelectedFieldsAndKeepsFuelSemantics() {
         val source = Source()
         val bridge = UpstreamVehicleStatusBridge(source)
-        val lease = bridge.open(setOf(0, 2, 99))
+        val lease = bridge.open(setOf(3, 5, 99))
         assertEquals(setOf(CarVehicleStatusField.FUEL_RANGE, CarVehicleStatusField.LOW_FUEL_WARNING), source.fields.single())
         assertEquals(Iap2VehicleStatusSnapshot(400, -1, true, false), lease.latest())
         bridge.close()
@@ -30,8 +30,8 @@ class UpstreamVehicleStatusBridgeTest {
     @Test fun oldLeaseCloseCannotStopNewLeaseAndControllerCloseReleasesAll() {
         val source = Source()
         val bridge = UpstreamVehicleStatusBridge(source)
-        val old = bridge.open(setOf(0))
-        val next = bridge.open(setOf(3))
+        val old = bridge.open(setOf(3))
+        val next = bridge.open(setOf(4))
         old.close()
         old.close()
         assertEquals(1, source.closes)
@@ -47,7 +47,7 @@ class UpstreamVehicleStatusBridgeTest {
     fun closedBridgeRefusesToReopen() {
         val bridge = UpstreamVehicleStatusBridge(Source())
         bridge.close()
-        bridge.open(setOf(0))
+        bridge.open(setOf(3))
     }
 
     @Test fun togglingSafetyOffOnCannotReuseOldControllerForNewSubscriptions() {
@@ -59,14 +59,14 @@ class UpstreamVehicleStatusBridgeTest {
         val raw = Source()
         val source = GuardedVehicleStatusSource(raw, policy)
         val old = UpstreamVehicleStatusBridge(source)
-        val beforeOff = old.open(setOf(0))
+        val beforeOff = old.open(setOf(3))
         policy.setEnabled(false)
         policy.setEnabled(true)
         assertEquals(Iap2VehicleStatusSnapshot(), beforeOff.latest())
-        assertEquals(Iap2VehicleStatusSnapshot(), old.open(setOf(3)).latest())
+        assertEquals(Iap2VehicleStatusSnapshot(), old.open(setOf(4)).latest())
         assertEquals(1, raw.fields.size)
         val reconnected = UpstreamVehicleStatusBridge(source)
-        assertEquals(400, reconnected.open(setOf(0)).latest().rangeKm)
+        assertEquals(400, reconnected.open(setOf(3)).latest().rangeKm)
         old.close()
         reconnected.close()
         assertEquals(2, raw.closes)
