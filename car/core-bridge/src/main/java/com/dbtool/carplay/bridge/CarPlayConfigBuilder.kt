@@ -364,7 +364,18 @@ object CarPlayConfigBuilder {
                 basis = basis,
             )
             val mainDisplay = splitMainDisplayConfig(settings, splitResolved, fps = 60)
-            val altViewAreas = toSplitAirPlayViewAreas(SplitScreenLayout.ALT_PRESETS, referenceMm, settings.physicalSizeBasis)
+            val altViewAreas = toSplitAirPlayViewAreas(
+                presets = SplitScreenLayout.ALT_PRESETS,
+                referenceMm = referenceMm,
+                basis = settings.physicalSizeBasis,
+                maxReferenceMmForIndex = { index ->
+                    if (index == SplitScreenLayout.VIEW_AREA_HALF || index == SplitScreenLayout.VIEW_AREA_ONE_THIRD) {
+                        SPLIT_ALT_COMPACT_MAX_REFERENCE_MM
+                    } else {
+                        null
+                    }
+                },
+            )
             return AirPlayConfig(
                 deviceName = settings.deviceName,
                 deviceId = DEFAULT_DEVICE_ID,
@@ -495,14 +506,18 @@ object CarPlayConfigBuilder {
         presets: List<SplitScreenLayout.Preset>,
         referenceMm: Int,
         basis: CarPhysicalSizeBasis,
+        maxReferenceMmForIndex: (Int) -> Int? = { null },
     ): List<AirPlayViewArea> = presets.map { preset ->
         val rightInset = SplitScreenLayout.SCREEN_WIDTH - preset.widthPx
+        val effectiveReferenceMm = maxReferenceMmForIndex(preset.index)
+            ?.let { cap -> referenceMm.coerceAtMost(cap) }
+            ?: referenceMm
         val presetPhysical = AirPlayDisplaySettings.resolvePhysicalSizeMm(
             currentWidthPixels = preset.widthPx,
             currentHeightPixels = preset.activeHeightPx,
             maximumWidthPixels = SplitScreenLayout.SCREEN_WIDTH,
             maximumHeightPixels = SplitScreenLayout.SCREEN_HEIGHT,
-            referenceMillimeters = referenceMm,
+            referenceMillimeters = effectiveReferenceMm,
             basis = basis.toUpstream(),
         )
         AirPlayViewArea(
@@ -723,4 +738,7 @@ object CarPlayConfigBuilder {
      * 物理尺寸又会不一致 —— 而**界面密度就是按这个算的**，那正是本次修的问题。
      */
     const val CLUSTER_DEFAULT_WIDTH_PHYSICAL_MM = CarSessionSettings.DEFAULT_WIDTH_PHYSICAL_MM
+
+    /** Cap reference width (mm) for split-screen stream 111 at 1/2 and 1/3 presets only. */
+    const val SPLIT_ALT_COMPACT_MAX_REFERENCE_MM = 300
 }

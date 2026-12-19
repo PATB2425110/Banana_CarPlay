@@ -767,7 +767,7 @@ private fun SplitScreenVideoSurface(
         val (altX, altW) = if (!resolved.swapped) leftW to rightW else 0 to leftW
         val cardMode = resolved.altGlassCardMode
         val showCards = if (dragging) {
-            altW > totalWidthInt * 0.4f
+            altW >= 600
         } else {
             cardMode != SplitScreenLayout.AltGlassCardMode.NONE && altW > 0
         }
@@ -802,6 +802,11 @@ private fun SplitScreenVideoSurface(
                     altW > totalWidthInt * 0.72f
                 } else {
                     cardMode == SplitScreenLayout.AltGlassCardMode.ALL_THREE
+                },
+                compactOneThird = if (dragging) {
+                    altW < totalWidthInt * 0.45f
+                } else {
+                    cardMode == SplitScreenLayout.AltGlassCardMode.COMPACT_ONE_THIRD
                 },
                 backdropBitmap = activeSplitBackdrop,
                 backdropVersion = splitBackdropTick,

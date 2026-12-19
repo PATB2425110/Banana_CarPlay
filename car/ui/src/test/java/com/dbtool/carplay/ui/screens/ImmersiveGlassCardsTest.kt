@@ -255,4 +255,49 @@ class ImmersiveGlassCardsTest {
         assertEquals(133f, end.first, 0.01f)
         assertEquals(133f, end.second, 0.01f)
     }
+
+    @Test fun compactCircleSpeedTrackSweepsUpperSemicircleFromLeftToRight() {
+        val size = 135f
+        for (inset in listOf(2f, 10f)) {
+            val start = speedBorderTrackPoint(size, inset, 0f, compactCircle = true)
+            assertEquals(inset, start.first, 0.01f)
+            assertEquals(size / 2f, start.second, 0.01f)
+
+            val mid = speedBorderTrackPoint(size, inset, 0.5f, compactCircle = true)
+            assertEquals(size / 2f, mid.first, 0.01f)
+            assertEquals(inset, mid.second, 0.01f)
+
+            val end = speedBorderTrackPoint(size, inset, 1f, compactCircle = true)
+            assertEquals(size - inset, end.first, 0.01f)
+            assertEquals(size / 2f, end.second, 0.01f)
+        }
+    }
+
+    @Test fun splitModeUsesCompactCircleOnRightOfNavigationCard() {
+        val root = generateSequence(java.io.File(".").canonicalFile) { it.parentFile }
+            .first { java.io.File(it, "shared/src/main").isDirectory }
+        val code = java.io.File(root, "car/ui/src/main/java/com/dbtool/carplay/ui/screens/ImmersiveGlassCards.kt").readText()
+        assertTrue(code.contains("val compactCircle = !showMusicCard"))
+        assertTrue(code.contains("val speedX = GlassSpeedCardLayout.LEFT"))
+        assertTrue(code.contains("val speedY = GlassSpeedCardLayout.TOP"))
+        assertTrue(code.contains("val cardHeightPx = if (compactCircle) GlassSpeedCardLayout.DIAMETER else GlassSpeedCardLayout.COMBINED_HEIGHT"))
+        assertTrue(code.contains("val gearCenterY = if (compactCircle) size / 2f else GlassSpeedCardLayout.GEAR_CENTER_Y"))
+    }
+
+    @Test fun oneThirdCompactLayoutFits640WidthWithSymmetricMarginsAndCenteredProgress() {
+        with(GlassOneThirdCardLayout) {
+            assertEquals(ImmersiveGlassCardLayout.LEFT, CIRCLE_LEFT)
+            assertEquals(ImmersiveGlassCardLayout.TOP, CIRCLE_TOP)
+            assertEquals(135, CIRCLE_DIAMETER)
+            assertEquals(ImmersiveGlassCardLayout.GAP, NAV_LEFT - (CIRCLE_LEFT + CIRCLE_DIAMETER))
+            assertEquals(230, NAV_LEFT)
+            assertEquals(350, NAV_WIDTH)
+            assertEquals(135, NAV_HEIGHT)
+            assertEquals(640 - (NAV_LEFT + NAV_WIDTH), CIRCLE_LEFT)
+            assertEquals(67.5f, PROGRESS_CENTER_Y, 0f)
+            assertEquals(38f, CORNER_RADIUS, 0f)
+            assertFalse(canFit(579, 1080))
+            assertTrue(canFit(640, 1080))
+        }
+    }
 }

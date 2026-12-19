@@ -67,6 +67,7 @@ internal fun ImmersiveGlassCards(
     actions: CarUiActions,
     modifier: Modifier = Modifier.fillMaxSize(),
     showMusicCard: Boolean = true,
+    compactOneThird: Boolean = false,
     backdropBitmap: Bitmap? = null,
     backdropVersion: Int = 0,
     backdropLeftPx: Int = 0,
@@ -113,19 +114,119 @@ internal fun ImmersiveGlassCards(
         uiDarkTheme || isBackdropDark(backdropBitmap) || model.vehicleLowBeamOn == true
     }
     Box(modifier.onSizeChanged { viewport = it }) {
+        if (compactOneThird) {
+            if (GlassOneThirdCardLayout.canFit(viewport.width, viewport.height)) {
+                val circleX = GlassOneThirdCardLayout.CIRCLE_LEFT
+                val circleY = GlassOneThirdCardLayout.CIRCLE_TOP
+                val circleD = GlassOneThirdCardLayout.CIRCLE_DIAMETER
+                val navX = GlassOneThirdCardLayout.NAV_LEFT
+                val navY = GlassOneThirdCardLayout.NAV_TOP
+                val navW = GlassOneThirdCardLayout.NAV_WIDTH
+                val navH = GlassOneThirdCardLayout.NAV_HEIGHT
+                if (isIosGlass(model.settings.immersiveGlassColor)) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawIntoCanvas { canvas ->
+                            val c = canvas.nativeCanvas
+                            drawHollowCardShadow(
+                                c,
+                                circleX.toFloat(),
+                                circleY.toFloat(),
+                                circleD.toFloat(),
+                                circleD.toFloat(),
+                                circleD / 2f,
+                                backdropDark,
+                            )
+                            drawHollowCardShadow(
+                                c,
+                                navX.toFloat(),
+                                navY.toFloat(),
+                                navW.toFloat(),
+                                navH.toFloat(),
+                                GlassOneThirdCardLayout.CORNER_RADIUS,
+                                backdropDark,
+                            )
+                        }
+                    }
+                }
+                ImmersiveSpeedGearCard(
+                    model.vehicleSpeedKph,
+                    model.vehicleGear,
+                    model.fuelPercent,
+                    model.settings.immersiveGlassColor,
+                    model.settings.immersiveGlassTransparency,
+                    offsetX = circleX,
+                    offsetY = circleY,
+                    vehicleTiltDegrees = model.vehicleTiltDegrees,
+                    backdropBitmap = backdropBitmap,
+                    backdropLeftPx = backdropLeftPx,
+                    backdropWidthPx = backdropWidthPx,
+                    backdropHeightPx = backdropHeightPx,
+                    backdropScaleX = backdropScaleX,
+                    backdropDxPx = backdropDxPx,
+                    forceDark = backdropDark,
+                    simulationDebug = model.settings.capsuleSimulationDebug,
+                    compactCircle = true,
+                )
+                val navWdp = with(density) { navW.toDp() }
+                val navHdp = with(density) { navH.toDp() }
+                Canvas(
+                    Modifier
+                        .offset { IntOffset(navX, navY) }
+                        .size(navWdp, navHdp)
+                        .semantics {
+                            contentDescription = "路线进度，手机电量与油量"
+                            model.immersiveRouteProgress?.let { progressBarRangeInfo = ProgressBarRangeInfo(it, 0f..1f) }
+                        },
+                ) {
+                    drawIntoCanvas { canvas ->
+                        val c = canvas.nativeCanvas
+                        val iosMode = isIosGlass(model.settings.immersiveGlassColor)
+                        val iosLight = iosMode && !backdropDark
+                        val iosNight = iosMode && backdropDark
+                        iosLightDraw = iosLight
+                        iosNightDraw = iosNight
+                        glass(
+                            c,
+                            model.settings.immersiveGlassColor,
+                            model.settings.immersiveGlassTransparency,
+                            height = navH.toFloat(),
+                            width = navW.toFloat(),
+                            cornerRadius = GlassOneThirdCardLayout.CORNER_RADIUS,
+                            isDark = backdropDark,
+                            cardLeftPx = navX,
+                            cardTopPx = navY,
+                            backdropBitmap = backdropBitmap,
+                            backdropLeftPx = backdropLeftPx,
+                            backdropWidthPx = backdropWidthPx,
+                            backdropHeightPx = backdropHeightPx,
+                            backdropScaleX = backdropScaleX,
+                            backdropDxPx = backdropDxPx,
+                        )
+                        drawOneThirdCompactNavCard(
+                            c = c,
+                            model = model,
+                            navigation = navigation,
+                            arrivalFuel = arrivalFuel,
+                            routeMarker = routeMarker,
+                            routeMarkerHeight = routeMarkerHeight,
+                            iosMode = iosMode,
+                            iosLight = iosLight,
+                            iosNight = iosNight,
+                        )
+                    }
+                }
+            }
+            return@Box
+        }
         if (ImmersiveGlassCardLayout.canFitNavigation(viewport.width, viewport.height)) {
             val left = ImmersiveGlassCardLayout.LEFT
             val top = ImmersiveGlassCardLayout.top()
             val width = with(density) { 550.toDp() }
             val height = with(density) { 300.toDp() }
-            val speedX = if (showMusicCard) GlassSpeedCardLayout.LEFT else ImmersiveGlassCardLayout.LEFT
-            val speedY = if (showMusicCard) GlassSpeedCardLayout.TOP else ImmersiveGlassCardLayout.musicTop()
-            val canFitSpeed = if (showMusicCard) {
-                GlassSpeedCardLayout.canFit(viewport.width)
-            } else {
-                viewport.width >= speedX + GlassSpeedCardLayout.DIAMETER &&
-                    viewport.height >= speedY + GlassSpeedCardLayout.COMBINED_HEIGHT
-            }
+            val compactCircle = !showMusicCard
+            val speedX = GlassSpeedCardLayout.LEFT
+            val speedY = GlassSpeedCardLayout.TOP
+            val canFitSpeed = GlassSpeedCardLayout.canFit(viewport.width)
             val canFitMusic = showMusicCard && ImmersiveGlassCardLayout.canFit(viewport.width, viewport.height)
             if (isIosGlass(model.settings.immersiveGlassColor)) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -134,7 +235,7 @@ internal fun ImmersiveGlassCards(
                         drawHollowCardShadow(c, left.toFloat(), top.toFloat(), 550f, 300f, 38f, backdropDark)
                         if (canFitSpeed) {
                             val d = GlassSpeedCardLayout.DIAMETER.toFloat()
-                            val h = GlassSpeedCardLayout.COMBINED_HEIGHT.toFloat()
+                            val h = if (compactCircle) d else GlassSpeedCardLayout.COMBINED_HEIGHT.toFloat()
                             drawHollowCardShadow(c, speedX.toFloat(), speedY.toFloat(), d, h, d / 2f, backdropDark)
                         }
                         if (canFitMusic) {
@@ -246,6 +347,7 @@ internal fun ImmersiveGlassCards(
                     backdropDxPx = backdropDxPx,
                     forceDark = backdropDark,
                     simulationDebug = model.settings.capsuleSimulationDebug,
+                    compactCircle = compactCircle,
                 )
             }
             // The phone inset belongs to navigation even when the music card cannot fit.
@@ -533,9 +635,16 @@ internal fun speedBorderTrackPoint(
     size: Float,
     inset: Float,
     progress: Float,
+    compactCircle: Boolean = false,
 ): Pair<Float, Float> {
     val t = progress.coerceIn(0f, 1f)
     val radius = (size / 2f - inset).coerceAtLeast(1f)
+    if (compactCircle) {
+        val angleRad = Math.PI + t * Math.PI
+        val cx = size / 2f + (radius * kotlin.math.cos(angleRad)).toFloat()
+        val cy = size / 2f + (radius * kotlin.math.sin(angleRad)).toFloat()
+        return cx to cy
+    }
     val straightLen = radius
     val arcLen = (Math.PI * radius).toFloat()
     val totalLen = straightLen * 2f + arcLen
@@ -562,6 +671,7 @@ private fun drawSpeedTopSweepGlow(
     iosMode: Boolean = false,
     iosLight: Boolean = false,
     cardH: Float = size * 2f,
+    compactCircle: Boolean = false,
 ) {
     val progress = (speedKph / 160f).coerceIn(0f, 1f)
     if (progress <= 0.005f) return
@@ -569,12 +679,12 @@ private fun drawSpeedTopSweepGlow(
     if (!iosMode) {
         // 非 iOS 风格：保持原版位置（inset = 2f）与三层粗细，改为连续 Path 消除高速时分段圆头互叠产生的“光珠”
         val inset = 2f
-        val (hx, hy) = speedBorderTrackPoint(size, inset, progress)
+        val (hx, hy) = speedBorderTrackPoint(size, inset, progress, compactCircle = compactCircle)
         val trackPath = Path()
         val samples = 64
         for (i in 0..samples) {
             val t = progress * (i.toFloat() / samples)
-            val (px, py) = speedBorderTrackPoint(size, inset, t)
+            val (px, py) = speedBorderTrackPoint(size, inset, t, compactCircle = compactCircle)
             if (i == 0) trackPath.moveTo(px, py) else trackPath.lineTo(px, py)
         }
         val tailRadius = (progress * size * 1.4f).coerceIn(12f, size * 0.95f)
@@ -626,7 +736,7 @@ private fun drawSpeedTopSweepGlow(
         return
     }
 
-    // iOS 风格：沿用液态油量内胆边缘圆弧度（inset = 10f），不再靠外侧卡片边，并严格裁剪在胶囊内部
+    // iOS 风格：在外框与液态油量内胆之间留出的 10px 间隙中线（inset = 5f）运动，并严格裁剪在卡片内部
     val save = c.save()
     c.clipPath(Path().apply {
         addRoundRect(
@@ -636,17 +746,17 @@ private fun drawSpeedTopSweepGlow(
             Path.Direction.CW,
         )
     })
-    val inset = 10f
+    val inset = 5f
     val traceR = if (iosLight) 0 else 255
     val traceG = if (iosLight) 122 else 255
     val traceB = 255
 
-    val (hx, hy) = speedBorderTrackPoint(size, inset, progress)
+    val (hx, hy) = speedBorderTrackPoint(size, inset, progress, compactCircle = compactCircle)
     val trackPath = Path()
     val samples = 64
     for (i in 0..samples) {
         val t = progress * (i.toFloat() / samples)
-        val (px, py) = speedBorderTrackPoint(size, inset, t)
+        val (px, py) = speedBorderTrackPoint(size, inset, t, compactCircle = compactCircle)
         if (i == 0) trackPath.moveTo(px, py) else trackPath.lineTo(px, py)
     }
 
@@ -712,8 +822,9 @@ private fun drawSpeedTopSweepGlow(
         )
     }
     c.drawPath(trackPath, corePaint)
+    c.restoreToCount(save)
 
-    // 实时车速位置：恢复原版饱满明亮的散射光晕
+    // 实时车速位置：恢复原版饱满明亮的散射光晕（不裁剪，允许光芒超出玻璃球边界）
     val haloRadius = 13.5f
     val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     dotPaint.shader = RadialGradient(
@@ -742,7 +853,6 @@ private fun drawSpeedTopSweepGlow(
     dotPaint.shader = null
     dotPaint.color = Color.WHITE
     c.drawCircle(hx, hy, 2.6f, dotPaint)
-    c.restoreToCount(save)
 }
 
 @Composable
@@ -763,6 +873,7 @@ private fun ImmersiveSpeedGearCard(
     backdropDxPx: Float = 0f,
     forceDark: Boolean = false,
     simulationDebug: Boolean = false,
+    compactCircle: Boolean = false,
 ) {
     val isDarkTheme = CarTheme.isDark || forceDark
     val iosMode = isIosGlass(rgb)
@@ -833,8 +944,9 @@ private fun ImmersiveSpeedGearCard(
         animationSpec = tween(durationMillis = 280),
         label = "speedSweep",
     )
+    val cardHeightPx = if (compactCircle) GlassSpeedCardLayout.DIAMETER else GlassSpeedCardLayout.COMBINED_HEIGHT
     val cardWidth = with(LocalDensity.current) { GlassSpeedCardLayout.DIAMETER.toDp() }
-    val cardHeight = with(LocalDensity.current) { GlassSpeedCardLayout.COMBINED_HEIGHT.toDp() }
+    val cardHeight = with(LocalDensity.current) { cardHeightPx.toDp() }
     val paint = remember(iosLight) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = if (iosLight) IOS_DARK_INK else Color.WHITE
@@ -857,9 +969,9 @@ private fun ImmersiveSpeedGearCard(
         path.transform(Matrix().apply { setRectToRect(ink, target, Matrix.ScaleToFit.FILL) })
         path
     }
-    val capsulePath = remember(iosMode) {
+    val capsulePath = remember(iosMode, compactCircle) {
         val size = GlassSpeedCardLayout.DIAMETER.toFloat()
-        val cardH = GlassSpeedCardLayout.COMBINED_HEIGHT.toFloat()
+        val cardH = cardHeightPx.toFloat()
         val inset = if (iosMode) 10f else 1f
         val radius = size / 2f - inset
         Path().apply {
@@ -870,13 +982,17 @@ private fun ImmersiveSpeedGearCard(
         Modifier
             .offset { IntOffset(offsetX, offsetY) }
             .size(cardWidth, cardHeight)
-            .semantics { contentDescription = listOfNotNull(
-            effectiveSpeed?.let { "车速 $it 公里每小时" }, effectiveGear?.let { "档位 $it" },
-        ).joinToString("，").ifBlank { "车速和档位不可用" } }) {
+            .semantics { contentDescription = if (compactCircle) {
+                effectiveGear?.let { "档位 $it" } ?: "档位不可用"
+            } else {
+                listOfNotNull(
+                    effectiveSpeed?.let { "车速 $it 公里每小时" }, effectiveGear?.let { "档位 $it" },
+                ).joinToString("，").ifBlank { "车速和档位不可用" }
+            } }) {
         drawIntoCanvas { canvas ->
             val c = canvas.nativeCanvas
             val size = GlassSpeedCardLayout.DIAMETER.toFloat()
-            val cardH = GlassSpeedCardLayout.COMBINED_HEIGHT.toFloat()
+            val cardH = cardHeightPx.toFloat()
             val cornerRadius = size / 2f
             // 1. 先画实时模糊地图底图 + 毛玻璃底板
             if (iosMode) {
@@ -1054,11 +1170,13 @@ private fun ImmersiveSpeedGearCard(
             }
             // 3. 再画胶囊描边与上半圆扫光白光，最后绘制车速与档位文字
             glassBorder(c, height = cardH, width = size, cornerRadius = cornerRadius, iosLight = iosLight, iosNight = iosNight, compactHighlight = true)
-            drawSpeedTopSweepGlow(c, size, animatedSpeed, iosMode = iosMode, iosLight = iosLight, cardH = cardH)
-            val numberX = GlassSpeedCardLayout.numberLeft(numberInk.left, numberInk.right)
-            val baseline = GlassSpeedCardLayout.NUMBER_CENTER_Y - (numberInk.top + numberInk.bottom) / 2f
-            c.drawText(value, numberX, baseline, paint)
-            c.drawPath(unitGlyphs, paint)
+            drawSpeedTopSweepGlow(c, size, animatedSpeed, iosMode = iosMode, iosLight = iosLight, cardH = cardH, compactCircle = compactCircle)
+            if (!compactCircle) {
+                val numberX = GlassSpeedCardLayout.numberLeft(numberInk.left, numberInk.right)
+                val baseline = GlassSpeedCardLayout.NUMBER_CENTER_Y - (numberInk.top + numberInk.bottom) / 2f
+                c.drawText(value, numberX, baseline, paint)
+                c.drawPath(unitGlyphs, paint)
+            }
             val label = effectiveGear ?: "—"
             val gearPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = if (iosLight) IOS_DARK_INK else Color.WHITE
@@ -1068,7 +1186,8 @@ private fun ImmersiveSpeedGearCard(
             }
             val ink = Rect()
             gearPaint.getTextBounds(label, 0, label.length, ink)
-            val gearBaseline = GlassSpeedCardLayout.GEAR_CENTER_Y - (ink.top + ink.bottom) / 2f
+            val gearCenterY = if (compactCircle) size / 2f else GlassSpeedCardLayout.GEAR_CENTER_Y
+            val gearBaseline = gearCenterY - (ink.top + ink.bottom) / 2f
             c.drawText(label, size / 2f, gearBaseline, gearPaint)
         }
     }
@@ -1084,10 +1203,10 @@ private fun drawRouteProgress(
     highBeamOn: Boolean = false,
     iosLight: Boolean = false,
     iosNight: Boolean = false,
+    left: Float = ImmersiveGlassCardLayout.ROUTE_PROGRESS_LEFT,
+    right: Float = ImmersiveGlassCardLayout.ROUTE_PROGRESS_RIGHT,
+    centerY: Float = ImmersiveGlassCardLayout.ROUTE_PROGRESS_CENTER_Y,
 ) {
-    val left = ImmersiveGlassCardLayout.ROUTE_PROGRESS_LEFT
-    val right = ImmersiveGlassCardLayout.ROUTE_PROGRESS_RIGHT
-    val centerY = ImmersiveGlassCardLayout.ROUTE_PROGRESS_CENTER_Y
     val radius = ImmersiveGlassCardLayout.ROUTE_PROGRESS_HEIGHT / 2f
     val traveledColor = if (iosLight) 0x22000000 else 0x30ffffff
     val remainingColor = when {
@@ -1120,7 +1239,7 @@ private fun drawRouteProgress(
     canvas.drawRoundRect(left, centerY - radius, right, centerY + radius, radius, radius, paint)
     // 0 公里（油量耗尽）位置仅用红点标注，不加文字，避免侵占上方车道显示区域。
     if (zeroFuel != null) {
-        val zeroX = ImmersiveGlassCardLayout.routeProgressEnd(zeroFuel)
+        val zeroX = left + (right - left) * zeroFuel
         val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         dotPaint.color = 0xd0182028.toInt()
         canvas.drawCircle(zeroX, centerY, 7.5f, dotPaint)
@@ -1128,9 +1247,16 @@ private fun drawRouteProgress(
         canvas.drawCircle(zeroX, centerY, 5.5f, dotPaint)
     }
     if (fraction != null && marker != null) {
-        val end = ImmersiveGlassCardLayout.routeProgressEnd(fraction)
+        val end = left + (right - left) * fraction
         val aspectRatio = marker.width.toFloat() / marker.height
-        val bounds = ImmersiveGlassCardLayout.routeMarkerBounds(end, markerHeight, aspectRatio)
+        val halfHeight = markerHeight / 2f
+        val halfWidth = markerHeight * aspectRatio / 2f
+        val bounds = GlassRouteMarkerBounds(
+            left = end - halfWidth,
+            top = centerY - halfHeight,
+            right = end + halfWidth,
+            bottom = centerY + halfHeight,
+        )
         val carWidth = bounds.right - bounds.left
         val noseX = bounds.right - 2.5f
         val beamAlphaScale = if (lowBeamOn && highBeamOn) 0.78f else 1f
@@ -1313,10 +1439,11 @@ private fun drawPhoneBattery(
         // readable on a partially filled battery and translucent backgrounds.
         val x = (left + right) / 2f
         val y = GlassPhoneStatusLayout.CENTER_Y
+        val s = 1.3f
         val bolt = Path().apply {
-            moveTo(x + 3f, y - 10f); lineTo(x - 6f, y + 1f)
-            lineTo(x, y + 1f); lineTo(x - 3f, y + 10f)
-            lineTo(x + 6f, y - 1f); lineTo(x, y - 1f); close()
+            moveTo(x + 3f * s, y - 10f * s); lineTo(x - 6f * s, y + 1f * s)
+            lineTo(x, y + 1f * s); lineTo(x - 3f * s, y + 10f * s)
+            lineTo(x + 6f * s, y - 1f * s); lineTo(x, y - 1f * s); close()
         }
         paint.color = 0xff20252b.toInt()
         paint.style = Paint.Style.STROKE
@@ -1376,6 +1503,163 @@ private object CardTypeface {
 
 private fun cardTypeface(): Typeface = CardTypeface.current()
 
+private fun fuelStatusColors(
+    isNegative: Boolean,
+    isLow: Boolean,
+    iosLight: Boolean,
+): Triple<Int, Int, Int> = when {
+    isNegative -> if (iosLight) Triple(0xffdc2626.toInt(), 0x1adc2626.toInt(), 0x55dc2626.toInt())
+        else Triple(0xffff5252.toInt(), 0x38ff5252.toInt(), 0x88ff5252.toInt())
+    isLow -> if (iosLight) Triple(0xffd97706.toInt(), 0x1ad97706.toInt(), 0x55d97706.toInt())
+        else Triple(0xffffb74d.toInt(), 0x33ffa726.toInt(), 0x88ffa726.toInt())
+    else -> if (iosLight) Triple(0xff1b8a3e.toInt(), 0x181b8a3e.toInt(), 0x4d1b8a3e.toInt())
+        else Triple(0xffb9f6ca.toInt(), 0x264cdb78.toInt(), 0x664cdb78.toInt())
+}
+
+private fun drawOneThirdCompactNavCard(
+    c: Canvas,
+    model: CarUiModel,
+    navigation: GlassNavigationText,
+    arrivalFuel: GlassArrivalFuel?,
+    routeMarker: Bitmap?,
+    routeMarkerHeight: Float,
+    iosMode: Boolean,
+    iosLight: Boolean,
+    iosNight: Boolean,
+) {
+    val pLeft = GlassOneThirdCardLayout.PROGRESS_LEFT
+    val pRight = GlassOneThirdCardLayout.PROGRESS_RIGHT
+    val topCenterY = GlassOneThirdCardLayout.TOP_ROW_CENTER_Y
+
+    // 左上角：手机电池图标 + 百分比
+    val batteryScale = 0.58f
+    val batterySave = c.save()
+    c.translate(pLeft, topCenterY)
+    c.scale(batteryScale, batteryScale)
+    drawPhoneBattery(c, model.phonePowerLevel, model.phoneChargingState, 0f, iosMode = iosMode, iosLight = iosLight)
+    c.restoreToCount(batterySave)
+
+    val batteryText = glassPhoneBatteryText(model.phonePowerLevel)
+    val batteryColor = when {
+        glassPhoneBatteryFill(model.phonePowerLevel) == null -> if (iosLight) 0xff8e8e93.toInt() else 0xff888888.toInt()
+        iosLight && model.phoneChargingState != 1 && (model.phonePowerLevel ?: 100) >= 20 -> IOS_DARK_INK
+        else -> glassPhonePowerColor(model.phonePowerLevel, model.phoneChargingState)
+    }
+    val pctPaint = cardTextPaint(20f, iosLight = iosLight).apply { color = batteryColor }
+    val pctInk = Rect()
+    pctPaint.getTextBounds(batteryText, 0, batteryText.length, pctInk)
+    val batteryWidth = (GlassPhoneStatusLayout.BATTERY_WIDTH + GlassPhoneStatusLayout.BATTERY_TERMINAL_EXTENT) * batteryScale
+    c.drawText(
+        batteryText,
+        pLeft + batteryWidth + 7f,
+        topCenterY - (pctInk.top + pctInk.bottom) / 2f,
+        pctPaint,
+    )
+
+    // 右上角：油量胶囊（油量图标 + 百分比，随油量变色）
+    val fuelPercent = model.fuelPercent?.takeIf { it in 0..100 }
+    val fuelBadgeText = fuelPercent?.let { "$it%" } ?: "—%"
+    val (fuelAccent, fuelBg, fuelBorder) = if (fuelPercent == null) {
+        if (iosLight) Triple(0xff6b7280.toInt(), 0x186b7280.toInt(), 0x446b7280.toInt())
+        else Triple(0xffcbd5e1.toInt(), 0x22cbd5e1.toInt(), 0x55cbd5e1.toInt())
+    } else {
+        fuelStatusColors(isNegative = fuelPercent <= 10, isLow = fuelPercent <= 25, iosLight = iosLight)
+    }
+    val fuelTextPaint = cardTextPaint(18f, iosLight = iosLight).apply { color = fuelAccent }
+    val fuelTextWidth = fuelTextPaint.measureText(fuelBadgeText)
+    val fuelIconSize = 15f
+    val fuelIconGap = 5f
+    val fuelPadH = 10f
+    val fuelBadgeWidth = fuelPadH + fuelIconSize + fuelIconGap + fuelTextWidth + fuelPadH
+    val fuelBadgeHeight = 26f
+    val fuelBadgeLeft = pRight - fuelBadgeWidth
+    val fuelBadgeRect = RectF(fuelBadgeLeft, topCenterY - fuelBadgeHeight / 2f, pRight, topCenterY + fuelBadgeHeight / 2f)
+    val fuelBadgeRadius = fuelBadgeHeight / 2f
+    val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = fuelBg
+        style = Paint.Style.FILL
+    }
+    c.drawRoundRect(fuelBadgeRect, fuelBadgeRadius, fuelBadgeRadius, boxPaint)
+    boxPaint.color = fuelBorder
+    boxPaint.style = Paint.Style.STROKE
+    boxPaint.strokeWidth = 1.1f
+    c.drawRoundRect(fuelBadgeRect, fuelBadgeRadius, fuelBadgeRadius, boxPaint)
+    drawFuelPumpIcon(c, fuelBadgeLeft + fuelPadH, fuelBadgeRect.centerY() - fuelIconSize / 2f, fuelIconSize, fuelAccent)
+    val fuelInk = Rect()
+    fuelTextPaint.getTextBounds(fuelBadgeText, 0, fuelBadgeText.length, fuelInk)
+    c.drawText(
+        fuelBadgeText,
+        fuelBadgeLeft + fuelPadH + fuelIconSize + fuelIconGap,
+        topCenterY - (fuelInk.top + fuelInk.bottom) / 2f,
+        fuelTextPaint,
+    )
+
+    // 垂直中心线：进度条 + 车模 + 灯光 + 油量用完标记点
+    val active = model.navigation?.routeActive == true
+    val zeroFuelFraction = if (active) {
+        glassZeroFuelProgressFraction(
+            model.immersiveRouteProgress,
+            model.fuelRangeKm,
+            model.navigation?.routeMeters,
+        )
+    } else null
+    drawRouteProgress(
+        c,
+        if (active) model.immersiveRouteProgress else null,
+        routeMarker,
+        routeMarkerHeight,
+        zeroFuelFraction,
+        lowBeamOn = model.vehicleLowBeamOn == true,
+        highBeamOn = model.vehicleHighBeamOn == true,
+        iosLight = iosLight,
+        iosNight = iosNight,
+        left = pLeft,
+        right = pRight,
+        centerY = GlassOneThirdCardLayout.PROGRESS_CENTER_Y,
+    )
+
+    if (!active) return
+
+    // 底部：原版格式「12:30到达 · 8.3km · 24分」+ 右侧纯文本「到达时：128km」
+    val baselineY = GlassOneThirdCardLayout.FOOTER_BASELINE_Y
+    val footerSize = 18f
+    var leftMaxRight = pRight
+    if (arrivalFuel != null) {
+        val (accentColor, _, _) = fuelStatusColors(arrivalFuel.isNegative, arrivalFuel.isLow, iosLight)
+        val arrivalFuelText = "到达时：${arrivalFuel.badgeText()}"
+        val rightPaint = cardTextPaint(footerSize, iosLight = iosLight).apply {
+            color = accentColor
+            textAlign = Paint.Align.RIGHT
+        }
+        c.drawText(arrivalFuelText, pRight, baselineY, rightPaint)
+        leftMaxRight = pRight - rightPaint.measureText(arrivalFuelText) - 10f
+    }
+
+    val arrivalLabel = navigation.arrival.let { if (it.endsWith("到") && !it.endsWith("到达")) "${it}达" else it }
+    val compactRemaining = navigation.remaining
+        .replace("公里", "km")
+        .replace("小时", "时")
+        .replace("分钟", "分")
+    val detailSuffix = " · $compactRemaining"
+    val maxWidth = (leftMaxRight - pLeft).coerceAtLeast(0f)
+    val arrivalPaint = cardTextPaint(footerSize, 255, iosLight)
+    val detailPaint = cardTextPaint(footerSize, if (iosNight) 185 else 195, iosLight)
+    val arrivalWidth = arrivalPaint.measureText(arrivalLabel)
+    val detailWidth = detailPaint.measureText(detailSuffix)
+    if (arrivalWidth + detailWidth <= maxWidth) {
+        c.drawText(arrivalLabel, pLeft, baselineY, arrivalPaint)
+        c.drawText(detailSuffix, pLeft + arrivalWidth, baselineY, detailPaint)
+    } else {
+        val full = arrivalLabel + detailSuffix
+        val shrinkPaint = cardTextPaint(footerSize, iosLight = iosLight)
+        val measured = shrinkPaint.measureText(full)
+        if (measured > maxWidth && maxWidth > 0f) {
+            shrinkPaint.textSize = (shrinkPaint.textSize * maxWidth / measured).coerceAtLeast(13f)
+        }
+        c.drawText(full, pLeft, baselineY, shrinkPaint)
+    }
+}
+
 private fun drawRouteFooter(
     c: Canvas,
     navigation: GlassNavigationText,
@@ -1390,14 +1674,7 @@ private fun drawRouteFooter(
 
     if (arrivalFuel != null) {
         val badgeText = arrivalFuel.badgeText()
-        val (accentColor, bgColor, borderColor) = when {
-            arrivalFuel.isNegative -> if (iosLight) Triple(0xffdc2626.toInt(), 0x1adc2626.toInt(), 0x55dc2626.toInt())
-                else Triple(0xffff5252.toInt(), 0x38ff5252.toInt(), 0x88ff5252.toInt())
-            arrivalFuel.isLow -> if (iosLight) Triple(0xffd97706.toInt(), 0x1ad97706.toInt(), 0x55d97706.toInt())
-                else Triple(0xffffb74d.toInt(), 0x33ffa726.toInt(), 0x88ffa726.toInt())
-            else -> if (iosLight) Triple(0xff1b8a3e.toInt(), 0x181b8a3e.toInt(), 0x4d1b8a3e.toInt())
-                else Triple(0xffb9f6ca.toInt(), 0x264cdb78.toInt(), 0x664cdb78.toInt())
-        }
+        val (accentColor, bgColor, borderColor) = fuelStatusColors(arrivalFuel.isNegative, arrivalFuel.isLow, iosLight)
 
         val badgeTextPaint = cardTextPaint(textSize, iosLight = iosLight).apply { color = accentColor }
         val textWidth = badgeTextPaint.measureText(badgeText)

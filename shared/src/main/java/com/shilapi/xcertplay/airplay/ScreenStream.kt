@@ -103,8 +103,16 @@ class ScreenStream(private val key: ByteArray) : Closeable {
                 listener.onFrame(ScreenCodec.lengthPrefixedToAnnexB(payload, nalLengthSize))
             }
             OP_VIDEO_CONFIG -> {
+                if (body.isEmpty()) {
+                    Log.w(TAG, "video codec config skipped: empty payload")
+                    return
+                }
                 val (codec, codecData) = ScreenCodec.detectConfig(body)
                 Log.i(TAG, "video codec config codec=$codec body=${body.size} data=${codecData.size}")
+                if (codecData.isEmpty()) {
+                    Log.w(TAG, "video codec config skipped: empty codecData codec=$codec body=${body.size}")
+                    return
+                }
                 val lengthOffset = if (codec == VideoCodec.H265) 21 else 4
                 require(codecData.size > lengthOffset) { "Truncated video configuration" }
                 nalLengthSize = (codecData[lengthOffset].toInt() and 3) + 1

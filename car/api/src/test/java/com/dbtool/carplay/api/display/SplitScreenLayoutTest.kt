@@ -111,11 +111,11 @@ class SplitScreenLayoutTest {
             SplitScreenLayout.resolve(SplitScreenLayout.MODE_ONE_THIRD, swapped = false).altGlassCardMode,
         )
         assertEquals(
-            SplitScreenLayout.AltGlassCardMode.NONE,
+            SplitScreenLayout.AltGlassCardMode.COMPACT_ONE_THIRD,
             SplitScreenLayout.resolve(SplitScreenLayout.MODE_ONE_THIRD, swapped = true).altGlassCardMode,
         )
         assertEquals(
-            SplitScreenLayout.AltGlassCardMode.NONE,
+            SplitScreenLayout.AltGlassCardMode.COMPACT_ONE_THIRD,
             SplitScreenLayout.resolve(SplitScreenLayout.MODE_TWO_THIRDS, swapped = false).altGlassCardMode,
         )
         assertEquals(

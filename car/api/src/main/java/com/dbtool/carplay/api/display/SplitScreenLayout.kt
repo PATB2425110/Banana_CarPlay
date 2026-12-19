@@ -43,7 +43,7 @@ object SplitScreenLayout {
 
     enum class Stream { MAIN_110, ALT_111 }
 
-    enum class AltGlassCardMode { NONE, NAV_AND_SPEED, ALL_THREE }
+    enum class AltGlassCardMode { NONE, COMPACT_ONE_THIRD, NAV_AND_SPEED, ALL_THREE }
 
     data class Preset(
         val index: Int,
@@ -143,7 +143,8 @@ object SplitScreenLayout {
     ) {
         val altGlassCardMode: AltGlassCardMode
             get() = when {
-                !altVisible || altViewAreaIndex == VIEW_AREA_ONE_THIRD -> AltGlassCardMode.NONE
+                !altVisible -> AltGlassCardMode.NONE
+                altViewAreaIndex == VIEW_AREA_ONE_THIRD -> AltGlassCardMode.COMPACT_ONE_THIRD
                 !mainVisible -> AltGlassCardMode.ALL_THREE
                 else -> AltGlassCardMode.NAV_AND_SPEED
             }

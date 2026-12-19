@@ -72,4 +72,34 @@ class SplitScreenConfigPhysicalSizeTest {
             cluster.viewAreas.take(4).map { it.widthPhysicalMm!! to it.heightPhysicalMm!! })
         assertEquals(19, cluster.viewAreas.size)
     }
+
+    @Test
+    fun capsOnlyAltHalfAndOneThirdPhysicalReferenceTo300Mm() {
+        val settings = CarSessionSettings.default().copy(
+            splitScreenEnabled = true,
+            widthPhysicalMm = 450,
+            physicalSizeBasis = CarPhysicalSizeBasis.WIDEST_WIDTH,
+        )
+        val config = CarPlayConfigBuilder.airPlayConfig(
+            settings = settings,
+            display = display,
+            widthPixels = 1920,
+            heightPixels = 1080,
+        )
+
+        // main (110) remains un-capped at 450mm reference
+        assertEquals(450, config.main.widthPhysicalMm)
+        assertEquals(253, config.main.heightPhysicalMm)
+        assertEquals(listOf(225 to 253, 150 to 253, 300 to 253, 450 to 253),
+            config.main.viewAreas.map { it.widthPhysicalMm!! to it.heightPhysicalMm!! })
+
+        // cluster (111) caps only 1/2 (index 0) and 1/3 (index 1) to 300mm reference
+        val cluster = config.cluster!!
+        assertEquals(450, cluster.widthPhysicalMm)
+        assertEquals(253, cluster.heightPhysicalMm)
+        assertEquals(listOf(150 to 169, 100 to 169, 300 to 253, 450 to 253),
+            cluster.viewAreas.take(4).map { it.widthPhysicalMm!! to it.heightPhysicalMm!! })
+        // preset index 4 (480px) stays on 450mm reference: 450 * 480 / 1920 = 113
+        assertEquals(113 to 253, cluster.viewAreas[4].widthPhysicalMm!! to cluster.viewAreas[4].heightPhysicalMm!!)
+    }
 }
