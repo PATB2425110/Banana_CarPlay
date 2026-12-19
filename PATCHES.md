@@ -9,6 +9,12 @@
   - 现场日志（`2026-12-19 17:03:30.153` 与 `17:05:02.839`）实锤第三次跨 Dock 快速重协商时 `111` 刚 `SETUP` 即收到 `codec=H265 body=0 data=0` 空配置包，触发 `Truncated video configuration` 直接关闭整条会话并退回主页连接界面。
   - 现于 `OP_VIDEO_CONFIG` 分支跳过 `body.isEmpty()` 或 `codecData.isEmpty()` 的空包并记警告日志；非空损坏包仍保留原有 `require(codecData.size > lengthOffset)` 校验。
 - **分屏 `1/3` 沉浸卡片与布局调整**（随本次 `ead9247` 一并合入：`SplitScreenLayout.kt`、`SplitScreenLayoutTest.kt`、`CarPlayScreen.kt`、`ImmersiveGlassCardLayout.kt`、`ImmersiveGlassCards.kt`、`ImmersiveGlassCardsTest.kt`）。
+- **追加调整（`1/3` 卡片与安全区）**：
+  - `GlassOneThirdCardLayout`：`CIRCLE_LEFT` `60 → 20`、`NAV_LEFT` `230 → 190`、`NAV_WIDTH` `350 → 430`（`640px` 区域内左右对称 `20px` 边距，卡间距 `35px`、内边距 `PADDING_H = 24f` 保持不变）。
+  - `drawOneThirdCompactNavCard`：内部图标与文字适度放大（电池 `0.58f → 0.68f` / `20f → 22f`，油量胶囊图标 `15f → 18f` / 高 `26f → 30f` / 字 `18f → 20f`，底部到达与续航文字 `18f → 20f`）。
+  - 浅色模式（`iosLight`）实时速度中心点与光晕中心由 `Color.WHITE` 改为同色 `Color.rgb(0, 122, 255)`（`#007AFF`）。
+  - `SplitScreenLayout.ALT_PRESETS` 中 `VIEW_AREA_ONE_THIRD`（`640×1080`）安全区改为 `safeTop = 207, safeBottom = 128`（`safeHeight = 745`）。
+  - Release 最新产物：`AppleCarPlay-2.1.3-389-202612192000.apk`（`BUILD SUCCESSFUL in 1m 10s`）。
 - **版本与出包**：`car/app/version.properties` 设为 `2.1.3 (389)`；`:car:app:assembleRelease -PallowRelease=true --no-configuration-cache` 构建成功（`BUILD SUCCESSFUL in 47s`），产物 `AppleCarPlay-2.1.3-389-202612191903.apk`。
 - **已知边界**：跨 Dock 模式组（`{1/2, 1/3} ↔ {2/3, 全屏}`）切换仍需 `renegotiateAirPlaySessions()` 重建 AirPlay 会话，音频会暂停；`SplitScreenConfigPhysicalSizeTest` 在当前 `D:\源码\CarPlay` 中文路径下因 Gradle 测试 worker 报 `ClassNotFoundException` 未能直接跑出 PASS（编译与 Release 打包均通过）。
 

@@ -286,17 +286,17 @@ class ImmersiveGlassCardsTest {
 
     @Test fun oneThirdCompactLayoutFits640WidthWithSymmetricMarginsAndCenteredProgress() {
         with(GlassOneThirdCardLayout) {
-            assertEquals(ImmersiveGlassCardLayout.LEFT, CIRCLE_LEFT)
+            assertEquals(20, CIRCLE_LEFT)
             assertEquals(ImmersiveGlassCardLayout.TOP, CIRCLE_TOP)
             assertEquals(135, CIRCLE_DIAMETER)
             assertEquals(ImmersiveGlassCardLayout.GAP, NAV_LEFT - (CIRCLE_LEFT + CIRCLE_DIAMETER))
-            assertEquals(230, NAV_LEFT)
-            assertEquals(350, NAV_WIDTH)
+            assertEquals(190, NAV_LEFT)
+            assertEquals(430, NAV_WIDTH)
             assertEquals(135, NAV_HEIGHT)
             assertEquals(640 - (NAV_LEFT + NAV_WIDTH), CIRCLE_LEFT)
             assertEquals(67.5f, PROGRESS_CENTER_Y, 0f)
             assertEquals(38f, CORNER_RADIUS, 0f)
-            assertFalse(canFit(579, 1080))
+            assertFalse(canFit(619, 1080))
             assertTrue(canFit(640, 1080))
         }
     }

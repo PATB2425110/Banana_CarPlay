@@ -105,14 +105,14 @@ internal object GlassSpeedCardLayout {
     fun numberLeft(inkLeft: Int, inkRight: Int): Float = CENTER - (inkLeft + inkRight) / 2f
 }
 
-/** 1/3 split layout (640px wide): 135x135 circular gear/fuel card on left + 350x135 compact progress card on right. */
+/** 1/3 split layout (640px wide): 135x135 circular gear/fuel card at x=20 + 430x135 compact progress card at x=190 (20px margins). */
 internal object GlassOneThirdCardLayout {
-    const val CIRCLE_LEFT = ImmersiveGlassCardLayout.LEFT
+    const val CIRCLE_LEFT = 20
     const val CIRCLE_TOP = ImmersiveGlassCardLayout.TOP
     const val CIRCLE_DIAMETER = GlassSpeedCardLayout.DIAMETER
     const val NAV_LEFT = CIRCLE_LEFT + CIRCLE_DIAMETER + ImmersiveGlassCardLayout.GAP
     const val NAV_TOP = ImmersiveGlassCardLayout.TOP
-    const val NAV_WIDTH = 350
+    const val NAV_WIDTH = 430
     const val NAV_HEIGHT = CIRCLE_DIAMETER
     const val CORNER_RADIUS = 38f
     const val PADDING_H = 24f

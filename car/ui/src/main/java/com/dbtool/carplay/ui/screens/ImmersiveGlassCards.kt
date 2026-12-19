@@ -833,8 +833,8 @@ private fun drawSpeedTopSweepGlow(
         haloRadius,
         if (iosLight) {
             intArrayOf(
-                Color.WHITE,
-                Color.argb(190, 120, 190, 255),
+                Color.rgb(0, 122, 255),
+                Color.argb(190, 0, 122, 255),
                 Color.argb(85, 0, 122, 255),
                 Color.argb(0, 0, 122, 255),
             )
@@ -851,7 +851,7 @@ private fun drawSpeedTopSweepGlow(
     )
     c.drawCircle(hx, hy, haloRadius, dotPaint)
     dotPaint.shader = null
-    dotPaint.color = Color.WHITE
+    dotPaint.color = if (iosLight) Color.rgb(0, 122, 255) else Color.WHITE
     c.drawCircle(hx, hy, 2.6f, dotPaint)
 }
 
@@ -1532,7 +1532,7 @@ private fun drawOneThirdCompactNavCard(
     val topCenterY = GlassOneThirdCardLayout.TOP_ROW_CENTER_Y
 
     // 左上角：手机电池图标 + 百分比
-    val batteryScale = 0.58f
+    val batteryScale = 0.68f
     val batterySave = c.save()
     c.translate(pLeft, topCenterY)
     c.scale(batteryScale, batteryScale)
@@ -1545,7 +1545,7 @@ private fun drawOneThirdCompactNavCard(
         iosLight && model.phoneChargingState != 1 && (model.phonePowerLevel ?: 100) >= 20 -> IOS_DARK_INK
         else -> glassPhonePowerColor(model.phonePowerLevel, model.phoneChargingState)
     }
-    val pctPaint = cardTextPaint(20f, iosLight = iosLight).apply { color = batteryColor }
+    val pctPaint = cardTextPaint(22f, iosLight = iosLight).apply { color = batteryColor }
     val pctInk = Rect()
     pctPaint.getTextBounds(batteryText, 0, batteryText.length, pctInk)
     val batteryWidth = (GlassPhoneStatusLayout.BATTERY_WIDTH + GlassPhoneStatusLayout.BATTERY_TERMINAL_EXTENT) * batteryScale
@@ -1565,13 +1565,13 @@ private fun drawOneThirdCompactNavCard(
     } else {
         fuelStatusColors(isNegative = fuelPercent <= 10, isLow = fuelPercent <= 25, iosLight = iosLight)
     }
-    val fuelTextPaint = cardTextPaint(18f, iosLight = iosLight).apply { color = fuelAccent }
+    val fuelTextPaint = cardTextPaint(20f, iosLight = iosLight).apply { color = fuelAccent }
     val fuelTextWidth = fuelTextPaint.measureText(fuelBadgeText)
-    val fuelIconSize = 15f
+    val fuelIconSize = 18f
     val fuelIconGap = 5f
     val fuelPadH = 10f
     val fuelBadgeWidth = fuelPadH + fuelIconSize + fuelIconGap + fuelTextWidth + fuelPadH
-    val fuelBadgeHeight = 26f
+    val fuelBadgeHeight = 30f
     val fuelBadgeLeft = pRight - fuelBadgeWidth
     val fuelBadgeRect = RectF(fuelBadgeLeft, topCenterY - fuelBadgeHeight / 2f, pRight, topCenterY + fuelBadgeHeight / 2f)
     val fuelBadgeRadius = fuelBadgeHeight / 2f
@@ -1622,7 +1622,7 @@ private fun drawOneThirdCompactNavCard(
 
     // 底部：原版格式「12:30到达 · 8.3km · 24分」+ 右侧纯文本「到达时：128km」
     val baselineY = GlassOneThirdCardLayout.FOOTER_BASELINE_Y
-    val footerSize = 18f
+    val footerSize = 20f
     var leftMaxRight = pRight
     if (arrivalFuel != null) {
         val (accentColor, _, _) = fuelStatusColors(arrivalFuel.isNegative, arrivalFuel.isLow, iosLight)

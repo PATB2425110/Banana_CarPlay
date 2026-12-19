@@ -63,7 +63,7 @@ object SplitScreenLayout {
     /** Presets for stream 111: core split ratios (0..3) plus fine 80px drag steps (4..18) for smooth real-time safeArea updates. */
     val ALT_PRESETS: List<Preset> = listOf(
         Preset(VIEW_AREA_HALF, 960),
-        Preset(VIEW_AREA_ONE_THIRD, 640),
+        Preset(VIEW_AREA_ONE_THIRD, 640, safeTop = 207, safeBottom = SAFE_BOTTOM),
         Preset(VIEW_AREA_TWO_THIRDS, 1280),
         Preset(VIEW_AREA_FULL, 1920),
         Preset(4, 480),
