@@ -1,4 +1,4 @@
-> **DBPlay 2.1 (387)**：基于 DBPLAY 持续迭代，支持主屏 110/111 分屏（重连版 / 丝滑版）、iOS Liquid Glass 液态玻璃沉浸卡片（3D 双波面液态油量、动态车速光弧、歌词左右滚动、日夜自适应高分实时模糊）、原车仪表卡片踏板推送与诊断模拟调试。详细改动记录见 [PATCHES.md](PATCHES.md)。以下为继承的上游项目介绍。
+> **DBPlay 2.1.3 (389)**：基于 DBPLAY 持续迭代，支持主屏 110/111 分屏（重连版 / 丝滑版）、iOS Liquid Glass 液态玻璃沉浸卡片（3D 双波面液态油量、动态车速光弧、歌词左右滚动、日夜自适应高分实时模糊）、原车仪表卡片踏板推送与诊断模拟调试；2.1.3 起 111 分屏 `1/2`、`1/3` 物理基准限宽 300mm 并跳过空视频配置包防止重协商异常断连。详细改动记录见 [PATCHES.md](PATCHES.md)。以下为继承的上游项目介绍。
 
 <div align="center">
   <img src="https://raw.githubusercontent.com/shilapi/xcertplay/refs/heads/master/asset/xcertplay_small.png" width="180" height="180" alt="xcertplay icon" />

@@ -1,5 +1,17 @@
 # 对上游的改动登记（Patch Ledger）
 
+## 2026-12-19：DBPlay 2.1.3 (389) 111 分屏物理基准限宽、空视频配置包防断连与分屏卡片适配
+
+- **111（沉浸/副屏）仅 `1/2` 与 `1/3` 物理基准限宽 300mm**（`CarPlayConfigBuilder.kt`、`SplitScreenConfigPhysicalSizeTest.kt`）：
+  - 新增 `SPLIT_ALT_COMPACT_MAX_REFERENCE_MM = 300`，在 `toSplitAirPlayViewAreas()` 中仅对 `111` 的 `VIEW_AREA_HALF`（index 0，`960×1080`）和 `VIEW_AREA_ONE_THIRD`（index 1，`640×1080`）将计算物理尺寸时的参考基准 `referenceMm` 限制在 `300mm`（例如设置 `450mm` 时，`1/2` 由 `225×253` 变为 `150×169`，`1/3` 由 `150×253` 变为 `100×169`）。
+  - `111` 的 `2/3`、`full`、其他拖动档位（`4..18`）以及主屏 `110` 均保持原设置不变。
+- **跳过空 `OP_VIDEO_CONFIG` 防止重协商打死会话退回主页**（`ScreenStream.kt`）：
+  - 现场日志（`2026-12-19 17:03:30.153` 与 `17:05:02.839`）实锤第三次跨 Dock 快速重协商时 `111` 刚 `SETUP` 即收到 `codec=H265 body=0 data=0` 空配置包，触发 `Truncated video configuration` 直接关闭整条会话并退回主页连接界面。
+  - 现于 `OP_VIDEO_CONFIG` 分支跳过 `body.isEmpty()` 或 `codecData.isEmpty()` 的空包并记警告日志；非空损坏包仍保留原有 `require(codecData.size > lengthOffset)` 校验。
+- **分屏 `1/3` 沉浸卡片与布局调整**（随本次 `ead9247` 一并合入：`SplitScreenLayout.kt`、`SplitScreenLayoutTest.kt`、`CarPlayScreen.kt`、`ImmersiveGlassCardLayout.kt`、`ImmersiveGlassCards.kt`、`ImmersiveGlassCardsTest.kt`）。
+- **版本与出包**：`car/app/version.properties` 设为 `2.1.3 (389)`；`:car:app:assembleRelease -PallowRelease=true --no-configuration-cache` 构建成功（`BUILD SUCCESSFUL in 47s`），产物 `AppleCarPlay-2.1.3-389-202612191903.apk`。
+- **已知边界**：跨 Dock 模式组（`{1/2, 1/3} ↔ {2/3, 全屏}`）切换仍需 `renegotiateAirPlaySessions()` 重建 AirPlay 会话，音频会暂停；`SplitScreenConfigPhysicalSizeTest` 在当前 `D:\源码\CarPlay` 中文路径下因 Gradle 测试 worker 报 `ClassNotFoundException` 未能直接跑出 PASS（编译与 Release 打包均通过）。
+
 ## 2026-12-16：DBPlay 2.1 (387) 全量功能迭代与视觉/稳定性重构
 
 - **分屏双模式与零断音重连架构**（`SplitScreenLayout.kt`、`CarPlayConfigBuilder.kt`、`CarPlayScreen.kt`）：
