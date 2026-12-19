@@ -11,7 +11,7 @@
 - **分屏 `1/3` 沉浸卡片与布局调整**（随本次 `ead9247` 一并合入：`SplitScreenLayout.kt`、`SplitScreenLayoutTest.kt`、`CarPlayScreen.kt`、`ImmersiveGlassCardLayout.kt`、`ImmersiveGlassCards.kt`、`ImmersiveGlassCardsTest.kt`）。
 - **修正 iAP2 车辆状态 `0xA100/0xA101` 与 `0x1D01 [21]` 完整参数 ID 对齐**（`Iap2Endpoint.kt`、`Iap2IdentificationClient.kt`、`Iap2VehicleStatusClient.kt`、`CarVehicleStatusSource.kt`、`UpstreamVehicleStatusBridge.kt`及单测）：
   - 对齐 iAP2 `VehicleStatus` 协议表：声明与收发均使用 `3=Range (u16, km)`、`4=OutsideTemperature (i16, 0.1°C)`、`5=InsideTemperature (i16, 0.1°C)`、`6=RangeWarning (u8, 0/1)`、`9=RangeGasoline (u16, km)`、`31=MaxRangeGasoline (u16, km)`，移除保留位 `2` 与 `NightMode`（夜间模式继续走 AirPlay `setNightMode`）。
-  - 吉利平台已有 `FUEL_RANGE`（`31062/31063`）、`OUTSIDE_TEMPERATURE`（`30634/30635`，整数 °C `×10` 编码）、`LOW_FUEL_WARNING`（`31021`）会直接上报 `[3]`、`[4]`、`[6]`、`[9]`；`InsideTemperature [5]` 与 `MaxRangeGasoline [31]` 已打通全链路契约，在无已验证原车信号前保持 `null` 安全省略、不伪造 `0`。
+  - 吉利平台已有 `FUEL_RANGE`（`31062/31063`）、`OUTSIDE_TEMPERATURE`（`30634/30635`，整数 °C `×10` 编码）、`LOW_FUEL_WARNING`（`31021`）会直接上报 `[3]`、`[4]`、`[6]`、`[9]`（`requireFuelAvailability = false`）；`InsideTemperature [5]` 已通过 `GeelyFuelVehicleStatusSource` 反射读取 XUI `ISensor.getSensorLatestValue(0x100c00)`（过滤 `(-40°C, 90°C)` 且排除 `0.0f` 未就绪值，不碰 `Customize`）；`MaxRangeGasoline [31]` 已打通全链路契约，在无已验证原车信号前保持 `null` 安全省略、不伪造 `0`。
 - **追加调整（`1/3` 卡片与安全区）**：
   - `GlassOneThirdCardLayout`：`CIRCLE_LEFT` `60 → 20`、`NAV_LEFT` `230 → 190`、`NAV_WIDTH` `350 → 430`（`640px` 区域内左右对称 `20px` 边距，卡间距 `35px`、内边距 `PADDING_H = 24f` 保持不变）。
   - `drawOneThirdCompactNavCard`：内部图标与文字适度放大（电池 `0.58f → 0.68f` / `20f → 22f`，油量胶囊向右锚定并向左自然拉宽、图标 `15f → 24f` / 高 `26f → 30f` / 字 `18f → 22f` / 间距 `6f` / 左右内距 `12f`，底部到达与续航文字 `18f → 20f`）。
