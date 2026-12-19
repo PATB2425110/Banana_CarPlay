@@ -11,7 +11,7 @@
 - **分屏 `1/3` 沉浸卡片与布局调整**（随本次 `ead9247` 一并合入：`SplitScreenLayout.kt`、`SplitScreenLayoutTest.kt`、`CarPlayScreen.kt`、`ImmersiveGlassCardLayout.kt`、`ImmersiveGlassCards.kt`、`ImmersiveGlassCardsTest.kt`）。
 - **追加调整（`1/3` 卡片与安全区）**：
   - `GlassOneThirdCardLayout`：`CIRCLE_LEFT` `60 → 20`、`NAV_LEFT` `230 → 190`、`NAV_WIDTH` `350 → 430`（`640px` 区域内左右对称 `20px` 边距，卡间距 `35px`、内边距 `PADDING_H = 24f` 保持不变）。
-  - `drawOneThirdCompactNavCard`：内部图标与文字适度放大（电池 `0.58f → 0.68f` / `20f → 22f`，油量胶囊图标 `15f → 18f` / 高 `26f → 30f` / 字 `18f → 20f`，底部到达与续航文字 `18f → 20f`）。
+  - `drawOneThirdCompactNavCard`：内部图标与文字适度放大（电池 `0.58f → 0.68f` / `20f → 22f`，油量胶囊向右锚定并向左自然拉宽、图标 `15f → 24f` / 高 `26f → 30f` / 字 `18f → 22f` / 间距 `6f` / 左右内距 `12f`，底部到达与续航文字 `18f → 20f`）。
   - 浅色模式（`iosLight`）实时速度中心点与光晕中心由 `Color.WHITE` 改为同色 `Color.rgb(0, 122, 255)`（`#007AFF`）。
   - `SplitScreenLayout.ALT_PRESETS` 中 `VIEW_AREA_ONE_THIRD`（`640×1080`）安全区改为 `safeTop = 207, safeBottom = 128`（`safeHeight = 745`）。
   - Release 最新产物：`AppleCarPlay-2.1.3-389-202612192000.apk`（`BUILD SUCCESSFUL in 1m 10s`）。

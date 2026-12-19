@@ -1565,11 +1565,11 @@ private fun drawOneThirdCompactNavCard(
     } else {
         fuelStatusColors(isNegative = fuelPercent <= 10, isLow = fuelPercent <= 25, iosLight = iosLight)
     }
-    val fuelTextPaint = cardTextPaint(20f, iosLight = iosLight).apply { color = fuelAccent }
+    val fuelTextPaint = cardTextPaint(22f, iosLight = iosLight).apply { color = fuelAccent }
     val fuelTextWidth = fuelTextPaint.measureText(fuelBadgeText)
-    val fuelIconSize = 18f
-    val fuelIconGap = 5f
-    val fuelPadH = 10f
+    val fuelIconSize = 24f
+    val fuelIconGap = 6f
+    val fuelPadH = 12f
     val fuelBadgeWidth = fuelPadH + fuelIconSize + fuelIconGap + fuelTextWidth + fuelPadH
     val fuelBadgeHeight = 30f
     val fuelBadgeLeft = pRight - fuelBadgeWidth
