@@ -323,9 +323,9 @@ internal class OneOsKeyInputBridge(
                     TX_ON_SHORT_CLICK -> {
                         val keyCode = data.readInt()
                         val repeat = data.readInt()
-                        // 短按 = 一次完整的按下，action 固定按 DOWN 处理，
-                        // 不沿用 DBTOOL2.0 里那个来源不明的常量 1。
-                        dispatch(keyCode, ACTION_DOWN, repeat)
+                        // 与 carplaybox_v32 保持一致：仅消费不分发，避免慢按/延迟超过 350ms
+                        // 时与 onKeyCodeEvent(ACTION_DOWN) 叠加触发二次切歌或暂停后又播放。
+                        Log.d(TAG, "IInputListener onShortClick key=$keyCode repeat=$repeat（仅消费，不重复分发）")
                         true
                     }
 

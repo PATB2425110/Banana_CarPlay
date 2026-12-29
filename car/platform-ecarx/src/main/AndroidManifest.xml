@@ -22,4 +22,12 @@
         <package android:name="com.geely.online.service" />
     </queries>
 
+    <application>
+        <provider
+            android:name="com.dbtool.carplay.ecarx.media.CoverContentProvider"
+            android:authorities="${applicationId}.cover"
+            android:exported="true"
+            android:grantUriPermissions="true" />
+    </application>
+
 </manifest>

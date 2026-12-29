@@ -73,3 +73,38 @@ enum class CarMediaControlCommand(val wireValue: String) {
         }
     }
 }
+
+/**
+ * Shared dedup gate between OneOS steering-wheel HID forwarding and
+ * `MediaControlReceiver` broadcasts so a single physical button press
+ * that fires both channels cannot skip two tracks or toggle twice.
+ */
+object CarMediaCommandGate {
+    const val DEFAULT_WINDOW_MILLIS = 500L
+
+    @Volatile
+    private var lastCommand: CarMediaControlCommand? = null
+
+    @Volatile
+    private var lastAtMillis: Long = 0L
+
+    @Synchronized
+    fun allow(
+        command: CarMediaControlCommand,
+        nowMillis: Long = System.currentTimeMillis(),
+        windowMillis: Long = DEFAULT_WINDOW_MILLIS,
+    ): Boolean {
+        if (lastCommand == command && windowMillis > 0L && nowMillis - lastAtMillis in 0 until windowMillis) {
+            return false
+        }
+        lastCommand = command
+        lastAtMillis = nowMillis
+        return true
+    }
+
+    @Synchronized
+    fun reset() {
+        lastCommand = null
+        lastAtMillis = 0L
+    }
+}

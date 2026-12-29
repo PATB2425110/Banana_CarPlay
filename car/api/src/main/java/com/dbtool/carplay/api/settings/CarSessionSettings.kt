@@ -1452,7 +1452,7 @@ data class CarSessionSettings(
      * 关掉只影响"转发"：方控事件照常采集，UI 的 [com.dbtool.carplay.api.session.CarSessionEvent.InputReceived]
      * 也照常发出，只是不再驱动 CarPlay。
      */
-    val forwardSteeringWheelToCarPlay: Boolean = true,
+    val forwardSteeringWheelToCarPlay: Boolean = false,
 
     /**
      * 是否把"正在播放"上报给车机媒体中心（卡片 / dock / **仪表盘**）。

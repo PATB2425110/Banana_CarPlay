@@ -1060,6 +1060,18 @@ class CarPlaySessionBridge(
         val intent = CarKeyHidMap.planFor(event.key, event.action, event.source, isPlaying)
             ?: return false
         val session = airPlaySession ?: return false
+        val gateCmd = when (event.key) {
+            com.dbtool.carplay.api.input.CarKey.NEXT -> com.dbtool.carplay.api.media.CarMediaControlCommand.NEXT
+            com.dbtool.carplay.api.input.CarKey.PREVIOUS -> com.dbtool.carplay.api.media.CarMediaControlCommand.PREVIOUS
+            com.dbtool.carplay.api.input.CarKey.PLAY_PAUSE ->
+                if (isPlaying == true) com.dbtool.carplay.api.media.CarMediaControlCommand.PAUSE
+                else com.dbtool.carplay.api.media.CarMediaControlCommand.PLAY
+            else -> null
+        }
+        if (gateCmd != null && !com.dbtool.carplay.api.media.CarMediaCommandGate.allow(gateCmd)) {
+            platform.diagnostics.log(TAG, "steering wheel dedup skipped: key=${event.key} cmd=$gateCmd")
+            return true
+        }
         return try {
             when (intent) {
                 is CarKeyHidMap.Intent.Media -> session.sendMedia(intent.index)

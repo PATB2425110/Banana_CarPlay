@@ -94,6 +94,7 @@ object CarSettingsReconnectPolicy {
         "immersiveGlassTransparency",
         "splitScreenMode",
         "splitScreenSwapped",
+        "splitWrapOverlapEnabled",
     )
 
     /**
@@ -131,6 +132,7 @@ object CarSettingsReconnectPolicy {
             immersiveGlassTransparency = previous.immersiveGlassTransparency,
             splitScreenMode = previous.splitScreenMode,
             splitScreenSwapped = previous.splitScreenSwapped,
+            splitWrapOverlapEnabled = previous.splitWrapOverlapEnabled,
         )
         return flattened != previous
     }

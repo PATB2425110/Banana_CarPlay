@@ -2141,8 +2141,6 @@ private fun VehicleSection(
     }
     AudioSection(draft, update, model)
     Spacer(Modifier.size(CarTheme.dimens.spaceL))
-    InputSection(draft, update)
-    Spacer(Modifier.size(CarTheme.dimens.spaceL))
     LocationSection(draft, update)
     VehicleReadSafetySection(onReconnect = { actions.applySettings(draft, reconnect = true) })
 }
@@ -4190,11 +4188,10 @@ private fun summaryVehicle(s: CarSessionSettings): String {
     val on = buildList {
         if (s.advancedAudioChannelMapping) add("通道映射")
         if (s.microphone) add("麦克风")
-        if (s.forwardSteeringWheelToCarPlay) add("方控")
         if (s.reportMediaCardToCar) add("媒体卡片")
         if (s.locationReporting) add("定位")
     }
-    return if (on.isEmpty()) "音频 · 方控 · 媒体卡片 · 定位 · 全部关闭"
+    return if (on.isEmpty()) "音频 · 媒体卡片 · 定位 · 全部关闭"
     else "已开启：" + on.joinToString("、")
 }
 

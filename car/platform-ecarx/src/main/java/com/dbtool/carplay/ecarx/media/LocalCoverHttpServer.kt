@@ -9,6 +9,8 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import javax.net.ssl.SSLServerSocket
+import javax.net.ssl.SSLSocket
 
 /**
  * 内嵌 HTTP 服务器 —— 把当前封面以 `http://127.0.0.1:<port>/cover.jpg` 暴露出去。
@@ -46,10 +48,19 @@ internal class LocalCoverHttpServer {
     private var serverSocket: ServerSocket? = null
 
     @Volatile
+    private var tlsServerSocket: SSLServerSocket? = null
+
+    @Volatile
     private var port: Int = -1
 
     @Volatile
+    private var tlsPort: Int = -1
+
+    @Volatile
     private var acceptThread: Thread? = null
+
+    @Volatile
+    private var tlsAcceptThread: Thread? = null
 
     /**
      * 启动服务器，监听 `127.0.0.1` 上的随机端口。
@@ -85,14 +96,20 @@ internal class LocalCoverHttpServer {
         running.set(false)
         runCatching { serverSocket?.close() }
         serverSocket = null
+        runCatching { tlsServerSocket?.close() }
+        tlsServerSocket = null
         port = -1
+        tlsPort = -1
         acceptThread = null
+        tlsAcceptThread = null
         currentCover.set(null)
     }
 
-    /** 当前封面 URL；未启动返回 null。 */
+    /** 当前封面 URL；未启动或尚未写入任何封面字节时返回 null（避免提前广播 `?v=0` 空地址触发重试风暴）。 */
     fun coverUrl(tag: String): String? {
         if (!running.get() || port <= 0) return null
+        val bytes = currentCover.get()
+        if (bytes == null || bytes.isEmpty()) return null
         return "http://$LOOPBACK:$port$COVER_PATH?v=$tag"
     }
 
@@ -138,35 +155,14 @@ internal class LocalCoverHttpServer {
         try {
             client.soTimeout = SOCKET_TIMEOUT_MILLIS
             // 先偷看请求头再原样退回去：TLS ClientHello 与明文 HTTP 都只碰
-            // 最前面这几个字节，协议处理逻辑完全不变。
+            // 最前面这几个字节。
             val input = PushbackInputStream(client.inputStream, HEAD_PEEK_BYTES)
-            logConnection(client, input)
-            val requestLine = readLine(input)
-            if (requestLine == null) {
-                client.close()
+            val peek = peekConnection(client, input)
+            if (peek.isTls) {
+                relayToTlsLoopback(client, input, peek.bytes, peek.count)
                 return
             }
-            // 丢掉剩下的请求头（读到空行为止）。
-            while (true) {
-                val line = readLine(input)
-                if (line == null || line.isEmpty()) break
-            }
-            if (requestLine.startsWith("GET $COVER_PATH") || requestLine.startsWith("GET /cover")) {
-                val bytes = currentCover.get()
-                if (bytes == null || bytes.isEmpty()) {
-                    writeAndClose(client, RESPONSE_503)
-                    return
-                }
-                val header = String.format(RESPONSE_200_TEMPLATE, bytes.size)
-                val out = client.outputStream
-                out.write(header.toByteArray(Charsets.UTF_8))
-                out.write(bytes)
-                out.flush()
-                Log.d(TAG, "200 OK $COVER_PATH（${bytes.size} 字节）")
-            } else {
-                writeAndClose(client, RESPONSE_404)
-                Log.d(TAG, "404 Not Found：$requestLine")
-            }
+            handleHttpStream(client, input, viaTls = false)
         } catch (error: Throwable) {
             Log.w(TAG, "处理请求异常：$error")
         } finally {
@@ -175,19 +171,166 @@ internal class LocalCoverHttpServer {
     }
 
     /**
+     * 通过内部回环 `SSLServerSocket` 完成 TLS 握手。
+     *
+     * 直接把 `PushbackInputStream` 包给 Android 9（Conscrypt）的
+     * `SSLSocketFactory.createSocket(Socket, ...)` 容易因为底层直接读 fd 而丢失已偷看字节；
+     * 改为把 `head[0..count)` 与后续字节转发到本机随机端口上的 `SSLServerSocket`，
+     * 兼容 API 28～36 与桌面 JVM。
+     */
+    private fun relayToTlsLoopback(
+        client: Socket,
+        clientInput: InputStream,
+        peeked: ByteArray,
+        peekedCount: Int,
+    ) {
+        val targetPort = ensureTlsLoopbackServer()
+        if (targetPort <= 0) {
+            Log.w(TAG, "TLS 回环服务不可用，放弃本次 HTTPS 连接")
+            return
+        }
+        val upstream = try {
+            Socket(LOOPBACK, targetPort).apply {
+                soTimeout = TLS_RELAY_TIMEOUT_MILLIS
+                tcpNoDelay = true
+            }
+        } catch (error: Throwable) {
+            Log.w(TAG, "连接内部 TLS 回环端口失败：$error")
+            return
+        }
+        try {
+            client.soTimeout = TLS_RELAY_TIMEOUT_MILLIS
+            val upOut = upstream.getOutputStream()
+            if (peekedCount > 0) {
+                upOut.write(peeked, 0, peekedCount)
+                upOut.flush()
+            }
+            val downPump = Thread({
+                copyQuietly(upstream.getInputStream(), client.getOutputStream())
+                runCatching { client.shutdownOutput() }
+            }, "dbplay-cover-tls-down").apply {
+                isDaemon = true
+                start()
+            }
+            copyQuietly(clientInput, upOut)
+            runCatching { upstream.shutdownOutput() }
+            downPump.join(TLS_RELAY_TIMEOUT_MILLIS.toLong())
+        } catch (error: Throwable) {
+            Log.w(TAG, "TLS 中继异常：$error")
+        } finally {
+            runCatching { upstream.close() }
+        }
+    }
+
+    @Synchronized
+    private fun ensureTlsLoopbackServer(): Int {
+        if (!running.get()) return -1
+        if (tlsPort > 0 && tlsServerSocket?.isClosed == false) return tlsPort
+        return try {
+            val server = LocalCoverTlsSupport.createLoopbackServerSocket(BACKLOG)
+            tlsServerSocket = server
+            tlsPort = server.localPort
+            Log.i(TAG, "封面 TLS 回环服务已启动：127.0.0.1:$tlsPort")
+            tlsAcceptThread = Thread({ tlsAcceptLoop(server) }, "dbplay-cover-tls-accept").apply {
+                isDaemon = true
+                start()
+            }
+            tlsPort
+        } catch (error: Throwable) {
+            Log.w(TAG, "封面 TLS 回环服务启动失败：$error")
+            tlsPort = -1
+            -1
+        }
+    }
+
+    private fun tlsAcceptLoop(server: SSLServerSocket) {
+        while (running.get()) {
+            val sslClient = try {
+                server.accept() as SSLSocket
+            } catch (error: Throwable) {
+                if (running.get()) Log.w(TAG, "TLS accept 失败：$error")
+                return
+            }
+            Thread({ handleTlsClient(sslClient) }, "dbplay-cover-tls-conn").apply {
+                isDaemon = true
+                start()
+            }
+        }
+    }
+
+    private fun handleTlsClient(sslClient: SSLSocket) {
+        try {
+            sslClient.soTimeout = SOCKET_TIMEOUT_MILLIS
+            sslClient.startHandshake()
+            Log.i(TAG, "TLS 握手成功：protocol=${sslClient.session.protocol} cipher=${sslClient.session.cipherSuite}")
+            handleHttpStream(sslClient, sslClient.inputStream, viaTls = true)
+        } catch (error: Throwable) {
+            Log.w(TAG, "TLS 握手/请求失败：$error")
+        } finally {
+            runCatching { sslClient.close() }
+        }
+    }
+
+    private fun handleHttpStream(client: Socket, input: InputStream, viaTls: Boolean) {
+        val requestLine = readLine(input) ?: return
+        var userAgent = ""
+        while (true) {
+            val line = readLine(input)
+            if (line == null || line.isEmpty()) break
+            if (line.startsWith("User-Agent:", ignoreCase = true)) {
+                userAgent = line.substringAfter(':').trim()
+            }
+        }
+        val scheme = if (viaTls) "HTTPS" else "HTTP"
+        if (requestLine.startsWith("GET $COVER_PATH") || requestLine.startsWith("GET /cover")) {
+            val bytes = currentCover.get()
+            if (bytes == null || bytes.isEmpty()) {
+                writeAndClose(client, RESPONSE_503)
+                Log.d(TAG, "$scheme 503 $requestLine ua=$userAgent")
+                return
+            }
+            val header = String.format(RESPONSE_200_TEMPLATE, bytes.size)
+            val out = client.outputStream
+            out.write(header.toByteArray(Charsets.UTF_8))
+            out.write(bytes)
+            out.flush()
+            Log.i(TAG, "$scheme 200 OK $requestLine（${bytes.size} 字节）ua=$userAgent")
+        } else {
+            writeAndClose(client, RESPONSE_404)
+            Log.d(TAG, "$scheme 404 Not Found：$requestLine ua=$userAgent")
+        }
+    }
+
+    private fun copyQuietly(input: InputStream, output: OutputStream) {
+        val buffer = ByteArray(4096)
+        try {
+            while (true) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                output.write(buffer, 0, read)
+                output.flush()
+            }
+        } catch (_: Throwable) {
+            // 任一侧断开属于正常结束。
+        }
+    }
+
+    private data class PeekResult(val isTls: Boolean, val bytes: ByteArray, val count: Int)
+
+    /**
      * 每个连接打一行（取证用）：来源、是否像 TLS、请求头前 16 字节 hex。
      *
-     * 只读 `available()` 允许的字节并全部 unread，不阻塞等满 40 字节，
-     * 因此不会改变「客户端发多少就读多少」的既有行为。
+     * 只读 `available()` 允许的字节并全部 unread（TLS 时由 [relayToTlsLoopback] 直接发送），
+     * 不阻塞等满 40 字节，因此不会改变「客户端发多少就读多少」的既有行为。
      */
-    private fun logConnection(client: Socket, input: PushbackInputStream) {
+    private fun peekConnection(client: Socket, input: PushbackInputStream): PeekResult {
         val head = ByteArray(HEAD_PEEK_BYTES)
         var count = 0
         try {
             val first = input.read(head, 0, 1)
             if (first <= 0) {
                 Log.i(TAG, "封面连接：src=${client.inetAddress.hostAddress}:${client.port} tls=false head= ascii=")
-                return
+                return PeekResult(isTls = false, bytes = head, count = 0)
             }
             count = first
             while (count < HEAD_PEEK_BYTES && input.available() > 0) {
@@ -198,12 +341,14 @@ internal class LocalCoverHttpServer {
         } catch (error: Throwable) {
             // 偷看失败不影响后面的正常读取路径。
             Log.i(TAG, "封面连接：src=${client.inetAddress.hostAddress}:${client.port} tls=false head= ascii=（读取异常：$error）")
-            return
-        } finally {
             if (count > 0) runCatching { input.unread(head, 0, count) }
+            return PeekResult(isTls = false, bytes = head, count = count)
         }
 
         val tls = count >= 2 && head[0] == TLS_RECORD_HANDSHAKE && head[1] == TLS_VERSION_MAJOR
+        if (!tls && count > 0) {
+            runCatching { input.unread(head, 0, count) }
+        }
         Log.i(
             TAG,
             "封面连接：src=${client.inetAddress.hostAddress}:${client.port} tls=$tls " +
@@ -213,6 +358,7 @@ internal class LocalCoverHttpServer {
         // 放连接线程里做，且内部有 pid 数/耗时上限；解析不到就是 unknown。
         val peer = runCatching { LoopbackPeerLookup.resolve(client.port) }.getOrNull()
         Log.i(TAG, if (peer != null) "封面连接对端：$peer" else "封面连接对端：peer=unknown")
+        return PeekResult(isTls = tls, bytes = head, count = count)
     }
 
     private fun hexOf(bytes: ByteArray, count: Int): String = buildString(count * 2) {
@@ -268,6 +414,7 @@ internal class LocalCoverHttpServer {
         const val COVER_PATH = "/cover.jpg"
         const val BACKLOG = 4
         const val SOCKET_TIMEOUT_MILLIS = 2_000
+        const val TLS_RELAY_TIMEOUT_MILLIS = 5_000
         const val HEAD_PEEK_BYTES = 40
         const val HEAD_HEX_BYTES = 16
         const val HEX_DIGITS = "0123456789abcdef"

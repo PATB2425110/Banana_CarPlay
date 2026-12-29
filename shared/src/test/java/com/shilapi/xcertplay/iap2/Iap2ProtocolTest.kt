@@ -644,6 +644,36 @@ class Iap2ProtocolTest {
     }
 
     @Test
+    fun activeRouteWithGuidanceDataSurvivesTlv14Zero() {
+        val accumulator = Iap2NavigationAccumulator()
+        fun route(vararg tlvs: ByteArray) = accumulator.update(routeFrame(*tlvs))
+
+        val maneuverFrame = Iap2Frame(
+            0x5202,
+            tlv(1, u16be(0)) + tlv(3, byteArrayOf(2)),
+        )
+        accumulator.update(maneuverFrame)
+
+        // 高德实车 2026-12-29 21:17 日志：state=1 的完整 0x5201 帧持续携带 0x14=0
+        val updated = route(
+            tlv(1, byteArrayOf(1)),
+            tlv(0x14, byteArrayOf(0)),
+            tlv(7, u32be(5_000)),
+            tlv(0x0D, u16be(0)),
+        )
+        assertTrue(updated.routeActive)
+        assertEquals(5_000, updated.routeMeters)
+        assertEquals(2, updated.maneuverType)
+        assertEquals(false, updated.sourceSupportsGuidance)
+
+        // 随后若收到无活跃状态的 0x14=0 控制帧，仍应立即清空路线。
+        val cleared = route(tlv(0x14, byteArrayOf(0)))
+        assertFalse(cleared.routeActive)
+        assertNull(cleared.routeMeters)
+        assertNull(cleared.maneuverType)
+    }
+
+    @Test
     fun finalEndFrameExpiresWithoutAnotherIncomingMessage() {
         var now = 0L
         val accumulator = Iap2NavigationAccumulator { now }

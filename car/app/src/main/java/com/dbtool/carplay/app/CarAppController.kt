@@ -471,6 +471,10 @@ class CarAppController(
      * 而广播里已经带了方向，再推一次只会在"刚切歌那一瞬"发反。
      */
     fun onCarMediaControl(command: CarMediaControlCommand) {
+        if (!com.dbtool.carplay.api.media.CarMediaCommandGate.allow(command)) {
+            appendLog("车机媒体命令 $command 已去重忽略（500ms 内已执行）")
+            return
+        }
         val source = runCatching { session.nowPlayingSource() }.getOrNull() ?: return
         runCatching {
             when (command) {
@@ -2057,7 +2061,7 @@ class CarAppController(
         // UI sends fixed phase/reason vocabulary and booleans, not coordinates.
         platform.diagnostics.log(TAG, "投屏手势：${message.take(240)}")
     }
-    override var immersiveNavigationWindowSelected: Boolean = true
+    override var immersiveNavigationWindowSelected: Boolean = false
         private set
 
     override fun rememberImmersiveNavigationWindow(navigation: Boolean) {

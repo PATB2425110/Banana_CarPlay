@@ -511,8 +511,13 @@ class Iap2NavigationAccumulator(
             field.value.indices.step(2).map { u16(field.value, it) }
         }.distinct()
         val indexField = indexFields.firstOrNull()
-        val clearFlag = tlvs.any { it.id == ROUTE_TLV_CLEAR && it.unsigned() == 0 }
-        val control = "control state=$guidanceState clear=$clearFlag indexBytes=${indexField?.value?.size} " +
+        val rawClearFlag = tlvs.any { it.id == ROUTE_TLV_CLEAR && it.unsigned() == 0 }
+        // 高德等导航在活跃路线（guidanceState>0 且 !=2）的完整 0x5201 帧里也会把 TLV 0x14
+        // （SourceSupportsRouteGuidance）填为 0；此时它不是清路控制帧，继续按常规字段解析。
+        val hasActiveGuidancePayload = guidanceState != null && guidanceState > 0 && guidanceState != 2 &&
+            (indices.isNotEmpty() || tlvs.any { it.id in ACTIVE_ROUTE_PAYLOAD_IDS })
+        val clearFlag = rawClearFlag && !hasActiveGuidancePayload
+        val control = "control state=$guidanceState clear=$rawClearFlag indexBytes=${indexField?.value?.size} " +
             "index=${indexField?.takeIf { it.value.size >= 2 }?.let { u16(it.value, 0) }} " +
             "sourcePresent=${tlvs.any { it.id == ROUTE_TLV_SOURCE }} active=${current.routeActive} " +
             "maneuvers=${maneuvers.size} laneGroups=${laneGroups.size}"
@@ -1133,6 +1138,17 @@ class Iap2NavigationAccumulator(
             ROUTE_TLV_MANEUVER_INDICES,
             ROUTE_TLV_SELECTED_LANE,
             ROUTE_TLV_LANES_VISIBLE,
+        )
+
+        /** 携带活跃路线内容的 TLV 集合，用于区分“活跃帧附带 0x14=0”与“显式清路控制帧”。 */
+        private val ACTIVE_ROUTE_PAYLOAD_IDS = setOf(
+            ROUTE_TLV_CURRENT_ROAD,
+            ROUTE_TLV_DESTINATION,
+            ROUTE_TLV_ARRIVAL_TIME,
+            ROUTE_TLV_REMAINING_TIME,
+            ROUTE_TLV_REMAINING_DISTANCE,
+            ROUTE_TLV_DISTANCE_TO_MANEUVER,
+            ROUTE_TLV_MANEUVER_INDICES,
         )
 
         // ── 0x5202 RouteGuidanceManeuverUpdate ──

@@ -235,8 +235,8 @@ internal class FdBookBroadcaster(context: Context) {
         name = title
         itemId = mediaId
         this.author = author
-        // 封面粘滞：只有非空 http(s) URL 才更新；空值保留旧封面（防闪烁）。
-        if (coverUrl != null && coverUrl.startsWith("http")) {
+        // 封面粘滞：支持 http(s):// 与 content://（绕开 CS11 仪表盘强校 TLS 证书）。
+        if (coverUrl != null && (coverUrl.startsWith("http") || coverUrl.startsWith("content://"))) {
             this.coverUrl = coverUrl
         }
         if (durationMillis > 0) this.durationMillis = durationMillis.toInt()

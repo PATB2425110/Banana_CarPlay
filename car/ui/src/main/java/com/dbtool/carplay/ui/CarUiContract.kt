@@ -805,7 +805,7 @@ interface CarUiActions {
     fun applySplitScreenState(mode: Int, swapped: Boolean) {}
     fun previewSplitAltViewArea(viewAreaIndex: Int) {}
     /** Application-owned window memory survives video view disposal and external-app returns. */
-    val immersiveNavigationWindowSelected: Boolean get() = true
+    val immersiveNavigationWindowSelected: Boolean get() = false
     fun rememberImmersiveNavigationWindow(navigation: Boolean) {}
 
     /**

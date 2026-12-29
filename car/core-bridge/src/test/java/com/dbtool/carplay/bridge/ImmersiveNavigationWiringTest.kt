@@ -22,7 +22,7 @@ class ImmersiveNavigationWiringTest {
         val change = s.substringAfter("if (target == front) return").substringBefore("main = TextureView")
         assertTrue(change.contains("rememberImmersiveNavigationWindow("))
         val controller = source("car/app/src/main/java/com/dbtool/carplay/app/CarAppController.kt")
-        assertTrue(controller.contains("override var immersiveNavigationWindowSelected: Boolean = true"))
+        assertTrue(controller.contains("override var immersiveNavigationWindowSelected: Boolean = false"))
     }
     @Test fun projectionHasExplicitReconnectAndImmersiveContentHasSingleChoiceDialog() {
         val s = source("car/ui/src/main/java/com/dbtool/carplay/ui/screens/SettingsScreen.kt")

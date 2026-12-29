@@ -105,7 +105,10 @@ internal class EcarxCarMediaAdapter(private val context: Context) : AndroidCarMe
             Log.w(TAG, "封面 HTTP 服务没起来，本次只上报元数据（不会有封面）")
         }
         val fd = FdBookBroadcaster(appContext)
-        fd.setCoverUrlSupplier { coverServer.coverUrl(coverVersion.toString()) }
+        fd.setCoverUrlSupplier {
+            CoverContentProvider.coverUrl(appContext, coverVersion.toString())
+                ?: coverServer.coverUrl(coverVersion.toString())
+        }
         broadcaster = fd
 
         val unsubscribe = source.observe { nowPlaying ->
@@ -122,6 +125,7 @@ internal class EcarxCarMediaAdapter(private val context: Context) : AndroidCarMe
             if (broadcaster === fd) {
                 broadcaster = null
                 coverServer.stop()
+                CoverContentProvider.clear(appContext)
                 lastArtwork = null
                 trackContinuity.reset()
                 lastMediaContentKey = null
@@ -154,9 +158,11 @@ internal class EcarxCarMediaAdapter(private val context: Context) : AndroidCarMe
             lastArtwork = artwork
             artworkChanged = true
             coverVersion += 1
-            // 先写字节、再补发：顺序反了车机会按新 URL 取到旧字节。
-            // updateCover 返回的正是写入成功后的 URL（服务没起来时为 null，则不补发）。
-            coverServer.updateCover(artwork, coverVersion.toString())?.let { url ->
+            // 先写字节、再补发：优先走 content:// 绕开 CS11 仪表盘强制 TLS/CA 校验，
+            // 同步写入本地 HTTP 服务作为兜底。
+            val httpUrl = coverServer.updateCover(artwork, coverVersion.toString())
+            val contentUrl = CoverContentProvider.updateCover(appContext, artwork, coverVersion.toString())
+            (contentUrl ?: httpUrl)?.let { url ->
                 fd.onCoverUpdated(url)
             }
         }
