@@ -1633,7 +1633,7 @@ private fun DisplaySection(
         )
         CarRowDivider()
         CarSettingSlider(
-                title = "参考物理长度",
+                title = "参考物理长度（推荐长度300mm）",
                 value = draft.widthPhysicalMm.toFloat(),
                 valueRange = CarSessionSettings.MIN_WIDTH_PHYSICAL_MM.toFloat()..CarSessionSettings.MAX_WIDTH_PHYSICAL_MM.toFloat(),
                 steps = (CarSessionSettings.MAX_WIDTH_PHYSICAL_MM - CarSessionSettings.MIN_WIDTH_PHYSICAL_MM) /
@@ -1670,10 +1670,11 @@ private fun DisplaySection(
             title = "启用 HEVC (H.265)",
             checked = draft.hevc,
             onCheckedChange = { update(draft.copy(hevc = it)) },
+            trailingHint = "推荐打开",
         )
         CarRowDivider()
         CarSettingSwitch(
-            title = "HEVC 使用软解",
+            title = "HEVC 使用软解（推荐关闭）",
             checked = draft.hevcSoftwareDecoder,
             onCheckedChange = { update(draft.copy(hevcSoftwareDecoder = it)) },
             enabled = draft.hevc,
@@ -1747,7 +1748,7 @@ private fun SplitScreenSection(
                 options = listOf(false, true),
                 selected = draft.splitScreenSmoothDock,
                 onSelect = { update(draft.copy(splitScreenSmoothDock = it)) },
-                label = { smooth -> if (smooth) "丝滑版" else "重连版" },
+                label = { smooth -> if (smooth) "丝滑版（推荐）" else "重连版" },
             )
             CarSettingInfo(
                 title = "模式说明",
@@ -1756,6 +1757,13 @@ private fun SplitScreenSection(
                 } else {
                     "主控2/3和全屏时显示左侧Dock"
                 },
+            )
+            CarRowDivider()
+            CarSettingSwitch(
+                title = "关闭一些圆角",
+                checked = draft.splitWrapOverlapEnabled,
+                onCheckedChange = { update(draft.copy(splitWrapOverlapEnabled = it)) },
+                description = "打开后 111 取消靠 110 一侧圆角并填补 110 圆角接缝；关闭后恢复四周圆角（实时生效，无需重连）。",
             )
         }
     }
@@ -1777,12 +1785,6 @@ private fun SplitScreenSection(
             checked = draft.splitMainReserveDock,
             onCheckedChange = { update(draft.copy(splitMainReserveDock = it)) },
             description = "打开后底部预留 128px 安全区。",
-        )
-        CarRowDivider()
-        CarSettingInfo(
-            title = "连接时自动填入安全区参数",
-            value = "上方 ${safeV.top}px · 高度 ${safeV.height}px（底部留空 ${safeV.bottom}px）",
-            description = "1/3、2/3、1/2（及全屏）主屏在连接时均应用以上规则。",
         )
     }
 }
@@ -1911,13 +1913,6 @@ private fun AudioSection(
         title = "音频通道（排查用）",
     )
     CarCard(modifier = Modifier.fillMaxWidth()) {
-        CarSettingSwitch(
-            title = "使用无损传输",
-            checked = draft.higherQualityMedia,
-            onCheckedChange = { update(draft.copy(higherQualityMedia = it)) },
-            description = "实验性：请求102媒体流使用LPCM，不保证手机支持或音质提升。切换后需重连；无声或异常时关闭并重连，恢复AAC-LC。",
-        )
-        CarRowDivider()
         // 出厂 0 = 与没有这两个设置完全一致，所以「试错」是可回退的：
         // 试遍都不出声音，调回 0 即回到原始行为，不会留下一个更差的现场。
         CarSettingSwitch(
@@ -2022,7 +2017,7 @@ private fun MediaAudioBufferRow(
     val presets = CarSessionSettings.AUDIO_BUFFER_PRESETS
     val index = presets.indexOf(millis).takeIf { it >= 0 } ?: 0
     CarSettingSlider(
-        title = "媒体缓冲时长",
+        title = "媒体缓冲时长（使用HEVC时推荐250毫秒降低延迟）",
         value = index.toFloat(),
         onValueChange = { onMillisChange(presets[it.roundToInt().coerceIn(0, presets.lastIndex)]) },
         valueRange = 0f..(presets.lastIndex).toFloat(),

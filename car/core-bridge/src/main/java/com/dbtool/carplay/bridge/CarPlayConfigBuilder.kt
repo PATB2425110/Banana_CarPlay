@@ -370,6 +370,7 @@ object CarPlayConfigBuilder {
                 presets = SplitScreenLayout.altPresetsFor(
                     showStatusBar = settings.splitMainShowStatusBar,
                     reserveDock = settings.splitMainReserveDock,
+                    wrapOverlap = settings.splitWrapOverlapEnabled,
                 ),
                 referenceMm = referenceMm,
                 basis = settings.physicalSizeBasis,
@@ -552,7 +553,7 @@ object CarPlayConfigBuilder {
                 left = preset.safeLeft,
                 right = preset.effectiveSafeRight,
             ),
-            drawUIOutsideSafeArea = preset.topInsetPx == 0 && preset.bottomInsetPx == 0,
+            drawUIOutsideSafeArea = true,
             widthPhysicalMm = presetPhysical.widthMm,
             heightPhysicalMm = presetPhysical.heightMm,
             statusBarEdge = preset.statusBarEdge,

@@ -172,6 +172,7 @@ class SharedPreferencesCarSettingsStore(
             splitScreenSmoothDock = prefs.getBoolean("split_screen_smooth_dock", false),
             splitMainShowStatusBar = prefs.getBoolean("split_main_show_status_bar", true),
             splitMainReserveDock = prefs.getBoolean("split_main_reserve_dock", true),
+            splitWrapOverlapEnabled = prefs.getBoolean("split_wrap_overlap_enabled", true),
             safeAreaDrawOutside = prefs.getBoolean(KEY_SAFE_OUTSIDE, d.safeAreaDrawOutside),
             clusterSafeAreaDrawOutside = prefs.getBoolean(KEY_CLUSTER_SAFE_OUTSIDE, d.clusterSafeAreaDrawOutside),
             // 沉浸默认关。已存过 true 的安装由 migrateImmersiveVideoDefaultOff 改回。
@@ -359,6 +360,7 @@ class SharedPreferencesCarSettingsStore(
             .putBoolean("split_screen_smooth_dock", settings.splitScreenSmoothDock)
             .putBoolean("split_main_show_status_bar", settings.splitMainShowStatusBar)
             .putBoolean("split_main_reserve_dock", settings.splitMainReserveDock)
+            .putBoolean("split_wrap_overlap_enabled", settings.splitWrapOverlapEnabled)
             .putInt(KEY_MAIN_SAFE_Y, settings.mainSafeArea.y)
             .putInt(KEY_MAIN_SAFE_WIDTH, settings.mainSafeArea.width)
             .putInt(KEY_MAIN_SAFE_HEIGHT, settings.mainSafeArea.height)

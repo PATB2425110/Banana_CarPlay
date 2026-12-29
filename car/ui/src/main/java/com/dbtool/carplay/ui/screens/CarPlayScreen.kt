@@ -443,6 +443,8 @@ private fun SplitScreenVideoSurface(
         reserveDock = model.settings.splitMainReserveDock,
     )
     val currentSplitSafeVertical by rememberUpdatedState(splitSafeVertical)
+    val wrapOverlapEnabled = model.settings.splitWrapOverlapEnabled
+    val currentWrapOverlapEnabled by rememberUpdatedState(wrapOverlapEnabled)
     val resolved = SplitScreenLayout.resolve(
         mode = model.settings.splitScreenMode,
         swapped = model.settings.splitScreenSwapped,
@@ -486,6 +488,7 @@ private fun SplitScreenVideoSurface(
         var renderedMainStreamWidthPx by remember { androidx.compose.runtime.mutableIntStateOf(resolved.mainStreamWidthPx) }
         var switchBannerText by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
         var hasRenderedInitialSplit by remember { androidx.compose.runtime.mutableStateOf(false) }
+        var handleWakeTick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
         LaunchedEffect(freezeActive, mainFrameSeq, altFrameSeq, resolved.mainVisible, resolved.altVisible) {
             if (!freezeActive) return@LaunchedEffect
             val mainReady = !resolved.mainVisible || mainFrameSeq > freezeStartMainSeq
@@ -542,10 +545,15 @@ private fun SplitScreenVideoSurface(
         val currentDragging by rememberUpdatedState(dragging)
         val currentSplitRenegotiating by rememberUpdatedState(model.session.splitRenegotiating)
         val currentEffectiveMainStreamWidthPx by rememberUpdatedState(renderedMainStreamWidthPx)
-        val liveAltStreamWidthPx = if (dragging) {
-            model.session.liveAltViewAreaWidthPx ?: resolved.altWidthPx
+        val altOverlapForStream = if (resolved.mainVisible && resolved.altVisible) {
+            SplitScreenLayout.ALT_WRAP_OVERLAP_PX
         } else {
-            resolved.altWidthPx
+            0
+        }
+        val liveAltStreamWidthPx = if (dragging) {
+            model.session.liveAltViewAreaWidthPx ?: (resolved.altWidthPx + altOverlapForStream)
+        } else {
+            resolved.altWidthPx + altOverlapForStream
         }
         val currentLiveAltStreamWidthPx by rememberUpdatedState(liveAltStreamWidthPx)
 
@@ -553,8 +561,30 @@ private fun SplitScreenVideoSurface(
             modifier = Modifier.fillMaxSize(),
             factory = { context ->
                 val container = FrameLayout(context)
+                // Z=0: Static 110 wallpaper background gated on non-black frame check so connect never shows black.
+                val mainWallpaperBg = ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.FIT_XY
+                    visibility = View.GONE
+                    isClickable = false
+                    isFocusable = false
+                }
+                var mainWallpaperBitmap: Bitmap? = null
+                var mainWallpaperCapturedSeq = -30L
+                var mainWallpaperReady = false
                 val main = TextureView(context).apply {
                     isOpaque = false
+                }
+                var mainClipLeft = 0
+                var mainClipTop = 0
+                var mainClipRight = 0
+                var mainClipBottom = 0
+                var mainClipRadiusPx = 0f
+                main.outlineProvider = object : ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: Outline) {
+                        val r = mainClipRight.coerceAtLeast(mainClipLeft + 1)
+                        val b = mainClipBottom.coerceAtLeast(mainClipTop + 1)
+                        outline.setRoundRect(mainClipLeft, mainClipTop, r, b, mainClipRadiusPx)
+                    }
                 }
                 var mainDragBitmap: Bitmap? = null
                 var mainDragCaptureInFlight = false
@@ -607,9 +637,23 @@ private fun SplitScreenVideoSurface(
                     clipToPadding = true
                 }
                 var altCornerRadiusPx = 0f
+                var altIsOnLeft = false
+                var altWrapMode = wrapOverlapEnabled
                 altContainer.outlineProvider = object : ViewOutlineProvider() {
                     override fun getOutline(view: View, outline: Outline) {
-                        outline.setRoundRect(0, 0, view.width, view.height, altCornerRadiusPx)
+                        val r = altCornerRadiusPx.roundToInt().coerceAtLeast(0)
+                        if (r <= 0) {
+                            outline.setRect(0, 0, view.width, view.height)
+                        } else if (!altWrapMode) {
+                            // 「关闭一些圆角」关闭：恢复四周 36px 圆角
+                            outline.setRoundRect(0, 0, view.width, view.height, r.toFloat())
+                        } else if (altIsOnLeft) {
+                            // 111 on LEFT: round LEFT corners (R), push RIGHT corners outside bounds (0px square).
+                            outline.setRoundRect(0, 0, view.width + r, view.height, r.toFloat())
+                        } else {
+                            // 111 on RIGHT: push LEFT corners outside bounds (0px square), round RIGHT corners (R).
+                            outline.setRoundRect(-r, 0, view.width, view.height, r.toFloat())
+                        }
                     }
                 }
                 val alt = TextureView(context).apply {
@@ -617,48 +661,6 @@ private fun SplitScreenVideoSurface(
                 }
                 altContainer.addView(
                     alt,
-                    FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                    ),
-                )
-                val altEdgePaintTop = Paint(Paint.ANTI_ALIAS_FLAG)
-                val altEdgePaintBottom = Paint(Paint.ANTI_ALIAS_FLAG)
-                var altEdgeShaderH = -1
-                val altEdgeFadeOverlay = object : View(context) {
-                    override fun onDraw(canvas: Canvas) {
-                        if (altCornerRadiusPx <= 0f || width <= 0 || height < 2) return
-                        if (altEdgeShaderH != height) {
-                            altEdgeShaderH = height
-                            val edgeColor = android.graphics.Color.argb(128, 128, 128, 128)
-                            altEdgePaintTop.shader = android.graphics.LinearGradient(
-                                0f,
-                                0f,
-                                0f,
-                                1f,
-                                edgeColor,
-                                android.graphics.Color.TRANSPARENT,
-                                android.graphics.Shader.TileMode.CLAMP,
-                            )
-                            altEdgePaintBottom.shader = android.graphics.LinearGradient(
-                                0f,
-                                height.toFloat(),
-                                0f,
-                                (height - 1).toFloat(),
-                                edgeColor,
-                                android.graphics.Color.TRANSPARENT,
-                                android.graphics.Shader.TileMode.CLAMP,
-                            )
-                        }
-                        canvas.drawRect(0f, 0f, width.toFloat(), 1f, altEdgePaintTop)
-                        canvas.drawRect(0f, (height - 1).toFloat(), width.toFloat(), height.toFloat(), altEdgePaintBottom)
-                    }
-                }.apply {
-                    isClickable = false
-                    isFocusable = false
-                }
-                altContainer.addView(
-                    altEdgeFadeOverlay,
                     FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
                         FrameLayout.LayoutParams.MATCH_PARENT,
@@ -682,6 +684,7 @@ private fun SplitScreenVideoSurface(
                             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                             val canvas = Canvas(bmp)
                             canvas.drawColor(0xFF000000.toInt())
+                            // Z=0: 110 live unclipped full-screen frame
                             if (main.visibility == View.VISIBLE && main.isAvailable && main.width > 0 && main.height > 0) {
                                 main.getBitmap(main.width, main.height)?.let { mb ->
                                     canvas.save()
@@ -691,6 +694,33 @@ private fun SplitScreenVideoSurface(
                                     mb.recycle()
                                 }
                             }
+                            // Z=1: 111 with asymmetric or 4-corner rounding
+                            if (altContainer.visibility == View.VISIBLE && alt.isAvailable && alt.width > 0 && alt.height > 0) {
+                                alt.getBitmap(alt.width, alt.height)?.let { ab ->
+                                    val r = altCornerRadiusPx.coerceAtLeast(0f)
+                                    val rect = RectF(
+                                        altContainer.left.toFloat(),
+                                        altContainer.top.toFloat(),
+                                        altContainer.right.toFloat(),
+                                        altContainer.bottom.toFloat(),
+                                    )
+                                    val radii = if (!altWrapMode) {
+                                        floatArrayOf(r, r, r, r, r, r, r, r)
+                                    } else if (altIsOnLeft) {
+                                        floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
+                                    } else {
+                                        floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f)
+                                    }
+                                    val path = Path().apply { addRoundRect(rect, radii, Path.Direction.CW) }
+                                    canvas.save()
+                                    canvas.clipPath(path)
+                                    canvas.translate(altContainer.left.toFloat(), altContainer.top.toFloat())
+                                    canvas.drawBitmap(ab, alt.getTransform(null), null)
+                                    canvas.restore()
+                                    ab.recycle()
+                                }
+                            }
+                            // Z=2: drag overlay
                             val dragBmp = mainDragBitmap
                             if (mainDragOverlay.visibility == View.VISIBLE && dragBmp != null && !dragBmp.isRecycled) {
                                 val dstTop = mainDragTopPx.toFloat()
@@ -706,25 +736,6 @@ private fun SplitScreenVideoSurface(
                                     canvas.restore()
                                 } else {
                                     canvas.drawBitmap(dragBmp, null, dstRect, mainDragPaint)
-                                }
-                            }
-                            if (altContainer.visibility == View.VISIBLE && alt.isAvailable && alt.width > 0 && alt.height > 0) {
-                                alt.getBitmap(alt.width, alt.height)?.let { ab ->
-                                    val rect = RectF(
-                                        altContainer.left.toFloat(),
-                                        altContainer.top.toFloat(),
-                                        altContainer.right.toFloat(),
-                                        altContainer.bottom.toFloat(),
-                                    )
-                                    val path = Path().apply {
-                                        addRoundRect(rect, altCornerRadiusPx, altCornerRadiusPx, Path.Direction.CW)
-                                    }
-                                    canvas.save()
-                                    canvas.clipPath(path)
-                                    canvas.translate(altContainer.left.toFloat(), altContainer.top.toFloat())
-                                    canvas.drawBitmap(ab, alt.getTransform(null), null)
-                                    canvas.restore()
-                                    ab.recycle()
                                 }
                             }
                             val old = freezeBitmap
@@ -791,8 +802,70 @@ private fun SplitScreenVideoSurface(
                     val (altX, altW) = if (!r.swapped) leftW to rightW else 0 to leftW
                     val bothVisible = mainW > 0 && altW > 0
 
-                    // Z=0: 110 (主控) ALWAYS renders full-bleed 1920x1080 (1:1, no scaling/clip)
-                    // so Apple's wallpaper extends cleanly underneath 111's 4 rounded corners and top/bottom bands.
+                    val hScale = parentWidth / SplitScreenLayout.SCREEN_WIDTH.toFloat()
+                    val vScale = parentHeight / SplitScreenLayout.SCREEN_HEIGHT.toFloat()
+                    val activeSafeV = currentSplitSafeVertical
+                    val hasMainVerticalInset = activeSafeV.top > 0 || activeSafeV.bottom > 0
+                    val wrapWanted = currentWrapOverlapEnabled && bothVisible && hasMainVerticalInset
+                    val overlapPx = if (bothVisible) (SplitScreenLayout.ALT_WRAP_OVERLAP_PX * hScale).roundToInt() else 0
+
+                    // Shared integer vertical bounds so 110 and 111 never diverge by 1px under fractional vScale.
+                    val sharedTopPx = if (bothVisible && hasMainVerticalInset) (activeSafeV.top * vScale).roundToInt() else 0
+                    val sharedHeightPx = if (bothVisible && hasMainVerticalInset) (activeSafeV.height * vScale).roundToInt() else parentHeight
+                    val sharedBottomPx = sharedTopPx + sharedHeightPx
+
+                    // Capture 110's wallpaper base frequently until non-black wallpaper is ready (~0.1s),
+                    // then refresh every 30 frames (~0.5-1s) so CarPlay wallpaper changes update promptly.
+                    val wpRefreshInterval = if (!mainWallpaperReady) 6L else 30L
+                    if (wrapWanted && main.isAvailable && main.width > 0 && main.height > 0 &&
+                        (mainWallpaperBitmap == null || mainFrameSeq - mainWallpaperCapturedSeq >= wpRefreshInterval)
+                    ) {
+                        mainWallpaperCapturedSeq = mainFrameSeq
+                        runCatching {
+                            val mw = main.width
+                            val mh = main.height
+                            val existing = mainWallpaperBitmap
+                            val targetBmp = if (existing != null && !existing.isRecycled && existing.width == mw && existing.height == mh) {
+                                existing
+                            } else {
+                                Bitmap.createBitmap(mw, mh, Bitmap.Config.ARGB_8888)
+                            }
+                            main.getBitmap(targetBmp)
+                            val sampleY = if (activeSafeV.top > 0) (sharedTopPx / 2).coerceIn(0, targetBmp.height - 1) else 0
+                            val c1 = targetBmp.getPixel((targetBmp.width / 4).coerceIn(0, targetBmp.width - 1), sampleY)
+                            val c2 = targetBmp.getPixel((targetBmp.width * 3 / 4).coerceIn(0, targetBmp.width - 1), sampleY)
+                            val lum = (android.graphics.Color.red(c1) + android.graphics.Color.green(c1) + android.graphics.Color.blue(c1) +
+                                android.graphics.Color.red(c2) + android.graphics.Color.green(c2) + android.graphics.Color.blue(c2)) / 6
+                            if (lum > 10 || mainWallpaperReady) {
+                                if (lum > 10) mainWallpaperReady = true
+                                if (targetBmp !== existing) {
+                                    mainWallpaperBitmap = targetBmp
+                                    mainWallpaperBg.setImageBitmap(targetBmp)
+                                    // Defer recycling old bitmap until after current RenderThread frame completes.
+                                    if (existing != null && !existing.isRecycled) {
+                                        mainWallpaperBg.post { if (!existing.isRecycled) existing.recycle() }
+                                    }
+                                } else {
+                                    mainWallpaperBg.invalidate()
+                                }
+                            } else if (targetBmp !== existing) {
+                                if (!targetBmp.isRecycled) targetBmp.recycle()
+                            }
+                        }
+                    }
+
+                    // Activate the live GPU sandwich wrap ONLY once non-black wallpaper is captured.
+                    val wrapActive = wrapWanted && mainWallpaperReady
+                    val altDrawX = if (!wrapActive) altX else if (r.swapped) 0 else (leftW - overlapPx).coerceAtLeast(0)
+                    val altDrawW = if (!wrapActive) altW else (altW + overlapPx).coerceAtMost(parentWidth)
+                    val nextAltIsOnLeft = r.swapped
+
+                    val targetWpVis = if (wrapActive) View.VISIBLE else View.GONE
+                    if (mainWallpaperBg.visibility != targetWpVis) {
+                        mainWallpaperBg.visibility = targetWpVis
+                    }
+
+                    // Z=2 (wrapActive) or Z=1 (!wrapActive): 110 live 60fps TextureView
                     val mainLp = (main.layoutParams as? FrameLayout.LayoutParams)
                         ?: FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
                     if (mainLp.width != FrameLayout.LayoutParams.MATCH_PARENT ||
@@ -807,14 +880,38 @@ private fun SplitScreenVideoSurface(
                         main.layoutParams = mainLp
                     }
                     main.clipBounds = null
-                    // Keep 110's base texture ALWAYS 1:1 unscaled so Apple's wallpaper behind 111's
-                    // rounded corners and top/bottom bands never shifts or stretches during dragging.
                     main.setTransform(null)
                     main.visibility = if (mainW > 0 || altW > 0) View.VISIBLE else View.INVISIBLE
 
-                    val vScale = parentHeight / SplitScreenLayout.SCREEN_HEIGHT.toFloat()
-                    val activeSafeV = currentSplitSafeVertical
-                    val hasMainVerticalInset = activeSafeV.top > 0 || activeSafeV.bottom > 0
+                    val targetMainClipL = if (wrapActive) mainX else 0
+                    val targetMainClipT = if (wrapActive) sharedTopPx else 0
+                    val targetMainClipR = if (wrapActive) (mainX + mainW) else parentWidth
+                    val targetMainClipB = if (wrapActive) sharedBottomPx else parentHeight
+                    val targetMainRadiusPx = if (wrapActive) (SPLIT_ALT_CORNER_RADIUS_PX * vScale) else 0f
+                    if (mainClipLeft != targetMainClipL ||
+                        mainClipTop != targetMainClipT ||
+                        mainClipRight != targetMainClipR ||
+                        mainClipBottom != targetMainClipB ||
+                        mainClipRadiusPx != targetMainRadiusPx ||
+                        main.clipToOutline != wrapActive
+                    ) {
+                        mainClipLeft = targetMainClipL
+                        mainClipTop = targetMainClipT
+                        mainClipRight = targetMainClipR
+                        mainClipBottom = targetMainClipB
+                        mainClipRadiusPx = targetMainRadiusPx
+                        main.clipToOutline = wrapActive
+                        main.invalidateOutline()
+                    }
+                    val desiredAltZ = if (wrapActive) 1f else 2f
+                    val desiredMainZ = if (wrapActive) 2f else 1f
+                    if (mainWallpaperBg.z != 0f) mainWallpaperBg.z = 0f
+                    if (altContainer.z != desiredAltZ) altContainer.z = desiredAltZ
+                    if (main.z != desiredMainZ) main.z = desiredMainZ
+                    if (mainDragOverlay.z != 3f) mainDragOverlay.z = 3f
+                    if (mainSwitchScrim.z != 4f) mainSwitchScrim.z = 4f
+                    if (freezeOverlay.z != 5f) freezeOverlay.z = 5f
+
                     val dragCropTopPx = if (hasMainVerticalInset) (activeSafeV.top * vScale).roundToInt() else 0
                     val dragCropHeightPx = if (hasMainVerticalInset) (activeSafeV.height * vScale).roundToInt() else parentHeight
                     val dragTargetRadiusPx = if (bothVisible && hasMainVerticalInset) (SPLIT_ALT_CORNER_RADIUS_PX * vScale) else 0f
@@ -911,33 +1008,35 @@ private fun SplitScreenVideoSurface(
                         mainDragBitmap = null
                     }
 
-                    // Z=1: 111 (沉浸) container — flush left/right edges, vertical inset follows「主屏样式」
-                    // with 4 Apple-style rounded corners whenever 110 is visible; fullscreen 1920x1080 otherwise.
-                    val altTopPx = if (bothVisible) (activeSafeV.top * vScale).roundToInt() else 0
-                    val altHeightPx = if (bothVisible) (activeSafeV.height * vScale).roundToInt() else parentHeight
+                    // Z=1: 111 (沉浸) container — extends +50px on seam side facing 110 with square seam
+                    // corners tucked behind 110's 36px corners; outer corners keep 36px radius.
+                    val altTopPx = sharedTopPx
+                    val altHeightPx = sharedHeightPx
                     val targetRadiusPx = if (bothVisible) (SPLIT_ALT_CORNER_RADIUS_PX * vScale) else 0f
-                    if (altCornerRadiusPx != targetRadiusPx) {
+                    if (altCornerRadiusPx != targetRadiusPx || altIsOnLeft != nextAltIsOnLeft || altWrapMode != wrapActive) {
                         altCornerRadiusPx = targetRadiusPx
+                        altIsOnLeft = nextAltIsOnLeft
+                        altWrapMode = wrapActive
                         altContainer.clipToOutline = bothVisible
                         altContainer.invalidateOutline()
                     }
                     val altLp = (altContainer.layoutParams as? FrameLayout.LayoutParams)
-                        ?: FrameLayout.LayoutParams(altW.coerceAtLeast(1), altHeightPx.coerceAtLeast(1))
-                    val targetAltW = altW.coerceAtLeast(1)
+                        ?: FrameLayout.LayoutParams(altDrawW.coerceAtLeast(1), altHeightPx.coerceAtLeast(1))
+                    val targetAltW = altDrawW.coerceAtLeast(1)
                     val targetAltH = altHeightPx.coerceAtLeast(1)
                     val needsAltRelayout = altLp.width != targetAltW ||
                         altLp.height != targetAltH ||
-                        altLp.leftMargin != altX ||
+                        altLp.leftMargin != altDrawX ||
                         altLp.topMargin != altTopPx
                     if (needsAltRelayout) {
                         altLp.width = targetAltW
                         altLp.height = targetAltH
-                        altLp.leftMargin = altX
+                        altLp.leftMargin = altDrawX
                         altLp.topMargin = altTopPx
                         altContainer.layoutParams = altLp
                     }
                     val altLayoutOutOfSync = altContainer.height > 0 &&
-                        (altContainer.height != targetAltH || altContainer.top != altTopPx || altContainer.width != targetAltW || altContainer.left != altX)
+                        (altContainer.height != targetAltH || altContainer.top != altTopPx || altContainer.width != targetAltW || altContainer.left != altDrawX)
                     if (needsAltRelayout || altLayoutOutOfSync) {
                         if (altContainer.isInLayout || container.isInLayout) {
                             altContainer.post {
@@ -953,6 +1052,17 @@ private fun SplitScreenVideoSurface(
 
                     val effectiveAltStreamW = if (isDraggingNow && altW > 0 && altStreamW <= 0) 640 else altStreamW
                     val effectiveAltStreamH = if (bothVisible) activeSafeV.height else SplitScreenLayout.SCREEN_HEIGHT
+                    val innerAltLp = (alt.layoutParams as? FrameLayout.LayoutParams)
+                        ?: FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+                    if (innerAltLp.width != FrameLayout.LayoutParams.MATCH_PARENT || innerAltLp.height != FrameLayout.LayoutParams.MATCH_PARENT ||
+                        innerAltLp.leftMargin != 0 || innerAltLp.topMargin != 0
+                    ) {
+                        innerAltLp.width = FrameLayout.LayoutParams.MATCH_PARENT
+                        innerAltLp.height = FrameLayout.LayoutParams.MATCH_PARENT
+                        innerAltLp.leftMargin = 0
+                        innerAltLp.topMargin = 0
+                        alt.layoutParams = innerAltLp
+                    }
                     alt.visibility = if (altW > 0 && effectiveAltStreamW > 0) View.VISIBLE else View.INVISIBLE
                     val baseScaleX = if (effectiveAltStreamW in 1 until SplitScreenLayout.SCREEN_WIDTH) {
                         SplitScreenLayout.SCREEN_WIDTH.toFloat() / effectiveAltStreamW.toFloat()
@@ -966,9 +1076,17 @@ private fun SplitScreenVideoSurface(
                     } else {
                         1f
                     }
-                    if (baseScaleX != 1f || scaleY != 1f) {
+                    val translateY = if (bothVisible && activeSafeV.top > 0) {
+                        -activeSafeV.top.toFloat() * (targetAltH.toFloat() / effectiveAltStreamH.toFloat())
+                    } else {
+                        0f
+                    }
+                    if (baseScaleX != 1f || scaleY != 1f || translateY != 0f) {
                         val matrix = Matrix()
                         matrix.setScale(baseScaleX, scaleY, 0f, 0f)
+                        if (translateY != 0f) {
+                            matrix.postTranslate(0f, translateY)
+                        }
                         alt.setTransform(matrix)
                     } else {
                         alt.setTransform(null)
@@ -1010,7 +1128,9 @@ private fun SplitScreenVideoSurface(
                     override fun onSurfaceTextureUpdated(surfaceTexture: SurfaceTexture) {
                         fpsCounter.frame()
                         mainFrameSeq++
-                        if (mainFrameSeq == 1L) {
+                        if (mainFrameSeq == 1L || (!mainWallpaperReady && mainFrameSeq % 6L == 0L) ||
+                            (mainWallpaperReady && mainFrameSeq % 30L == 0L)
+                        ) {
                             applySplitLayout(
                                 container.width, container.height, currentResolved, currentActiveFraction,
                                 currentDragging, currentSplitRenegotiating, currentLiveAltStreamWidthPx, currentEffectiveMainStreamWidthPx,
@@ -1023,7 +1143,13 @@ private fun SplitScreenVideoSurface(
                     val r = currentResolved
                     val streamW = r.mainStreamWidthPx
                     val streamH = r.mainHeightPx
-                    if (streamW <= 0 || streamH <= 0 || view.width <= 0 || view.height <= 0) return@setOnTouchListener true
+                    if (streamW <= 0 || streamH <= 0 || view.width <= 0 || view.height <= 0) return@setOnTouchListener false
+                    // When 110 sits above 111 (wrap mode), pass touches outside 110's clipped rect cleanly to 111.
+                    if (view.clipToOutline &&
+                        (event.x < mainClipLeft || event.x > mainClipRight || event.y < mainClipTop || event.y > mainClipBottom)
+                    ) {
+                        return@setOnTouchListener false
+                    }
                     if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                         currentActions.onTouch(emptyList())
                     }
@@ -1033,6 +1159,13 @@ private fun SplitScreenVideoSurface(
                         .roundToInt().coerceAtLeast(1)
                     currentActions.onTouch(CarTouchMapper.contacts(event, virtualFullWidth, virtualFullHeight))
                     true
+                }
+
+                alt.setOnTouchListener { _, event ->
+                    if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                        handleWakeTick++
+                    }
+                    false
                 }
 
                 var altFirstFrameRendered = false
@@ -1115,26 +1248,37 @@ private fun SplitScreenVideoSurface(
                 val initAltTop = if (initBothVisible) (splitSafeVertical.top * initVScale).roundToInt() else 0
                 val initAltH = if (initBothVisible) (splitSafeVertical.height * initVScale).roundToInt() else initTotalH
                 altCornerRadiusPx = if (initBothVisible) (SPLIT_ALT_CORNER_RADIUS_PX * initVScale) else 0f
+                altIsOnLeft = resolved.swapped
+                altWrapMode = wrapOverlapEnabled
                 altContainer.clipToOutline = initBothVisible
                 altContainer.invalidateOutline()
+                // Z=0: 110 wallpaper background (hidden until first non-black frame)
                 container.addView(
-                    main,
+                    mainWallpaperBg,
                     FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT),
                 )
-                container.addView(
-                    mainDragOverlay,
-                    FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT),
-                )
-                container.addView(
-                    mainSwitchScrim,
-                    FrameLayout.LayoutParams(initMainW.coerceAtLeast(1), FrameLayout.LayoutParams.MATCH_PARENT).apply { leftMargin = initMainX },
-                )
+                // Z=1: 111 live TextureView (direct GPU +50px wrap behind 110 corners!)
                 container.addView(
                     altContainer,
                     FrameLayout.LayoutParams(initAltW.coerceAtLeast(1), initAltH.coerceAtLeast(1)).apply {
                         leftMargin = initAltX
                         topMargin = initAltTop
                     },
+                )
+                // Z=2: 110 live TextureView (clipped to rounded rect once wallpaper ready)
+                container.addView(
+                    main,
+                    FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT),
+                )
+                // Z=3: 110 drag stretch overlay
+                container.addView(
+                    mainDragOverlay,
+                    FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT),
+                )
+                // Z=4: switch scrim & Z=5: freeze overlay
+                container.addView(
+                    mainSwitchScrim,
+                    FrameLayout.LayoutParams(initMainW.coerceAtLeast(1), FrameLayout.LayoutParams.MATCH_PARENT).apply { leftMargin = initMainX },
                 )
                 container.addView(
                     freezeOverlay,
@@ -1219,23 +1363,40 @@ private fun SplitScreenVideoSurface(
             )
         }
 
-        // Draggable divider + double-tap handle to swap left/right streams; dims to 80% transparent after 5s idle.
-        var handleWakeTick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-        var handleIdleDimmed by remember { androidx.compose.runtime.mutableStateOf(false) }
+        // Draggable divider + double-tap handle to swap left/right streams:
+        // Initial / dragging: line 100%, handle 100% (fades to 20% pill after 5s, then 0% after 3s)
+        // Wake (111 touch / handle interaction): immediately shows 20% pill only (line 0%), hides after 3s
+        var handleIdleStage by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        var lastHandledMode by remember { androidx.compose.runtime.mutableIntStateOf(resolved.mode) }
+        var lastHandledSwapped by remember { androidx.compose.runtime.mutableStateOf(resolved.swapped) }
+        var lastHandledWakeTick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
         LaunchedEffect(handleWakeTick, dragging, resolved.mode, resolved.swapped) {
+            val wokenByUser = handleWakeTick != lastHandledWakeTick &&
+                resolved.mode == lastHandledMode &&
+                resolved.swapped == lastHandledSwapped
+            lastHandledWakeTick = handleWakeTick
+            lastHandledMode = resolved.mode
+            lastHandledSwapped = resolved.swapped
             if (dragging) {
-                handleIdleDimmed = false
+                handleIdleStage = 0
+            } else if (wokenByUser) {
+                handleIdleStage = 1
+                delay(3_000L)
+                handleIdleStage = 2
             } else {
-                handleIdleDimmed = false
+                handleIdleStage = 0
                 delay(5_000L)
-                handleIdleDimmed = true
+                handleIdleStage = 1
+                delay(3_000L)
+                handleIdleStage = 2
             }
         }
         val dividerHandleAlpha by animateFloatAsState(
             targetValue = when {
                 dragging -> 1f
                 isFullscreen -> 0f
-                handleIdleDimmed -> 0.20f
+                handleIdleStage == 1 -> 0.20f
+                handleIdleStage >= 2 -> 0f
                 else -> 1f
             },
             animationSpec = tween(durationMillis = 350),
@@ -1245,7 +1406,7 @@ private fun SplitScreenVideoSurface(
             targetValue = when {
                 dragging -> 1f
                 isFullscreen -> 0f
-                handleIdleDimmed -> 0f
+                handleIdleStage >= 1 -> 0f
                 else -> 1f
             },
             animationSpec = tween(durationMillis = 350),

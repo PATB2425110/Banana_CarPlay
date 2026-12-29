@@ -43,6 +43,11 @@ object SplitScreenLayout {
     const val VIEW_AREA_HALF_RIGHT = 4
     const val VIEW_AREA_ONE_THIRD_RIGHT = 5
     const val VIEW_AREA_TWO_THIRDS_RIGHT = 6
+    /** Extra width extended on the seam side facing stream 110 so 111 wraps behind 110's 36px corners. */
+    const val ALT_WRAP_OVERLAP_PX = 50
+    const val VIEW_AREA_ALT_HALF_RIGHT = 19
+    const val VIEW_AREA_ALT_ONE_THIRD_RIGHT = 20
+    const val VIEW_AREA_ALT_TWO_THIRDS_RIGHT = 21
 
     const val ALT_SPLIT_TOP_OFFSET = SAFE_TOP // 72
     const val ALT_SPLIT_BOTTOM_OFFSET = SAFE_BOTTOM // 128
@@ -100,37 +105,58 @@ object SplitScreenLayout {
      * - 1/3 safeArea adjusts downward relative to the top inset (local safeTop=135).
      * - Fullscreen 111 (index 3, when 110 is hidden) uses the full 1920x1080 unclipped canvas.
      */
-    fun altPresetsFor(showStatusBar: Boolean, reserveDock: Boolean): List<Preset> {
+    fun altPresetsFor(
+        showStatusBar: Boolean,
+        reserveDock: Boolean,
+        wrapOverlap: Boolean = true,
+    ): List<Preset> {
         val safeV = mainSafeVertical(showStatusBar = showStatusBar, reserveDock = reserveDock)
         val top = safeV.top
         val bottom = safeV.bottom
+        val o = ALT_WRAP_OVERLAP_PX
         return listOf(
-            Preset(VIEW_AREA_HALF, 960, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            // Left-side 111 (swapped=true): extra +50px on RIGHT seam facing 110; safeArea stays [0..W].
+            Preset(VIEW_AREA_HALF, 960 + o, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom, safeLeft = 0, safeRight = SCREEN_WIDTH - 960),
             Preset(
                 VIEW_AREA_ONE_THIRD,
-                640,
+                640 + o,
                 topInsetPx = top,
                 bottomInsetPx = bottom,
                 safeTop = top + ALT_ONE_THIRD_LOCAL_SAFE_TOP,
                 safeBottom = bottom,
+                safeLeft = 0,
+                safeRight = SCREEN_WIDTH - 640,
             ),
-            Preset(VIEW_AREA_TWO_THIRDS, 1280, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(VIEW_AREA_TWO_THIRDS, 1280 + o, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom, safeLeft = 0, safeRight = SCREEN_WIDTH - 1280),
             Preset(VIEW_AREA_FULL, 1920),
-            Preset(4, 480, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
-            Preset(5, 560, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
-            Preset(6, 720, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
-            Preset(7, 800, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
-            Preset(8, 880, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
-            Preset(9, 1040, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
-            Preset(10, 1120, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
-            Preset(11, 1200, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
-            Preset(12, 1360, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
-            Preset(13, 1440, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
-            Preset(14, 1520, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
-            Preset(15, 1600, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
-            Preset(16, 1680, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
-            Preset(17, 1760, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
-            Preset(18, 1840, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(4, (480 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(5, (560 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(6, (720 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(7, (800 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(8, (880 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(9, (1040 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(10, (1120 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(11, (1200 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(12, (1360 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(13, (1440 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(14, (1520 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(15, (1600 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(16, (1680 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(17, (1760 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(18, (1840 + o).coerceAtMost(SCREEN_WIDTH), topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            // Right-side 111 (swapped=false): extra +50px on LEFT seam facing 110; safeArea stays [50..50+W].
+            Preset(VIEW_AREA_ALT_HALF_RIGHT, 960 + o, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom, safeLeft = o, safeRight = SCREEN_WIDTH - (960 + o)),
+            Preset(
+                VIEW_AREA_ALT_ONE_THIRD_RIGHT,
+                640 + o,
+                topInsetPx = top,
+                bottomInsetPx = bottom,
+                safeTop = top + ALT_ONE_THIRD_LOCAL_SAFE_TOP,
+                safeBottom = bottom,
+                safeLeft = o,
+                safeRight = SCREEN_WIDTH - (640 + o),
+            ),
+            Preset(VIEW_AREA_ALT_TWO_THIRDS_RIGHT, 1280 + o, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom, safeLeft = o, safeRight = SCREEN_WIDTH - (1280 + o)),
         )
     }
 
@@ -215,7 +241,7 @@ object SplitScreenLayout {
         val altGlassCardMode: AltGlassCardMode
             get() = when {
                 !altVisible -> AltGlassCardMode.NONE
-                altViewAreaIndex == VIEW_AREA_ONE_THIRD -> AltGlassCardMode.COMPACT_ONE_THIRD
+                altViewAreaIndex == VIEW_AREA_ONE_THIRD || altViewAreaIndex == VIEW_AREA_ALT_ONE_THIRD_RIGHT -> AltGlassCardMode.COMPACT_ONE_THIRD
                 !mainVisible -> AltGlassCardMode.ALL_THREE
                 else -> AltGlassCardMode.NAV_AND_SPEED
             }
@@ -241,11 +267,21 @@ object SplitScreenLayout {
         }
 
         val rawMainViewArea = if (!swapped) leftPreset else rightPreset
-        val altViewArea = if (!swapped) rightPreset else leftPreset
+        val rawAltViewArea = if (!swapped) rightPreset else leftPreset
         val mainWidth = if (!swapped) leftWidth else rightWidth
         val altWidth = if (!swapped) rightWidth else leftWidth
         val mainVisible = mainWidth > 0
         val altVisible = altWidth > 0
+        val altViewArea = if (swapped || rawAltViewArea == null || rawAltViewArea == VIEW_AREA_FULL) {
+            rawAltViewArea
+        } else {
+            when (rawAltViewArea) {
+                VIEW_AREA_HALF -> VIEW_AREA_ALT_HALF_RIGHT
+                VIEW_AREA_ONE_THIRD -> VIEW_AREA_ALT_ONE_THIRD_RIGHT
+                VIEW_AREA_TWO_THIRDS -> VIEW_AREA_ALT_TWO_THIRDS_RIGHT
+                else -> rawAltViewArea
+            }
+        }
         val mainViewArea = if (!swapped || rawMainViewArea == null || rawMainViewArea == VIEW_AREA_FULL) {
             rawMainViewArea
         } else {

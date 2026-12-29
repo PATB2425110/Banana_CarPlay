@@ -140,6 +140,7 @@ fun CarSettingSwitch(
     description: String? = null,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    trailingHint: String? = null,
 ) {
     CarSettingRow(
         title = title,
@@ -149,19 +150,31 @@ fun CarSettingSwitch(
         enabled = enabled,
         onClick = { onCheckedChange(!checked) },
         trailing = {
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
-                enabled = enabled,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = CarTheme.colors.primary,
-                    checkedBorderColor = Color.Transparent,
-                    uncheckedThumbColor = Color.White,
-                    uncheckedTrackColor = CarTheme.colors.outline,
-                    uncheckedBorderColor = Color.Transparent,
-                ),
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CarTheme.dimens.spaceS),
+            ) {
+                if (!trailingHint.isNullOrBlank()) {
+                    Text(
+                        text = trailingHint,
+                        style = CarTheme.type.bodySmall,
+                        color = CarTheme.colors.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = checked,
+                    onCheckedChange = null,
+                    enabled = enabled,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = CarTheme.colors.primary,
+                        checkedBorderColor = Color.Transparent,
+                        uncheckedThumbColor = Color.White,
+                        uncheckedTrackColor = CarTheme.colors.outline,
+                        uncheckedBorderColor = Color.Transparent,
+                    ),
+                )
+            }
         },
     )
 }

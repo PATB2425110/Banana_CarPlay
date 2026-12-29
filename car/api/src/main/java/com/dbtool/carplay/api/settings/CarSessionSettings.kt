@@ -1320,6 +1320,8 @@ data class CarSessionSettings(
     /** Connection-time main screen vertical safeArea style toggles (split-screen mode). */
     val splitMainShowStatusBar: Boolean = true,
     val splitMainReserveDock: Boolean = true,
+    /** When true (关闭一些圆角), 111 extends +50px on the seam side with square corners wrapping behind 110. */
+    val splitWrapOverlapEnabled: Boolean = true,
 
     /**
      * 旧版导航自动投屏配置，仅保留序列化/导入兼容。
