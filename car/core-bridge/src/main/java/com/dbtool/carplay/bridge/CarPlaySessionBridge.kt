@@ -1388,9 +1388,11 @@ class CarPlaySessionBridge(
         val session = airPlaySession ?: return false
         if (!splitModeForConnection) return false
         val resolved = com.dbtool.carplay.api.display.SplitScreenLayout.resolve(
-            mode,
-            swapped,
-            settings.splitScreenSmoothDock,
+            mode = mode,
+            swapped = swapped,
+            smoothDock = settings.splitScreenSmoothDock,
+            showStatusBar = settings.splitMainShowStatusBar,
+            reserveDock = settings.splitMainReserveDock,
         )
         platform.diagnostics.log(
             TAG,
@@ -1490,16 +1492,16 @@ class CarPlaySessionBridge(
             fun sendSplitViewAreas(): Boolean = runCatching {
                 var ok = true
                 if (resolved.mainVisible) {
+                    val mainIdx = resolved.mainViewAreaIndex
                     if (splitMainUiHidden) {
-                        session.setMainUiShown(true)
+                        session.setMainUiShown(true, requestKeyFrame = mainIdx == null)
                         splitMainUiHidden = false
                     }
-                    val mainIdx = resolved.mainViewAreaIndex
                     if (mainIdx != null && !session.setDisplayViewArea(isAlt = false, viewAreaIndex = mainIdx)) {
                         ok = false
                     }
                 } else if (!splitMainUiHidden) {
-                    session.setMainUiShown(false)
+                    session.setMainUiShown(false, requestKeyFrame = false)
                     splitMainUiHidden = true
                 }
                 if (resolved.altVisible) {

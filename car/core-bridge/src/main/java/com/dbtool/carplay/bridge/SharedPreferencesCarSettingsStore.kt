@@ -155,8 +155,8 @@ class SharedPreferencesCarSettingsStore(
             immersiveNavigationEnabled = prefs.getBoolean("immersive_navigation_enabled", false),
             immersiveNavigationCardEnabled = prefs.getBoolean("immersive_navigation_card", false),
             immersiveGlassCardsEnabled = prefs.getBoolean("immersive_glass_cards", false),
-            immersiveGlassColor = prefs.getInt("immersive_glass_color", -1).takeIf { it in -1..0xffffff } ?: -1,
-            immersiveGlassTransparency = prefs.getInt("immersive_glass_transparency", 15).coerceIn(0, 100),
+            immersiveGlassColor = prefs.getInt("immersive_glass_color", 0xffffff).takeIf { it in -1..0xffffff } ?: 0xffffff,
+            immersiveGlassTransparency = prefs.getInt("immersive_glass_transparency", 20).coerceIn(0, 100),
             immersiveNavigationAlignment = prefs.getInt("immersive_navigation_alignment", 0),
             immersiveNavigationMapLayout = prefs.getBoolean("immersive_navigation_map_layout", false),
             immersiveNavigationDrawOutside = prefs.getBoolean("immersive_navigation_draw_outside", true),
@@ -170,6 +170,8 @@ class SharedPreferencesCarSettingsStore(
             splitScreenMode = prefs.getInt("split_screen_mode", 0).coerceIn(0, 4),
             splitScreenSwapped = prefs.getBoolean("split_screen_swapped", false),
             splitScreenSmoothDock = prefs.getBoolean("split_screen_smooth_dock", false),
+            splitMainShowStatusBar = prefs.getBoolean("split_main_show_status_bar", true),
+            splitMainReserveDock = prefs.getBoolean("split_main_reserve_dock", true),
             safeAreaDrawOutside = prefs.getBoolean(KEY_SAFE_OUTSIDE, d.safeAreaDrawOutside),
             clusterSafeAreaDrawOutside = prefs.getBoolean(KEY_CLUSTER_SAFE_OUTSIDE, d.clusterSafeAreaDrawOutside),
             // 沉浸默认关。已存过 true 的安装由 migrateImmersiveVideoDefaultOff 改回。
@@ -342,7 +344,7 @@ class SharedPreferencesCarSettingsStore(
             .putBoolean("immersive_navigation_enabled", settings.immersiveNavigationEnabled)
             .putBoolean("immersive_navigation_card", settings.immersiveNavigationCardEnabled)
             .putBoolean("immersive_glass_cards", settings.immersiveGlassCardsEnabled)
-            .putInt("immersive_glass_color", settings.immersiveGlassColor.takeIf { it in -1..0xffffff } ?: -1)
+            .putInt("immersive_glass_color", settings.immersiveGlassColor.takeIf { it in -1..0xffffff } ?: 0xffffff)
             .putInt("immersive_glass_transparency", settings.immersiveGlassTransparency.coerceIn(0, 100))
             .putInt("immersive_navigation_alignment", settings.immersiveNavigationAlignment)
             .putBoolean("immersive_navigation_map_layout", settings.immersiveNavigationMapLayout)
@@ -355,6 +357,8 @@ class SharedPreferencesCarSettingsStore(
             .putInt("split_screen_mode", settings.splitScreenMode.coerceIn(0, 4))
             .putBoolean("split_screen_swapped", settings.splitScreenSwapped)
             .putBoolean("split_screen_smooth_dock", settings.splitScreenSmoothDock)
+            .putBoolean("split_main_show_status_bar", settings.splitMainShowStatusBar)
+            .putBoolean("split_main_reserve_dock", settings.splitMainReserveDock)
             .putInt(KEY_MAIN_SAFE_Y, settings.mainSafeArea.y)
             .putInt(KEY_MAIN_SAFE_WIDTH, settings.mainSafeArea.width)
             .putInt(KEY_MAIN_SAFE_HEIGHT, settings.mainSafeArea.height)

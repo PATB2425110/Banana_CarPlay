@@ -349,9 +349,11 @@ object CarPlayConfigBuilder {
         // 仪表那份 `safeArea` 不进这里，避免"只调了仪表，主屏跟着变小"。
         if (settings.splitScreenEnabled) {
             val splitResolved = SplitScreenLayout.resolve(
-                settings.splitScreenMode,
-                settings.splitScreenSwapped,
-                settings.splitScreenSmoothDock,
+                mode = settings.splitScreenMode,
+                swapped = settings.splitScreenSwapped,
+                smoothDock = settings.splitScreenSmoothDock,
+                showStatusBar = settings.splitMainShowStatusBar,
+                reserveDock = settings.splitMainReserveDock,
             )
             val referenceMm = AirPlayDisplaySettings.sanitizeWidthPhysicalMm(settings.widthPhysicalMm)
             val basis = settings.physicalSizeBasis.toUpstream()
@@ -365,7 +367,10 @@ object CarPlayConfigBuilder {
             )
             val mainDisplay = splitMainDisplayConfig(settings, splitResolved, fps = 60)
             val altViewAreas = toSplitAirPlayViewAreas(
-                presets = SplitScreenLayout.ALT_PRESETS,
+                presets = SplitScreenLayout.altPresetsFor(
+                    showStatusBar = settings.splitMainShowStatusBar,
+                    reserveDock = settings.splitMainReserveDock,
+                ),
                 referenceMm = referenceMm,
                 basis = settings.physicalSizeBasis,
                 maxReferenceMmForIndex = { index ->
@@ -470,7 +475,7 @@ object CarPlayConfigBuilder {
      * 否则回落沉浸避让：开着就报实测状态栏高度，关着就是 0。
      * 拉满整屏算没画过，避免一个"整屏框"把 72px 顶部避让顶掉。
      */
-    /** Builds main display config for split-screen so runtime Dock-group renegotiation preserves physical sizes & maxFPS. */
+    /** Builds fused 1920x1080 main display config for split-screen; only safeArea changes per ratio/swap. */
     internal fun splitMainDisplayConfig(
         settings: CarSessionSettings,
         splitResolved: SplitScreenLayout.Resolved,
@@ -486,11 +491,25 @@ object CarPlayConfigBuilder {
             referenceMillimeters = referenceMm,
             basis = basis,
         )
-        val mainViewAreas = toSplitAirPlayViewAreas(
-            SplitScreenLayout.mainPresetsFor(splitResolved.isMainLandscapeDockGroup),
-            referenceMm,
-            settings.physicalSizeBasis,
+        val safeV = SplitScreenLayout.mainSafeVertical(
+            showStatusBar = settings.splitMainShowStatusBar,
+            reserveDock = settings.splitMainReserveDock,
         )
+        val mainViewAreas = SplitScreenLayout.MAIN_FUSED_PRESETS.map { preset ->
+            AirPlayViewArea(
+                viewArea = AirPlayInsets(top = 0, bottom = 0, left = 0, right = 0),
+                safeArea = AirPlayInsets(
+                    top = safeV.top,
+                    bottom = safeV.bottom,
+                    left = preset.safeLeft,
+                    right = preset.effectiveSafeRight,
+                ),
+                drawUIOutsideSafeArea = true,
+                widthPhysicalMm = fullPhysical.widthMm,
+                heightPhysicalMm = fullPhysical.heightMm,
+                statusBarEdge = preset.statusBarEdge,
+            )
+        }
         return AirPlayDisplayConfig(
             widthPixels = SplitScreenLayout.SCREEN_WIDTH,
             heightPixels = SplitScreenLayout.SCREEN_HEIGHT,
@@ -530,8 +549,8 @@ object CarPlayConfigBuilder {
             safeArea = AirPlayInsets(
                 top = preset.safeTop,
                 bottom = preset.safeBottom,
-                left = 0,
-                right = rightInset,
+                left = preset.safeLeft,
+                right = preset.effectiveSafeRight,
             ),
             drawUIOutsideSafeArea = preset.topInsetPx == 0 && preset.bottomInsetPx == 0,
             widthPhysicalMm = presetPhysical.widthMm,

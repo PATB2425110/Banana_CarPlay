@@ -660,14 +660,14 @@ class AirPlaySession(
     }
 
     /** 通知 iPhone 显示或隐藏主屏（110）UI，不断开会话。 */
-    fun setMainUiShown(shown: Boolean): Boolean {
+    fun setMainUiShown(shown: Boolean, requestKeyFrame: Boolean = true): Boolean {
         if (closed.get()) return false
         val uuid = AirPlayInfoPlist.MAIN_UUID
         return if (!shown) {
             sendCommand(mapOf("type" to "stopUI", "params" to mapOf("uuid" to uuid)))
         } else {
             val uiSent = sendCommand(mapOf("type" to "showUI", "params" to mapOf("uuid" to uuid)))
-            if (uiSent && !closed.get()) {
+            if (uiSent && requestKeyFrame && !closed.get()) {
                 sendCommand(mapOf("type" to "forceKeyFrame", "params" to mapOf("uuid" to uuid)))
             }
             uiSent

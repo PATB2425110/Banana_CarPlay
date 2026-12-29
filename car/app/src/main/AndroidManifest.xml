@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Declaration only. This system/signature permission must already be legitimately
          granted by the OEM; the app neither requests a runtime grant nor elevates itself.
          CarPropertyService rechecks read access. No vehicle setter is used by this feature. -->
@@ -85,6 +87,8 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
@@ -121,6 +125,23 @@
             android:name=".DexWarmupJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".AutoConnectService"
+            android:exported="false" />
+
+        <service
+            android:name=".UsbPermissionAccessibilityService"
+            android:exported="false"
+            android:label="Apple CarPlay USB 弹窗自动处理"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/usb_permission_accessibility_config" />
+        </service>
 
         <!--
             :shared 的 Android Auto 占位服务只显示"硬件传输未配置"，

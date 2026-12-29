@@ -139,6 +139,13 @@ class CarVinReaderTest {
     }
 
     @Test
+    fun `异常类名噪声不算 VIN（2026-12-28 实测回归）`() {
+        assertFalse(CarVinReader.isValid("SECURITYEXCEPTION"))
+        assertFalse(CarVinReader.isValid("SecurityException"))
+        assertNull(CarVinReader.extractVinCandidate("SECURITYEXCEPTION"))
+    }
+
+    @Test
     fun `数字串不会被当 VIN`() {
         // 16 位数字：长度合法、不含 `00000000`、无触发词。在**整值**上下文里
         // （`isValid`）DBtool3.0 也照样放行，这里钉住这个已知行为；

@@ -2079,9 +2079,7 @@ class CarAppController(
         services.settingsStore.save(next)
         session.updateSettings(next)
         refreshModel()
-        val needsLayoutUpdate = modeChanged ||
-            (swappedChanged && clampedMode != com.dbtool.carplay.api.display.SplitScreenLayout.MODE_HALF)
-        if (needsLayoutUpdate) {
+        if (modeChanged || swappedChanged) {
             session.applySplitScreenState(clampedMode, swapped)
         }
     }

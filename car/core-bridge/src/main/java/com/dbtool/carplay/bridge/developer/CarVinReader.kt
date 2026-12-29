@@ -322,17 +322,21 @@ internal class CarVinReader(
             val iCarCls = Class.forName("android.car.ICar")
             val car = createCar(carCls, iCarCls, iCar) ?: return ""
 
-            // getCarManager 必须有 Looper；用主线程 + 短超时，避免后台线程被拖住
+            // getCarManager 可能需要调用线程有 Looper；在独立后台线程创建临时 Looper 并设短超时，
+            // 绝不投递到主线程（实车 2026-12-21 日志证实投主线程会每 60s 卡死 880~1088ms，
+            // 叠加 2s 媒体心跳直接打穿车机 3s 超时）。
             val out = arrayOfNulls<Any>(1)
             val latch = CountDownLatch(1)
-            Handler(Looper.getMainLooper()).post {
-                try {
+            Thread({
+                runCatching {
+                    if (Looper.myLooper() == null) Looper.prepare()
                     out[0] = carCls.getMethod("getCarManager", String::class.java)
                         .invoke(car, "property")
-                } catch (_: Throwable) {
-                } finally {
-                    latch.countDown()
                 }
+                latch.countDown()
+            }, "dbplay-vin-car-mgr").apply {
+                isDaemon = true
+                start()
             }
             latch.await(CAR_MANAGER_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
             val cpm = out[0] ?: return ""
@@ -432,10 +436,14 @@ internal class CarVinReader(
     // ------------------------------------------------------------------ 缓存
 
     private fun readCached(): String? {
-        val v = runCatching {
+        val prefs = runCatching {
             appContext.getSharedPreferences(PREFS_VIN_CACHE, Context.MODE_PRIVATE)
-                .getString(KEY_VIN, null)
-        }.getOrNull()
+        }.getOrNull() ?: return null
+        val v = runCatching { prefs.getString(KEY_VIN, null) }.getOrNull()
+        if (!v.isNullOrEmpty() && !isValid(v)) {
+            runCatching { prefs.edit().remove(KEY_VIN).apply() }
+            return null
+        }
         return v?.takeIf { isValid(it) }?.let { normalize(it) }
     }
 
@@ -585,6 +593,7 @@ internal class CarVinReader(
         private val FALSE_POSITIVES = setOf(
             "commands", "usage", "help", "error", "invalid", "failed",
             "permission", "denied", "unknown", "null", "n/a",
+            "exception", "securityexception", "throwable", "nullpointer",
         )
 
         /**

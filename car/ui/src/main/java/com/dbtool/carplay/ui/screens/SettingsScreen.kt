@@ -482,6 +482,7 @@ private fun SettingsSectionContent(
     when (current) {
         CarSettingsSection.CONNECTION -> ConnectionSection(draft, update, model, actions)
         CarSettingsSection.DISPLAY -> DisplaySection(draft, update, model)
+        CarSettingsSection.SPLIT_SCREEN -> SplitScreenSection(draft, update)
         CarSettingsSection.CLUSTER -> ClusterSection(draft, update, model, actions)
         CarSettingsSection.IMMERSIVE_NAVIGATION -> ImmersiveNavigationSettings(draft, update)
         CarSettingsSection.HUD -> HudSection(draft, update, model)
@@ -513,6 +514,7 @@ private fun sectionSummary(
 ): String = when (section) {
     CarSettingsSection.CONNECTION -> summaryConnection(draft)
     CarSettingsSection.DISPLAY -> summaryDisplay(draft)
+    CarSettingsSection.SPLIT_SCREEN -> summarySplitScreen(draft)
     CarSettingsSection.CLUSTER -> summaryCluster(draft)
     CarSettingsSection.IMMERSIVE_NAVIGATION -> if (draft.immersiveNavigationEnabled) "已开启 · 沉浸 · 与仪表投屏互斥" else "已关闭 · 主控"
     CarSettingsSection.HUD -> summaryHud(draft, model)
@@ -635,6 +637,7 @@ private fun ConnectionSection(
     model: CarUiModel,
     actions: CarUiActions,
 ) {
+    val context = LocalContext.current
     SectionHeader(title = "连接")
     CarCard(modifier = Modifier.fillMaxWidth()) {
         CarSettingChoice(title = "连接方式", options = listOf(CarTransportMode.WIRED, CarTransportMode.WIRELESS),
@@ -645,6 +648,21 @@ private fun ConnectionSection(
         if (draft.mfiTarget == CarMfiTarget.LOCAL_OFFLINE) {
             CarSettingInfo(title = "配件身份", value = model.mfiIdentity.sourceLabel.ifBlank { "未读取" })
             CarSettingAction(title = "导入自定义身份", value = "选择文件", onClick = actions::requestMfiIdentityImport)
+        }
+        if (draft.transport == CarTransportMode.WIRED || draft.mfiTarget == CarMfiTarget.USB_CH341) {
+            CarRowDivider()
+            CarSettingAction(
+                title = "USB 弹窗无障碍自动处理",
+                description = "C341（连接null后一律打开AppleCarplay）自动点确定；其他 USB 弹窗无线点取消、有线点确定。",
+                value = "开启无障碍",
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                        )
+                    }
+                },
+            )
         }
     }
     if (draft.isWireless) {
@@ -1680,6 +1698,19 @@ private fun DisplaySection(
         )
     }
 
+    MainSafeAreaGroup(draft = draft, update = update, model = model)
+
+}
+
+@Composable
+private fun SplitScreenSection(
+    draft: CarSessionSettings,
+    update: (CarSessionSettings) -> Unit,
+) {
+    val safeV = com.dbtool.carplay.api.display.SplitScreenLayout.mainSafeVertical(
+        showStatusBar = draft.splitMainShowStatusBar,
+        reserveDock = draft.splitMainReserveDock,
+    )
     SectionHeader(
         title = "分屏模式",
         subtitle = "1920×1080 · 160DPI · 60Hz · 与仪表投屏、沉浸式导航互斥",
@@ -1707,7 +1738,7 @@ private fun DisplaySection(
                     update(draft.copy(splitScreenEnabled = false))
                 }
             },
-            description = "保存后重连生效。开启后自动关闭仪表投屏与沉浸式导航；连接后中间分隔线可拖动切换5种比例，双击拖动按钮左右对换主控/沉浸，全屏时按返回键退回分屏。",
+            description = "保存后重连生效。开启后主屏（110）始终声明 1920×1080 全屏壁纸，仅随分屏比例调整安全区；沉浸（111）在分屏时自动裁为 880px 高并带 4 个苹果大圆角露出底层壁纸。",
         )
         if (draft.splitScreenEnabled) {
             CarRowDivider()
@@ -1729,8 +1760,40 @@ private fun DisplaySection(
         }
     }
 
-    MainSafeAreaGroup(draft = draft, update = update, model = model)
+    SectionHeader(
+        title = "主屏样式",
+        subtitle = "两个选项可同时打开，仅连接时声明安全区，并同步联动 111 分屏画面上下留白。",
+    )
+    CarCard(modifier = Modifier.fillMaxWidth()) {
+        CarSettingSwitch(
+            title = "显示状态栏",
+            checked = draft.splitMainShowStatusBar,
+            onCheckedChange = { update(draft.copy(splitMainShowStatusBar = it)) },
+            description = "打开后顶部预留 72px 安全区。",
+        )
+        CarRowDivider()
+        CarSettingSwitch(
+            title = "预留 dock 栏显示",
+            checked = draft.splitMainReserveDock,
+            onCheckedChange = { update(draft.copy(splitMainReserveDock = it)) },
+            description = "打开后底部预留 128px 安全区。",
+        )
+        CarRowDivider()
+        CarSettingInfo(
+            title = "连接时自动填入安全区参数",
+            value = "上方 ${safeV.top}px · 高度 ${safeV.height}px（底部留空 ${safeV.bottom}px）",
+            description = "1/3、2/3、1/2（及全屏）主屏在连接时均应用以上规则。",
+        )
+    }
+}
 
+private fun summarySplitScreen(draft: CarSessionSettings): String {
+    if (!draft.splitScreenEnabled) return "已关闭"
+    val safeV = com.dbtool.carplay.api.display.SplitScreenLayout.mainSafeVertical(
+        showStatusBar = draft.splitMainShowStatusBar,
+        reserveDock = draft.splitMainReserveDock,
+    )
+    return "已开启 · 安全区上 ${safeV.top}px / 高 ${safeV.height}px"
 }
 
 /**
@@ -2055,8 +2118,31 @@ private fun VehicleSection(
 ) {
     SectionHeader(title = "启动")
     CarCard(modifier = Modifier.fillMaxWidth()) {
-        CarSettingSwitch(title = "开机自动启动", checked = draft.autoStartOnBoot,
-            onCheckedChange = { update(draft.copy(autoStartOnBoot = it)) })
+        val context = LocalContext.current
+        CarSettingSwitch(
+            title = "开机自动启动（后台静默建连）",
+            checked = draft.autoStartOnBoot,
+            onCheckedChange = { update(draft.copy(autoStartOnBoot = it)) },
+            description = "开机后在后台自动建立 CarPlay 连接，不自动打开到前台界面。",
+        )
+        CarRowDivider()
+        CarSettingAction(
+            title = "忽略电池优化（后台保活）",
+            description = "减少车机后台清理，确保静默自启连接稳定。",
+            value = "去设置",
+            onClick = {
+                val pkgUri = android.net.Uri.parse("package:${context.packageName}")
+                val direct = android.content.Intent(
+                    android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    pkgUri,
+                )
+                val fallback = android.content.Intent(
+                    android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
+                )
+                runCatching { context.startActivity(direct) }
+                    .onFailure { runCatching { context.startActivity(fallback) } }
+            },
+        )
     }
     AudioSection(draft, update, model)
     Spacer(Modifier.size(CarTheme.dimens.spaceL))
@@ -2638,6 +2724,7 @@ private fun MainSafeAreaGroup(
     update: (CarSessionSettings) -> Unit,
     model: CarUiModel,
 ) {
+    val locked = draft.splitScreenEnabled
     val area = draft.mainSafeArea
     var leftText by remember { mutableStateOf(if (area.isEmpty) "" else area.x.toString()) }
     var topText by remember { mutableStateOf(if (area.isEmpty) "" else area.y.toString()) }
@@ -2650,6 +2737,7 @@ private fun MainSafeAreaGroup(
         widthRaw: String = widthText,
         heightRaw: String = heightText,
     ) {
+        if (locked) return
         val left = leftRaw.toIntOrNull()
         val top = topRaw.toIntOrNull()
         val width = widthRaw.toIntOrNull()
@@ -2675,16 +2763,21 @@ private fun MainSafeAreaGroup(
 
     SectionHeader(
         title = "主屏安全区",
-        subtitle = "只影响主屏 CarPlay。手填像素，不拖框。没填总大小时，仍按「画面延展到状态栏下」避让顶部。",
+        subtitle = if (locked) {
+            "当前已开启「分屏模式」，主屏安全区由「分屏模式 → 主屏样式」自动管理，此处已锁定禁止填写和调整。"
+        } else {
+            "只影响主屏 CarPlay。手填像素，不拖框。没填总大小时，仍按「画面延展到状态栏下」避让顶部。"
+        },
     )
     CarCard(modifier = Modifier.fillMaxWidth()) {
         CarSettingNumberGroup(
             title = "起点",
-            description = "安全区左上角在画布上的像素位置。",
+            description = if (locked) "分屏模式开启时不可编辑。" else "安全区左上角在画布上的像素位置。",
         ) {
             CarNumberField(
                 label = "左 (px)",
                 value = leftText,
+                enabled = !locked,
                 onValueChange = { text ->
                     leftText = text.filter { it.isDigit() }
                     commit(leftRaw = leftText)
@@ -2693,6 +2786,7 @@ private fun MainSafeAreaGroup(
             CarNumberField(
                 label = "上 (px)",
                 value = topText,
+                enabled = !locked,
                 onValueChange = { text ->
                     topText = text.filter { it.isDigit() }
                     commit(topRaw = topText)
@@ -2701,12 +2795,13 @@ private fun MainSafeAreaGroup(
         }
         CarSettingNumberGroup(
             title = "总大小",
-            description = "安全区的宽和高，单位像素。填 0 或留空表示不声明。",
+            description = if (locked) "分屏模式开启时不可编辑。" else "安全区的宽和高，单位像素。填 0 或留空表示不声明。",
         ) {
             CarNumberField(
                 label = "宽 (px)",
                 value = widthText,
-                isError = overflows,
+                enabled = !locked,
+                isError = !locked && overflows,
                 onValueChange = { text ->
                     widthText = text.filter { it.isDigit() }
                     commit(widthRaw = widthText)
@@ -2715,7 +2810,8 @@ private fun MainSafeAreaGroup(
             CarNumberField(
                 label = "高 (px)",
                 value = heightText,
-                isError = overflows,
+                enabled = !locked,
+                isError = !locked && overflows,
                 onValueChange = { text ->
                     heightText = text.filter { it.isDigit() }
                     commit(heightRaw = heightText)
@@ -2748,7 +2844,9 @@ private fun MainSafeAreaGroup(
             Spacer(Modifier.size(CarTheme.dimens.spaceS))
             CarButton(
                 text = "清除（改回整屏可用）",
+                enabled = !locked,
                 onClick = {
+                    if (locked) return@CarButton
                     leftText = ""
                     topText = ""
                     widthText = ""

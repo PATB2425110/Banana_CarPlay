@@ -1620,9 +1620,10 @@ private fun drawOneThirdCompactNavCard(
 
     if (!active) return
 
-    // 底部：原版格式「12:30到达 · 8.3km · 24分」+ 右侧纯文本「到达时：128km」
+    // 底部：原版格式「12:30到达 · 8.3km · 24分」+ 右侧纯文本「到达时：128km」（加粗）
     val baselineY = GlassOneThirdCardLayout.FOOTER_BASELINE_Y
     val footerSize = 20f
+    val footerBoldTypeface = Typeface.create(cardTypeface(), Typeface.BOLD)
     var leftMaxRight = pRight
     if (arrivalFuel != null) {
         val (accentColor, _, _) = fuelStatusColors(arrivalFuel.isNegative, arrivalFuel.isLow, iosLight)
@@ -1630,6 +1631,7 @@ private fun drawOneThirdCompactNavCard(
         val rightPaint = cardTextPaint(footerSize, iosLight = iosLight).apply {
             color = accentColor
             textAlign = Paint.Align.RIGHT
+            typeface = footerBoldTypeface
         }
         c.drawText(arrivalFuelText, pRight, baselineY, rightPaint)
         leftMaxRight = pRight - rightPaint.measureText(arrivalFuelText) - 10f
@@ -1642,8 +1644,8 @@ private fun drawOneThirdCompactNavCard(
         .replace("分钟", "分")
     val detailSuffix = " · $compactRemaining"
     val maxWidth = (leftMaxRight - pLeft).coerceAtLeast(0f)
-    val arrivalPaint = cardTextPaint(footerSize, 255, iosLight)
-    val detailPaint = cardTextPaint(footerSize, if (iosNight) 185 else 195, iosLight)
+    val arrivalPaint = cardTextPaint(footerSize, 255, iosLight).apply { typeface = footerBoldTypeface }
+    val detailPaint = cardTextPaint(footerSize, if (iosNight) 185 else 195, iosLight).apply { typeface = footerBoldTypeface }
     val arrivalWidth = arrivalPaint.measureText(arrivalLabel)
     val detailWidth = detailPaint.measureText(detailSuffix)
     if (arrivalWidth + detailWidth <= maxWidth) {
@@ -1651,7 +1653,7 @@ private fun drawOneThirdCompactNavCard(
         c.drawText(detailSuffix, pLeft + arrivalWidth, baselineY, detailPaint)
     } else {
         val full = arrivalLabel + detailSuffix
-        val shrinkPaint = cardTextPaint(footerSize, iosLight = iosLight)
+        val shrinkPaint = cardTextPaint(footerSize, iosLight = iosLight).apply { typeface = footerBoldTypeface }
         val measured = shrinkPaint.measureText(full)
         if (measured > maxWidth && maxWidth > 0f) {
             shrinkPaint.textSize = (shrinkPaint.textSize * maxWidth / measured).coerceAtLeast(13f)

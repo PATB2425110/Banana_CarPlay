@@ -6,11 +6,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.os.Parcel
 import android.os.SystemClock
 import android.util.Log
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * 帆书（`io.dushu.car`）媒体卡片广播通道 —— **伪装成帆书**，把当前曲目推给车机媒体中心。
@@ -81,6 +83,14 @@ internal class FdBookBroadcaster(context: Context) {
 
     private val appContext = context.applicationContext
     private val handler = Handler(Looper.getMainLooper())
+    /**
+     * 独立心跳线程：实车 2026-12-21 日志证实主线程偶发卡顿 >1s，若心跳跑在主线程，
+     * 2s 周期叠加卡顿会打穿车机 3s 超时导致仪表盘/媒体卡片被清空。
+     */
+    private var heartbeatThread: HandlerThread? = null
+    private var heartbeatHandler: Handler? = null
+    private var pendingSequenceRunnable: Runnable? = null
+    private var sequenceGeneration = 0L
 
     /** 是否正在维持卡片（控制心跳开关）。 */
     @Volatile
@@ -157,27 +167,32 @@ internal class FdBookBroadcaster(context: Context) {
 
     private val heartbeat = object : Runnable {
         override fun run() {
-            if (!active) return
+            if (!active || released) return
             sendAppStatusBroadcast()
-            handler.postDelayed(this, HEARTBEAT_MILLIS)
+            heartbeatHandler?.postDelayed(this, HEARTBEAT_MILLIS)
         }
     }
 
-    /** 启动心跳。幂等。 */
+    /** 启动心跳（独立后台线程）。幂等。 */
     @Synchronized
     fun startHeartbeat() {
         if (active || released) return
         active = true
-        handler.removeCallbacks(heartbeat)
-        handler.post(heartbeat)
-        Log.i(TAG, "心跳已启动（周期 ${HEARTBEAT_MILLIS}ms）")
+        val h = heartbeatHandler ?: HandlerThread("dbplay-fd-heartbeat").let { thread ->
+            thread.start()
+            heartbeatThread = thread
+            Handler(thread.looper).also { heartbeatHandler = it }
+        }
+        h.removeCallbacks(heartbeat)
+        h.post(heartbeat)
+        Log.i(TAG, "心跳已启动（独立线程，周期 ${HEARTBEAT_MILLIS}ms）")
     }
 
     /** 停止心跳。服务端 3s 后会自动清空卡片。 */
     @Synchronized
     fun stopHeartbeat() {
         active = false
-        handler.removeCallbacks(heartbeat)
+        heartbeatHandler?.removeCallbacks(heartbeat)
         Log.i(TAG, "心跳已停止")
     }
 
@@ -236,8 +251,17 @@ internal class FdBookBroadcaster(context: Context) {
 
     fun release() {
         released = true
+        sequenceGeneration += 1
+        pendingSequenceRunnable?.let { handler.removeCallbacks(it) }
+        pendingSequenceRunnable = null
         handler.removeCallbacks(debouncedSend)
         stopHeartbeat()
+        synchronized(this) {
+            heartbeatHandler?.removeCallbacksAndMessages(null)
+            heartbeatHandler = null
+            runCatching { heartbeatThread?.quitSafely() }
+            heartbeatThread = null
+        }
         // 释放在线音乐服务连接：不 unbind 的话每个 attach 周期泄漏一个绑定。
         // bindService 返回 false / 从未绑定时不调用，否则 IllegalArgumentException。
         if (onlineBinding || onlineBinder != null) {
@@ -354,10 +378,48 @@ internal class FdBookBroadcaster(context: Context) {
         coverRefreshPending = false
         metadataRefreshPending = false
         trackRefreshPending = false
-        sequence.forEach { sendDataBroadcast(it, includeCover) }
+        sendStatusSequence(sequence, includeCover)
     }
 
-    private fun sendDataBroadcast(status: Int, includeCover: Boolean = true) {
+    /**
+     * 严格串行发送状态序列（如 [0, 3]）：
+     * - 先发 status=0 有序广播（不触发 TX_REFRESH，避免冲掉状态）；
+     * - 等其回执（或 250ms 超时兜底）后再发终态 status=3/2 有序广播；
+     * - 仅终态回执调用 TX_REFRESH(17)。
+     */
+    private fun sendStatusSequence(sequence: List<Int>, includeCover: Boolean) {
+        if (sequence.isEmpty() || released) return
+        sequenceGeneration += 1
+        val gen = sequenceGeneration
+        pendingSequenceRunnable?.let { handler.removeCallbacks(it) }
+        pendingSequenceRunnable = null
+        if (sequence.size == 1) {
+            sendDataBroadcast(sequence.first(), includeCover, triggerRefresh = true)
+            return
+        }
+        val advanced = AtomicBoolean(false)
+        val first = sequence.first()
+        val rest = sequence.drop(1)
+        val advance = Runnable {
+            if (!advanced.compareAndSet(false, true)) return@Runnable
+            if (released || gen != sequenceGeneration) return@Runnable
+            pendingSequenceRunnable = null
+            sendStatusSequence(rest, includeCover)
+        }
+        pendingSequenceRunnable = advance
+        handler.postDelayed(advance, REFRESH_STEP_TIMEOUT_MILLIS)
+        sendDataBroadcast(first, includeCover, triggerRefresh = false) {
+            handler.removeCallbacks(advance)
+            advance.run()
+        }
+    }
+
+    private fun sendDataBroadcast(
+        status: Int,
+        includeCover: Boolean = true,
+        triggerRefresh: Boolean = true,
+        onComplete: (() -> Unit)? = null,
+    ) {
         val intent = Intent()
             .putExtra(KEY_NAME, name)
             .putExtra(KEY_AUTHOR, author)
@@ -368,7 +430,7 @@ internal class FdBookBroadcaster(context: Context) {
             .putExtra(KEY_BOOK_ID, FdBookBroadcastPlan.bookId(itemId))
             .putExtra(KEY_FRAGMENT_ID, FdBookBroadcastPlan.fragmentId(itemId))
         if (includeCover) intent.putExtra(KEY_COVER_URL, coverUrl)
-        dispatchOrdered(intent, "数据")
+        dispatchOrdered(intent, "数据", triggerRefresh = triggerRefresh, onComplete = onComplete)
         lastSentStatus = status
         // 记录"实际发出去的封面"与时刻：封面补发的去重与最小间隔都以它为准。
         lastSentCoverUrl = coverUrl.ifEmpty { null }
@@ -382,21 +444,28 @@ internal class FdBookBroadcaster(context: Context) {
 
     /**
      * 数据广播用**有序广播**：所有接收器跑完后（含帆书 MediaControlReceiver），
-     * 回执里对 OnlineMusicService 发 TX_REFRESH(17)，让服务端重读当前元数据。
+     * 仅在终态（[triggerRefresh]=true）回执里对 OnlineMusicService 发 TX_REFRESH(17)。
      * 心跳保持普通广播（无数据、不刷新）。
      */
-    private fun dispatchOrdered(intent: Intent, what: String) {
+    private fun dispatchOrdered(
+        intent: Intent,
+        what: String,
+        triggerRefresh: Boolean = true,
+        onComplete: (() -> Unit)? = null,
+    ) {
         try {
             intent.action = RECEIVER_ACTION
             intent.component = ComponentName(RECEIVER_PACKAGE, RECEIVER_CLASS)
             bindOnlineMusic()
             appContext.sendOrderedBroadcast(intent, null, object : BroadcastReceiver() {
                 override fun onReceive(receivedContext: Context?, receivedIntent: Intent?) {
-                    refreshOnlineMusic()
+                    if (triggerRefresh) refreshOnlineMusic()
+                    onComplete?.invoke()
                 }
             }, handler, 0, null, null)
         } catch (error: Throwable) {
             Log.w(TAG, "$what 有序广播发送失败：$error")
+            onComplete?.invoke()
         }
     }
 
@@ -504,8 +573,11 @@ internal class FdBookBroadcaster(context: Context) {
         const val PLAY_STATUS_PAUSED = FdBookBroadcastPlan.PLAY_STATUS_PAUSED
         const val PLAY_STATUS_STOPPED = 0
 
-        /** 心跳周期 —— **必须 < 服务端 3s 超时**，取 2s（与帆书 timer 一致）。 */
-        const val HEARTBEAT_MILLIS = 2_000L
+        /** 心跳周期 —— **必须 < 服务端 3s 超时**，收紧至 1.2s（独立线程发送）。 */
+        const val HEARTBEAT_MILLIS = 1_200L
+
+        /** 串行刷新序列（如 0→3）中前一步等待有序回执的超时兜底。 */
+        const val REFRESH_STEP_TIMEOUT_MILLIS = 250L
 
         /** 数据广播防抖窗口。实测切歌瞬态抖动约 0.7s。 */
         const val DEBOUNCE_MILLIS = 700L

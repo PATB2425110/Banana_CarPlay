@@ -5,6 +5,7 @@ import com.dbtool.carplay.api.settings.CarPhysicalSizeBasis
 import com.dbtool.carplay.api.settings.CarSessionSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SplitScreenConfigPhysicalSizeTest {
@@ -16,9 +17,11 @@ class SplitScreenConfigPhysicalSizeTest {
     )
 
     @Test
-    fun scalesSplitViewAreaPhysicalSizesByWidestWidthSetting() {
+    fun mainAlwaysDeclaresFull1080pWithOutsideDrawAndVerticalStyleSafeAreas() {
         val settings = CarSessionSettings.default().copy(
             splitScreenEnabled = true,
+            splitMainShowStatusBar = true,
+            splitMainReserveDock = false,
             widthPhysicalMm = 300,
             physicalSizeBasis = CarPhysicalSizeBasis.WIDEST_WIDTH,
         )
@@ -29,52 +32,25 @@ class SplitScreenConfigPhysicalSizeTest {
             heightPixels = 1080,
         )
 
-        assertEquals(300, config.main.widthPhysicalMm)
-        assertEquals(169, config.main.heightPhysicalMm)
-        val cluster = config.cluster
-        assertNotNull(cluster)
-        assertEquals(300, cluster!!.widthPhysicalMm)
-        assertEquals(169, cluster.heightPhysicalMm)
-
-        // default mode=0 (1/2) -> portrait group: 150x169, 100x169, 200x169, 300x169
-        assertEquals(listOf(150 to 169, 100 to 169, 200 to 169, 300 to 169),
-            config.main.viewAreas.map { it.widthPhysicalMm!! to it.heightPhysicalMm!! })
-        assertEquals(listOf(null, null, null, null), config.main.viewAreas.map { it.statusBarEdge })
-        assertEquals(listOf(150 to 169, 100 to 169, 200 to 169, 300 to 169),
-            cluster.viewAreas.take(4).map { it.widthPhysicalMm!! to it.heightPhysicalMm!! })
-        assertEquals(19, cluster.viewAreas.size)
+        assertEquals(7, config.main.viewAreas.size)
+        config.main.viewAreas.forEach { area ->
+            assertEquals(0, area.viewArea.left)
+            assertEquals(0, area.viewArea.right)
+            assertEquals(0, area.viewArea.top)
+            assertEquals(0, area.viewArea.bottom)
+            assertEquals(72, area.safeArea.top)
+            assertEquals(0, area.safeArea.bottom)
+            assertTrue(area.drawUIOutsideSafeArea)
+            assertEquals(300, area.widthPhysicalMm)
+            assertEquals(169, area.heightPhysicalMm)
+        }
+        // Swapped 1/3 (index 5) sits on the right side (left=1280, right=0)
+        assertEquals(1280, config.main.viewAreas[5].safeArea.left)
+        assertEquals(0, config.main.viewAreas[5].safeArea.right)
     }
 
     @Test
-    fun scalesSplitViewAreaPhysicalSizesByLongestHeightSetting() {
-        val settings = CarSessionSettings.default().copy(
-            splitScreenEnabled = true,
-            widthPhysicalMm = 250,
-            physicalSizeBasis = CarPhysicalSizeBasis.LONGEST_HEIGHT,
-        )
-        val config = CarPlayConfigBuilder.airPlayConfig(
-            settings = settings,
-            display = display,
-            widthPixels = 1920,
-            heightPixels = 1080,
-        )
-
-        assertEquals(444, config.main.widthPhysicalMm)
-        assertEquals(250, config.main.heightPhysicalMm)
-        val cluster = config.cluster!!
-        assertEquals(444, cluster.widthPhysicalMm)
-        assertEquals(250, cluster.heightPhysicalMm)
-
-        // default mode=0 (1/2) -> portrait group: 222x250, 148x250, 296x250, 444x250
-        assertEquals(listOf(222 to 250, 148 to 250, 296 to 250, 444 to 250),
-            config.main.viewAreas.map { it.widthPhysicalMm!! to it.heightPhysicalMm!! })
-        assertEquals(listOf(222 to 250, 148 to 250, 296 to 250, 444 to 250),
-            cluster.viewAreas.take(4).map { it.widthPhysicalMm!! to it.heightPhysicalMm!! })
-        assertEquals(19, cluster.viewAreas.size)
-    }
-
-    @Test
-    fun capsOnlyAltHalfAndOneThirdPhysicalReferenceTo300Mm() {
+    fun altUses880pSplitViewAreasWith300MmCompactCap() {
         val settings = CarSessionSettings.default().copy(
             splitScreenEnabled = true,
             widthPhysicalMm = 450,
@@ -86,20 +62,19 @@ class SplitScreenConfigPhysicalSizeTest {
             widthPixels = 1920,
             heightPixels = 1080,
         )
-
-        // main (110) remains un-capped at 450mm reference
-        assertEquals(450, config.main.widthPhysicalMm)
-        assertEquals(253, config.main.heightPhysicalMm)
-        assertEquals(listOf(225 to 253, 150 to 253, 300 to 253, 450 to 253),
-            config.main.viewAreas.map { it.widthPhysicalMm!! to it.heightPhysicalMm!! })
-
-        // cluster (111) caps only 1/2 (index 0) and 1/3 (index 1) to 300mm reference
-        val cluster = config.cluster!!
-        assertEquals(450, cluster.widthPhysicalMm)
-        assertEquals(253, cluster.heightPhysicalMm)
-        assertEquals(listOf(150 to 169, 100 to 169, 300 to 253, 450 to 253),
-            cluster.viewAreas.take(4).map { it.widthPhysicalMm!! to it.heightPhysicalMm!! })
-        // preset index 4 (480px) stays on 450mm reference: 450 * 480 / 1920 = 113
-        assertEquals(113 to 253, cluster.viewAreas[4].widthPhysicalMm!! to cluster.viewAreas[4].heightPhysicalMm!!)
+        val cluster = config.cluster
+        assertNotNull(cluster)
+        assertEquals(19, cluster!!.viewAreas.size)
+        assertEquals(72, cluster.viewAreas[0].viewArea.top)
+        assertEquals(128, cluster.viewAreas[0].viewArea.bottom)
+        assertEquals(72, cluster.viewAreas[1].viewArea.top)
+        assertEquals(128, cluster.viewAreas[1].viewArea.bottom)
+        assertEquals(207, cluster.viewAreas[1].safeArea.top)
+        assertEquals(128, cluster.viewAreas[1].safeArea.bottom)
+        assertEquals(0, cluster.viewAreas[3].viewArea.top)
+        assertEquals(0, cluster.viewAreas[3].viewArea.bottom)
+        // Compact 1/2 & 1/3 capped to 300mm reference on 880px active height: round(300 * 880 / 1920) = 138
+        assertEquals(150 to 138, cluster.viewAreas[0].widthPhysicalMm!! to cluster.viewAreas[0].heightPhysicalMm!!)
+        assertEquals(100 to 138, cluster.viewAreas[1].widthPhysicalMm!! to cluster.viewAreas[1].heightPhysicalMm!!)
     }
 }

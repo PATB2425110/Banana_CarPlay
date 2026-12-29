@@ -572,6 +572,11 @@ private class VideoDecoder(
         running = false
         queue.close()
         thread.interrupt()
+        // Wait for the worker thread to finish MediaCodec.release() so rapid split-screen
+        // recreations do not exhaust Qualcomm Android 9 hardware decoder instances.
+        if (Thread.currentThread() !== thread) {
+            runCatching { thread.join(CLOSE_JOIN_TIMEOUT_MS) }
+        }
     }
 
     private fun run() {
@@ -1114,6 +1119,7 @@ private class VideoDecoder(
         const val MAX_INPUT_SIZE = 8 * 1024 * 1024
         const val INPUT_STALL_NS = 2_000_000_000L
         const val KEY_FRAME_REQUEST_INTERVAL_NS = 2_000_000_000L
+        const val CLOSE_JOIN_TIMEOUT_MS = 1_500L
         val START_CODE = byteArrayOf(0x00, 0x00, 0x00, 0x01)
     }
 }

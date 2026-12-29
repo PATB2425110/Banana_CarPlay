@@ -307,10 +307,13 @@ class FdBookBroadcastPlanTest {
             .first { java.io.File(it, "shared/src/main").isDirectory }
         val code = java.io.File(root,
             "car/platform-ecarx/src/main/java/com/dbtool/carplay/ecarx/media/FdBookBroadcaster.kt").readText()
-        // 数据广播走有序广播并在回执里触发刷新。
-        assertTrue(code.contains("dispatchOrdered(intent, \"数据\")"))
+        // 数据广播走有序广播并在终态回执里触发刷新。
+        assertTrue(code.contains("dispatchOrdered(intent, \"数据\", triggerRefresh = triggerRefresh"))
         assertTrue(code.contains("sendOrderedBroadcast"))
-        assertTrue(code.contains("refreshOnlineMusic()"))
+        assertTrue(code.contains("if (triggerRefresh) refreshOnlineMusic()"))
+        assertTrue(code.contains("HandlerThread(\"dbplay-fd-heartbeat\")"))
+        assertTrue(code.contains("REFRESH_STEP_TIMEOUT_MILLIS"))
+        assertEquals(1_200L, FdBookBroadcaster.HEARTBEAT_MILLIS)
         // 事务协议逐字符固定（勿改字符串）。
         assertTrue(code.contains("\"com.geely.service.ONLINE_MUSIC\""))
         assertTrue(code.contains("\"com.geely.online.service.OnlineMusicService\""))

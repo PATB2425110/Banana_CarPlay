@@ -40,10 +40,39 @@ object SplitScreenLayout {
     const val VIEW_AREA_ONE_THIRD = 1
     const val VIEW_AREA_TWO_THIRDS = 2
     const val VIEW_AREA_FULL = 3
+    const val VIEW_AREA_HALF_RIGHT = 4
+    const val VIEW_AREA_ONE_THIRD_RIGHT = 5
+    const val VIEW_AREA_TWO_THIRDS_RIGHT = 6
+
+    const val ALT_SPLIT_TOP_OFFSET = SAFE_TOP // 72
+    const val ALT_SPLIT_BOTTOM_OFFSET = SAFE_BOTTOM // 128
+    const val ALT_SPLIT_HEIGHT = SCREEN_HEIGHT - ALT_SPLIT_TOP_OFFSET - ALT_SPLIT_BOTTOM_OFFSET // 880
+    const val ALT_ONE_THIRD_LOCAL_SAFE_TOP = 135
+    const val ALT_ONE_THIRD_LOCAL_SAFE_HEIGHT = 745
+    const val ALT_ONE_THIRD_SAFE_TOP = ALT_SPLIT_TOP_OFFSET + ALT_ONE_THIRD_LOCAL_SAFE_TOP // 207
 
     enum class Stream { MAIN_110, ALT_111 }
 
     enum class AltGlassCardMode { NONE, COMPACT_ONE_THIRD, NAV_AND_SPEED, ALL_THREE }
+
+    data class MainSafeVertical(val top: Int, val height: Int, val bottom: Int)
+
+    /**
+     * Connection-time vertical safeArea for stream 110 driven by the two「主屏样式」toggles:
+     * - statusBar ON, dock OFF  -> top=72,  height=1008, bottom=0
+     * - statusBar OFF, dock ON  -> top=0,   height=952,  bottom=128
+     * - statusBar ON, dock ON   -> top=72,  height=880,  bottom=128
+     * - statusBar OFF, dock OFF -> top=0,   height=1080, bottom=0
+     */
+    fun mainSafeVertical(showStatusBar: Boolean, reserveDock: Boolean): MainSafeVertical {
+        val top = if (showStatusBar) SAFE_TOP else 0
+        val bottom = if (reserveDock) SAFE_BOTTOM else 0
+        return MainSafeVertical(
+            top = top,
+            height = SCREEN_HEIGHT - top - bottom,
+            bottom = bottom,
+        )
+    }
 
     data class Preset(
         val index: Int,
@@ -53,35 +82,59 @@ object SplitScreenLayout {
         val bottomInsetPx: Int = 0,
         val safeTop: Int = SAFE_TOP,
         val safeBottom: Int = SAFE_BOTTOM,
+        val safeLeft: Int = 0,
+        val safeRight: Int = -1, // -1 means SCREEN_WIDTH - widthPx
         val widthPhysicalMm: Int = Math.round(PHYSICAL_WIDTH_MM * widthPx.toDouble() / SCREEN_WIDTH).toInt(),
         val heightPhysicalMm: Int = Math.round(PHYSICAL_HEIGHT_MM * (heightPx - topInsetPx - bottomInsetPx).toDouble() / SCREEN_HEIGHT).toInt(),
         val statusBarEdge: Int? = null,
     ) {
         val activeHeightPx: Int get() = heightPx - topInsetPx - bottomInsetPx
+        val effectiveSafeRight: Int get() = if (safeRight >= 0) safeRight else (SCREEN_WIDTH - widthPx)
+        val safeWidthPx: Int get() = SCREEN_WIDTH - safeLeft - effectiveSafeRight
     }
 
-    /** Presets for stream 111: core split ratios (0..3) plus fine 80px drag steps (4..18) for smooth real-time safeArea updates. */
-    val ALT_PRESETS: List<Preset> = listOf(
-        Preset(VIEW_AREA_HALF, 960),
-        Preset(VIEW_AREA_ONE_THIRD, 640, safeTop = 207, safeBottom = SAFE_BOTTOM),
-        Preset(VIEW_AREA_TWO_THIRDS, 1280),
-        Preset(VIEW_AREA_FULL, 1920),
-        Preset(4, 480),
-        Preset(5, 560),
-        Preset(6, 720),
-        Preset(7, 800),
-        Preset(8, 880),
-        Preset(9, 1040),
-        Preset(10, 1120),
-        Preset(11, 1200),
-        Preset(12, 1360),
-        Preset(13, 1440),
-        Preset(14, 1520),
-        Preset(15, 1600),
-        Preset(16, 1680),
-        Preset(17, 1760),
-        Preset(18, 1840),
-    )
+    /**
+     * Presets for stream 111 driven by the two「主屏样式」toggles:
+     * - Whenever stream 110 is visible (0..2 and drag steps 4..18), 111 subtracts the selected
+     *   top (72 or 0) and bottom (128 or 0) insets to match stream 110's style.
+     * - 1/3 safeArea adjusts downward relative to the top inset (local safeTop=135).
+     * - Fullscreen 111 (index 3, when 110 is hidden) uses the full 1920x1080 unclipped canvas.
+     */
+    fun altPresetsFor(showStatusBar: Boolean, reserveDock: Boolean): List<Preset> {
+        val safeV = mainSafeVertical(showStatusBar = showStatusBar, reserveDock = reserveDock)
+        val top = safeV.top
+        val bottom = safeV.bottom
+        return listOf(
+            Preset(VIEW_AREA_HALF, 960, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(
+                VIEW_AREA_ONE_THIRD,
+                640,
+                topInsetPx = top,
+                bottomInsetPx = bottom,
+                safeTop = top + ALT_ONE_THIRD_LOCAL_SAFE_TOP,
+                safeBottom = bottom,
+            ),
+            Preset(VIEW_AREA_TWO_THIRDS, 1280, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(VIEW_AREA_FULL, 1920),
+            Preset(4, 480, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(5, 560, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(6, 720, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(7, 800, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(8, 880, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(9, 1040, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(10, 1120, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(11, 1200, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(12, 1360, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(13, 1440, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(14, 1520, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(15, 1600, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(16, 1680, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(17, 1760, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+            Preset(18, 1840, topInsetPx = top, bottomInsetPx = bottom, safeTop = top, safeBottom = bottom),
+        )
+    }
+
+    val ALT_PRESETS: List<Preset> = altPresetsFor(showStatusBar = true, reserveDock = true)
 
     /** Picks the smallest ALT preset >= [widthPx] (or Full/1920) so real-time drag updates 111 safeArea without stretching. */
     fun ceilingAltPresetForWidth(widthPx: Int): Preset? {
@@ -121,6 +174,22 @@ object SplitScreenLayout {
     fun mainPresetsFor(landscapeDockGroup: Boolean): List<Preset> =
         if (landscapeDockGroup) MAIN_PRESETS else MAIN_PORTRAIT_PRESETS
 
+    /**
+     * Fused full-screen presets for stream 110:
+     * When split-screen is enabled, 110 ALWAYS declares 1920x1080 so Apple's wallpaper fills the entire
+     * display (including behind 111's 4 clipped rounded corners). Only safeArea left/right changes with
+     * the split ratio and swap direction, so every ratio and swap switches with zero reconnect.
+     */
+    val MAIN_FUSED_PRESETS: List<Preset> = listOf(
+        Preset(VIEW_AREA_HALF, SCREEN_WIDTH, safeLeft = 0, safeRight = 960),
+        Preset(VIEW_AREA_ONE_THIRD, SCREEN_WIDTH, safeLeft = 0, safeRight = 1280),
+        Preset(VIEW_AREA_TWO_THIRDS, SCREEN_WIDTH, safeLeft = 0, safeRight = 640),
+        Preset(VIEW_AREA_FULL, SCREEN_WIDTH, safeLeft = 0, safeRight = 0),
+        Preset(VIEW_AREA_HALF_RIGHT, SCREEN_WIDTH, safeLeft = 960, safeRight = 0),
+        Preset(VIEW_AREA_ONE_THIRD_RIGHT, SCREEN_WIDTH, safeLeft = 1280, safeRight = 0),
+        Preset(VIEW_AREA_TWO_THIRDS_RIGHT, SCREEN_WIDTH, safeLeft = 640, safeRight = 0),
+    )
+
     val PRESETS: List<Preset> = ALT_PRESETS
 
     data class Resolved(
@@ -138,8 +207,10 @@ object SplitScreenLayout {
         val mainVisible: Boolean,
         val altVisible: Boolean,
         val dividerFraction: Float,
-        val mainStreamWidthPx: Int = mainWidthPx,
+        val mainStreamWidthPx: Int = SCREEN_WIDTH,
         val isMainLandscapeDockGroup: Boolean = true,
+        val altHeightPx: Int = SCREEN_HEIGHT,
+        val altTopOffsetPx: Int = 0,
     ) {
         val altGlassCardMode: AltGlassCardMode
             get() = when {
@@ -150,7 +221,13 @@ object SplitScreenLayout {
             }
     }
 
-    fun resolve(mode: Int, swapped: Boolean, smoothDock: Boolean = false): Resolved {
+    fun resolve(
+        mode: Int,
+        swapped: Boolean,
+        smoothDock: Boolean = false,
+        showStatusBar: Boolean = true,
+        reserveDock: Boolean = true,
+    ): Resolved {
         val clampedMode = mode.coerceIn(MODE_HALF, MODE_FULL_LEFT)
         val leftStream = if (swapped) Stream.ALT_111 else Stream.MAIN_110
         val rightStream = if (swapped) Stream.MAIN_110 else Stream.ALT_111
@@ -163,14 +240,25 @@ object SplitScreenLayout {
             else -> Quad(960, 960, VIEW_AREA_HALF, VIEW_AREA_HALF)
         }
 
-        val mainViewArea = if (!swapped) leftPreset else rightPreset
+        val rawMainViewArea = if (!swapped) leftPreset else rightPreset
         val altViewArea = if (!swapped) rightPreset else leftPreset
         val mainWidth = if (!swapped) leftWidth else rightWidth
-        val landscapeDockGroup = !smoothDock && isLandscapeDockMainIndex(mainViewArea)
-        val mainPreset = mainViewArea?.let { mainPresetsFor(landscapeDockGroup).getOrNull(it) }
-        val mainStreamWidth = mainPreset?.widthPx ?: mainWidth
-        val mainHeight = mainPreset?.activeHeightPx ?: SCREEN_HEIGHT
         val altWidth = if (!swapped) rightWidth else leftWidth
+        val mainVisible = mainWidth > 0
+        val altVisible = altWidth > 0
+        val mainViewArea = if (!swapped || rawMainViewArea == null || rawMainViewArea == VIEW_AREA_FULL) {
+            rawMainViewArea
+        } else {
+            when (rawMainViewArea) {
+                VIEW_AREA_HALF -> VIEW_AREA_HALF_RIGHT
+                VIEW_AREA_ONE_THIRD -> VIEW_AREA_ONE_THIRD_RIGHT
+                VIEW_AREA_TWO_THIRDS -> VIEW_AREA_TWO_THIRDS_RIGHT
+                else -> rawMainViewArea
+            }
+        }
+        val safeV = mainSafeVertical(showStatusBar = showStatusBar, reserveDock = reserveDock)
+        val altTopOffset = if (mainVisible && altVisible) safeV.top else 0
+        val altHeight = if (mainVisible && altVisible) safeV.height else SCREEN_HEIGHT
 
         return Resolved(
             mode = clampedMode,
@@ -182,13 +270,15 @@ object SplitScreenLayout {
             mainViewAreaIndex = mainViewArea,
             altViewAreaIndex = altViewArea,
             mainWidthPx = mainWidth,
-            mainHeightPx = mainHeight,
+            mainHeightPx = SCREEN_HEIGHT,
             altWidthPx = altWidth,
-            mainVisible = mainWidth > 0,
-            altVisible = altWidth > 0,
+            mainVisible = mainVisible,
+            altVisible = altVisible,
             dividerFraction = leftWidth.toFloat() / SCREEN_WIDTH.toFloat(),
-            mainStreamWidthPx = mainStreamWidth,
-            isMainLandscapeDockGroup = landscapeDockGroup,
+            mainStreamWidthPx = if (mainVisible) SCREEN_WIDTH else 0,
+            isMainLandscapeDockGroup = true,
+            altHeightPx = altHeight,
+            altTopOffsetPx = altTopOffset,
         )
     }
 

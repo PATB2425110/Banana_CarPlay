@@ -111,6 +111,7 @@ sealed interface CarDestination {
 enum class CarSettingsSection(val title: String) {
     CONNECTION("连接"),
     DISPLAY("显示"),
+    SPLIT_SCREEN("分屏模式"),
     /**
      * 仪表导航（副屏投屏 + 安全区）。
      *

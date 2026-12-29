@@ -108,10 +108,10 @@ internal object GlassSpeedCardLayout {
 /** 1/3 split layout (640px wide): 135x135 circular gear/fuel card at x=20 + 430x135 compact progress card at x=190 (20px margins). */
 internal object GlassOneThirdCardLayout {
     const val CIRCLE_LEFT = 20
-    const val CIRCLE_TOP = ImmersiveGlassCardLayout.TOP
+    const val CIRCLE_TOP = ImmersiveGlassCardLayout.TOP - 72 // 3px inside the 880px (y=72..952) 111 container
     const val CIRCLE_DIAMETER = GlassSpeedCardLayout.DIAMETER
     const val NAV_LEFT = CIRCLE_LEFT + CIRCLE_DIAMETER + ImmersiveGlassCardLayout.GAP
-    const val NAV_TOP = ImmersiveGlassCardLayout.TOP
+    const val NAV_TOP = CIRCLE_TOP
     const val NAV_WIDTH = 430
     const val NAV_HEIGHT = CIRCLE_DIAMETER
     const val CORNER_RADIUS = 38f

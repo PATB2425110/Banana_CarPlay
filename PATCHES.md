@@ -1,5 +1,11 @@
 # 对上游的改动登记（Patch Ledger）
 
+## 2026-12-29：分屏第三次切换卡顿根因修复（硬解同步释放 / 空配置包回调 / 切换去重）
+
+- **`shared/src/main/java/com/shilapi/xcertplay/media/AndroidMediaSink.kt`**：`VideoDecoder.close()` 在非自身线程调用时等待工作线程退出并完成 `MediaCodec.release()`（`1500ms` 超时兜底），防止高通 Android 9 连续快速重建 110/111 硬解实例时槽位耗尽触发整路重连。
+- **`shared/src/main/java/com/shilapi/xcertplay/airplay/ScreenStream.kt`**：`ScreenStream.Listener` 新增默认空实现回调 `onEmptyConfigSkipped()`，跳过空 `OP_VIDEO_CONFIG`（`body.isEmpty()` / `codecData.isEmpty()`）时通知监听方，避免 `lastConfig == null` 干等至超时重连。
+- **`shared/src/main/java/com/shilapi/xcertplay/airplay/AirPlaySession.kt`**：`setMainUiShown(shown, requestKeyFrame = true)` 支持可选跳过重复 `forceKeyFrame`，避免与随后的 `updateViewArea` 在同一次切换中重复发送关键帧请求拥堵 RTSP 通道。
+
 ## 2026-12-19：DBPlay 2.1.3 (389) 111 分屏物理基准限宽、空视频配置包防断连与分屏卡片适配
 
 - **111（沉浸/副屏）仅 `1/2` 与 `1/3` 物理基准限宽 300mm**（`CarPlayConfigBuilder.kt`、`SplitScreenConfigPhysicalSizeTest.kt`）：

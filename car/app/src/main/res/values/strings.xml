@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Apple CarPlay</string>
+    <string name="usb_a11y_service_description">自动处理 CH341（连接null后一律打开AppleCarplay）与 USB 授权弹窗：无线模式自动点取消，有线模式自动点确定。</string>
 </resources>

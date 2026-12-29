@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import androidx.core.content.ContextCompat
 import com.dbtool.carplay.bridge.SharedPreferencesCarSettingsStore
 
 /**
@@ -23,7 +24,10 @@ class BootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED -> handleBootCompleted(context)
+            Intent.ACTION_BOOT_COMPLETED,
+            ACTION_QUICKBOOT_POWERON,
+            ACTION_HTC_QUICKBOOT_POWERON,
+            -> handleBootCompleted(context)
 
             // 【新增 2026-10-18】覆盖安装/升级后的一次性预热：只是调度一个
             // JobService 把进程撑住，让加固壳的 dex2oat 跑完（见 DexWarmup）。
@@ -55,18 +59,12 @@ class BootReceiver : BroadcastReceiver() {
                 "adbPort=${runCatching { services?.adbPortSnapshot() }.getOrNull() ?: "（服务未就绪）"}",
         )
 
-        // 1) Activity 自启：独立的开关，不影响热点恢复。
-        val launchActivity = settings?.autoStartOnBoot ?: false
-        if (launchActivity) {
-            val launch = Intent(context, MainActivity::class.java).apply {
-                addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
-                )
-            }
-            runCatching { context.startActivity(launch) }
-                .onFailure { Log.w(TAG, "开机自启失败", it) }
+        // 1) 后台静默自启建连：不自动拉起 MainActivity 到前台。
+        val autoStart = settings?.autoStartOnBoot ?: false
+        if (autoStart) {
+            runCatching {
+                ContextCompat.startForegroundService(context, AutoConnectService.intent(context))
+            }.onFailure { Log.w(TAG, "后台自启保活服务失败", it) }
         }
 
         // 按需方案不在开机阶段建立 ADB 通道或自建热点。
@@ -75,5 +73,7 @@ class BootReceiver : BroadcastReceiver() {
 
     private companion object {
         const val TAG = "carplay-boot"
+        const val ACTION_QUICKBOOT_POWERON = "android.intent.action.QUICKBOOT_POWERON"
+        const val ACTION_HTC_QUICKBOOT_POWERON = "com.htc.intent.action.QUICKBOOT_POWERON"
     }
 }

@@ -1,16 +1,22 @@
 package com.dbtool.carplay.ui.screens
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
+import android.graphics.Outline
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.SurfaceTexture
 import android.view.MotionEvent
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
+import android.widget.ImageView
 import androidx.activity.compose.BackHandler
 import com.dbtool.carplay.api.display.ImmersiveNavigationPolicy
 import com.dbtool.carplay.api.display.SplitScreenLayout
@@ -206,6 +212,12 @@ private fun CarPlayVideoSurface(actions: CarUiActions, fpsCounter: FpsCounter, p
         }
     }
     var altTextureView by remember(immersive) { androidx.compose.runtime.mutableStateOf<TextureView?>(null) }
+    var syncImmersiveNavigation by remember(immersive) { androidx.compose.runtime.mutableStateOf<((Boolean) -> Unit)?>(null) }
+    LaunchedEffect(isActiveDestination, immersive, actions.immersiveNavigationWindowSelected, syncImmersiveNavigation) {
+        if (isActiveDestination && immersive) {
+            syncImmersiveNavigation?.invoke(actions.immersiveNavigationWindowSelected)
+        }
+    }
     var backdropTick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val needBackdropBlur = isActiveDestination && immersive && navigationVisible &&
         model.settings.immersiveGlassCardsEnabled && model.settings.immersiveGlassColor == 0xffffff
@@ -266,6 +278,20 @@ private fun CarPlayVideoSurface(actions: CarUiActions, fpsCounter: FpsCounter, p
                 policy.requestNavigation(false)
                 updateVisible()
                 currentActions.reportProjectionGesture("target=main_110 source=system_back waiting=${policy.waiting()}")
+            }
+            syncImmersiveNavigation = { selected ->
+                if (immersive) {
+                    val target = if (selected) {
+                        ImmersiveNavigationPolicy.Screen.NAVIGATION_111
+                    } else {
+                        ImmersiveNavigationPolicy.Screen.MAIN_110
+                    }
+                    if (policy.current() != target) {
+                        currentActions.onTouch(emptyList())
+                        policy.requestNavigation(selected)
+                        updateVisible()
+                    }
+                }
             }
             main = TextureView(context).apply {
                 layoutParams = ViewGroup.LayoutParams(
@@ -412,10 +438,17 @@ private fun SplitScreenVideoSurface(
     isActiveDestination: Boolean = true,
 ) {
     val currentActions by rememberUpdatedState(actions)
+    val splitSafeVertical = SplitScreenLayout.mainSafeVertical(
+        showStatusBar = model.settings.splitMainShowStatusBar,
+        reserveDock = model.settings.splitMainReserveDock,
+    )
+    val currentSplitSafeVertical by rememberUpdatedState(splitSafeVertical)
     val resolved = SplitScreenLayout.resolve(
-        model.settings.splitScreenMode,
-        model.settings.splitScreenSwapped,
-        model.settings.splitScreenSmoothDock,
+        mode = model.settings.splitScreenMode,
+        swapped = model.settings.splitScreenSwapped,
+        smoothDock = model.settings.splitScreenSmoothDock,
+        showStatusBar = model.settings.splitMainShowStatusBar,
+        reserveDock = model.settings.splitMainReserveDock,
     )
     val currentResolved by rememberUpdatedState(resolved)
     val currentLastSplitMode by rememberUpdatedState(lastSplitModeBeforeFullscreen)
@@ -444,9 +477,32 @@ private fun SplitScreenVideoSurface(
         var dragging by remember { androidx.compose.runtime.mutableStateOf(false) }
         var dragFraction by remember { androidx.compose.runtime.mutableStateOf(resolved.dividerFraction) }
         var mainFrameSeq by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+        var altFrameSeq by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+        var freezeActive by remember { androidx.compose.runtime.mutableStateOf(false) }
+        var freezeStartMainSeq by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+        var freezeStartAltSeq by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+        var captureFreezeFn by remember { androidx.compose.runtime.mutableStateOf<(() -> Unit)?>(null) }
+        var releaseFreezeFn by remember { androidx.compose.runtime.mutableStateOf<(() -> Unit)?>(null) }
         var renderedMainStreamWidthPx by remember { androidx.compose.runtime.mutableIntStateOf(resolved.mainStreamWidthPx) }
         var switchBannerText by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
         var hasRenderedInitialSplit by remember { androidx.compose.runtime.mutableStateOf(false) }
+        LaunchedEffect(freezeActive, mainFrameSeq, altFrameSeq, resolved.mainVisible, resolved.altVisible) {
+            if (!freezeActive) return@LaunchedEffect
+            val mainReady = !resolved.mainVisible || mainFrameSeq > freezeStartMainSeq
+            val altReady = !resolved.altVisible || altFrameSeq > freezeStartAltSeq
+            if (mainReady && altReady) {
+                releaseFreezeFn?.invoke()
+                freezeActive = false
+            }
+        }
+        LaunchedEffect(freezeActive) {
+            if (!freezeActive) return@LaunchedEffect
+            delay(1_200L)
+            if (freezeActive) {
+                releaseFreezeFn?.invoke()
+                freezeActive = false
+            }
+        }
         LaunchedEffect(resolved.mode, resolved.swapped) {
             if (!hasRenderedInitialSplit) {
                 hasRenderedInitialSplit = true
@@ -500,15 +556,204 @@ private fun SplitScreenVideoSurface(
                 val main = TextureView(context).apply {
                     isOpaque = false
                 }
+                var mainDragBitmap: Bitmap? = null
+                var mainDragCaptureInFlight = false
+                var mainDragGeneration = 0L
+                var mainDragDstLeft = 0f
+                var mainDragDstRight = 0f
+                var mainDragTopPx = 0
+                var mainDragHeightPx = 0
+                var mainDragCornerRadiusPx = 0f
+                val mainDragPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                val mainDragRect = RectF()
+                val mainDragPath = Path()
+                val mainDragOverlay = object : View(context) {
+                    override fun onDraw(canvas: Canvas) {
+                        val bmp = mainDragBitmap ?: return
+                        if (bmp.isRecycled || mainDragDstRight <= mainDragDstLeft || mainDragHeightPx <= 0) return
+                        mainDragRect.set(
+                            mainDragDstLeft,
+                            mainDragTopPx.toFloat(),
+                            mainDragDstRight,
+                            (mainDragTopPx + mainDragHeightPx).toFloat(),
+                        )
+                        if (mainDragCornerRadiusPx > 0f) {
+                            mainDragPath.reset()
+                            mainDragPath.addRoundRect(
+                                mainDragRect,
+                                mainDragCornerRadiusPx,
+                                mainDragCornerRadiusPx,
+                                Path.Direction.CW,
+                            )
+                            val save = canvas.save()
+                            canvas.clipPath(mainDragPath)
+                            canvas.drawBitmap(bmp, null, mainDragRect, mainDragPaint)
+                            canvas.restoreToCount(save)
+                        } else {
+                            canvas.drawBitmap(bmp, null, mainDragRect, mainDragPaint)
+                        }
+                    }
+                }.apply {
+                    visibility = View.GONE
+                    isClickable = false
+                    isFocusable = false
+                }
                 val mainSwitchScrim = View(context).apply {
                     setBackgroundColor(0x88000000.toInt())
                     visibility = View.GONE
                 }
+                val altContainer = FrameLayout(context).apply {
+                    clipChildren = true
+                    clipToPadding = true
+                }
+                var altCornerRadiusPx = 0f
+                altContainer.outlineProvider = object : ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: Outline) {
+                        outline.setRoundRect(0, 0, view.width, view.height, altCornerRadiusPx)
+                    }
+                }
                 val alt = TextureView(context).apply {
                     isOpaque = false
                 }
+                altContainer.addView(
+                    alt,
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                    ),
+                )
+                val altEdgePaintTop = Paint(Paint.ANTI_ALIAS_FLAG)
+                val altEdgePaintBottom = Paint(Paint.ANTI_ALIAS_FLAG)
+                var altEdgeShaderH = -1
+                val altEdgeFadeOverlay = object : View(context) {
+                    override fun onDraw(canvas: Canvas) {
+                        if (altCornerRadiusPx <= 0f || width <= 0 || height < 2) return
+                        if (altEdgeShaderH != height) {
+                            altEdgeShaderH = height
+                            val edgeColor = android.graphics.Color.argb(128, 128, 128, 128)
+                            altEdgePaintTop.shader = android.graphics.LinearGradient(
+                                0f,
+                                0f,
+                                0f,
+                                1f,
+                                edgeColor,
+                                android.graphics.Color.TRANSPARENT,
+                                android.graphics.Shader.TileMode.CLAMP,
+                            )
+                            altEdgePaintBottom.shader = android.graphics.LinearGradient(
+                                0f,
+                                height.toFloat(),
+                                0f,
+                                (height - 1).toFloat(),
+                                edgeColor,
+                                android.graphics.Color.TRANSPARENT,
+                                android.graphics.Shader.TileMode.CLAMP,
+                            )
+                        }
+                        canvas.drawRect(0f, 0f, width.toFloat(), 1f, altEdgePaintTop)
+                        canvas.drawRect(0f, (height - 1).toFloat(), width.toFloat(), height.toFloat(), altEdgePaintBottom)
+                    }
+                }.apply {
+                    isClickable = false
+                    isFocusable = false
+                }
+                altContainer.addView(
+                    altEdgeFadeOverlay,
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                    ),
+                )
+                val freezeOverlay = ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.FIT_XY
+                    visibility = View.GONE
+                    isClickable = false
+                    isFocusable = false
+                }
+                var freezeBitmap: Bitmap? = null
                 splitAltTextureView = alt
                 var altSurface: android.view.Surface? = null
+
+                captureFreezeFn = {
+                    val w = container.width
+                    val h = container.height
+                    if (w > 0 && h > 0) {
+                        runCatching {
+                            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                            val canvas = Canvas(bmp)
+                            canvas.drawColor(0xFF000000.toInt())
+                            if (main.visibility == View.VISIBLE && main.isAvailable && main.width > 0 && main.height > 0) {
+                                main.getBitmap(main.width, main.height)?.let { mb ->
+                                    canvas.save()
+                                    canvas.translate(main.left.toFloat(), main.top.toFloat())
+                                    canvas.drawBitmap(mb, main.getTransform(null), null)
+                                    canvas.restore()
+                                    mb.recycle()
+                                }
+                            }
+                            val dragBmp = mainDragBitmap
+                            if (mainDragOverlay.visibility == View.VISIBLE && dragBmp != null && !dragBmp.isRecycled) {
+                                val dstTop = mainDragTopPx.toFloat()
+                                val dstBottom = dstTop + mainDragHeightPx.toFloat().coerceAtLeast(1f)
+                                val dstRect = RectF(mainDragDstLeft, dstTop, mainDragDstRight, dstBottom)
+                                if (mainDragCornerRadiusPx > 0f) {
+                                    val path = Path().apply {
+                                        addRoundRect(dstRect, mainDragCornerRadiusPx, mainDragCornerRadiusPx, Path.Direction.CW)
+                                    }
+                                    canvas.save()
+                                    canvas.clipPath(path)
+                                    canvas.drawBitmap(dragBmp, null, dstRect, mainDragPaint)
+                                    canvas.restore()
+                                } else {
+                                    canvas.drawBitmap(dragBmp, null, dstRect, mainDragPaint)
+                                }
+                            }
+                            if (altContainer.visibility == View.VISIBLE && alt.isAvailable && alt.width > 0 && alt.height > 0) {
+                                alt.getBitmap(alt.width, alt.height)?.let { ab ->
+                                    val rect = RectF(
+                                        altContainer.left.toFloat(),
+                                        altContainer.top.toFloat(),
+                                        altContainer.right.toFloat(),
+                                        altContainer.bottom.toFloat(),
+                                    )
+                                    val path = Path().apply {
+                                        addRoundRect(rect, altCornerRadiusPx, altCornerRadiusPx, Path.Direction.CW)
+                                    }
+                                    canvas.save()
+                                    canvas.clipPath(path)
+                                    canvas.translate(altContainer.left.toFloat(), altContainer.top.toFloat())
+                                    canvas.drawBitmap(ab, alt.getTransform(null), null)
+                                    canvas.restore()
+                                    ab.recycle()
+                                }
+                            }
+                            val old = freezeBitmap
+                            freezeBitmap = bmp
+                            freezeOverlay.animate().cancel()
+                            freezeOverlay.alpha = 1f
+                            freezeOverlay.setImageBitmap(bmp)
+                            freezeOverlay.visibility = View.VISIBLE
+                            old?.recycle()
+                            freezeStartMainSeq = mainFrameSeq
+                            freezeStartAltSeq = altFrameSeq
+                            freezeActive = true
+                        }
+                    }
+                }
+                releaseFreezeFn = {
+                    if (freezeOverlay.visibility == View.VISIBLE) {
+                        freezeOverlay.animate()
+                            .alpha(0f)
+                            .setDuration(120L)
+                            .withEndAction {
+                                freezeOverlay.visibility = View.GONE
+                                freezeOverlay.setImageDrawable(null)
+                                freezeBitmap?.recycle()
+                                freezeBitmap = null
+                            }
+                            .start()
+                    }
+                }
 
                 fun updateSwitchScrim(mainX: Int, mainW: Int, parentHeight: Int, visible: Boolean, isRenegotiatingNow: Boolean) {
                     if (!isRenegotiatingNow || !visible || mainW <= 0) {
@@ -544,63 +789,193 @@ private fun SplitScreenVideoSurface(
                     val rightW = parentWidth - leftW
                     val (mainX, mainW) = if (!r.swapped) 0 to leftW else leftW to rightW
                     val (altX, altW) = if (!r.swapped) leftW to rightW else 0 to leftW
+                    val bothVisible = mainW > 0 && altW > 0
 
-                    fun updateChild(
-                        view: TextureView,
-                        x: Int,
-                        w: Int,
-                        streamWidthPx: Int,
-                        streamHeightPx: Int,
-                        anchorEdge: Int, // 0 = stretch (110), -1 = anchor left / move right (111 left), +1 = anchor right / move left (111 right)
+                    // Z=0: 110 (主控) ALWAYS renders full-bleed 1920x1080 (1:1, no scaling/clip)
+                    // so Apple's wallpaper extends cleanly underneath 111's 4 rounded corners and top/bottom bands.
+                    val mainLp = (main.layoutParams as? FrameLayout.LayoutParams)
+                        ?: FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+                    if (mainLp.width != FrameLayout.LayoutParams.MATCH_PARENT ||
+                        mainLp.height != FrameLayout.LayoutParams.MATCH_PARENT ||
+                        mainLp.leftMargin != 0 ||
+                        mainLp.topMargin != 0
                     ) {
-                        val lp = (view.layoutParams as? FrameLayout.LayoutParams)
-                            ?: FrameLayout.LayoutParams(w.coerceAtLeast(1), FrameLayout.LayoutParams.MATCH_PARENT)
-                        val targetW = w.coerceAtLeast(1)
-                        val targetH = FrameLayout.LayoutParams.MATCH_PARENT
-                        if (lp.width != targetW || lp.height != targetH || lp.leftMargin != x || lp.topMargin != 0) {
-                            lp.width = targetW
-                            lp.height = targetH
-                            lp.leftMargin = x
-                            lp.topMargin = 0
-                            view.layoutParams = lp
-                            if (view.isInLayout) {
-                                view.post { view.requestLayout() }
+                        mainLp.width = FrameLayout.LayoutParams.MATCH_PARENT
+                        mainLp.height = FrameLayout.LayoutParams.MATCH_PARENT
+                        mainLp.leftMargin = 0
+                        mainLp.topMargin = 0
+                        main.layoutParams = mainLp
+                    }
+                    main.clipBounds = null
+                    // Keep 110's base texture ALWAYS 1:1 unscaled so Apple's wallpaper behind 111's
+                    // rounded corners and top/bottom bands never shifts or stretches during dragging.
+                    main.setTransform(null)
+                    main.visibility = if (mainW > 0 || altW > 0) View.VISIBLE else View.INVISIBLE
+
+                    val vScale = parentHeight / SplitScreenLayout.SCREEN_HEIGHT.toFloat()
+                    val activeSafeV = currentSplitSafeVertical
+                    val hasMainVerticalInset = activeSafeV.top > 0 || activeSafeV.bottom > 0
+                    val dragCropTopPx = if (hasMainVerticalInset) (activeSafeV.top * vScale).roundToInt() else 0
+                    val dragCropHeightPx = if (hasMainVerticalInset) (activeSafeV.height * vScale).roundToInt() else parentHeight
+                    val dragTargetRadiusPx = if (bothVisible && hasMainVerticalInset) (SPLIT_ALT_CORNER_RADIUS_PX * vScale) else 0f
+
+                    // During drag, capture ONLY 110's exact composited screen pixels via PixelCopy (avoiding
+                    // TextureView.getBitmap's Qualcomm 1920x1088 stride vertical shift) and stretch strictly
+                    // horizontally on 110's side of the divider with Apple-style rounded corners.
+                    val oldMainW = (parentWidth * r.mainWidthPx / SplitScreenLayout.SCREEN_WIDTH.toFloat()).roundToInt()
+                    val oldMainX = if (!r.swapped) 0 else (parentWidth - oldMainW)
+                    if (isDraggingNow && mainW > 0 && oldMainW > 1) {
+                        mainDragCornerRadiusPx = dragTargetRadiusPx
+                        mainDragDstLeft = mainX.toFloat()
+                        mainDragDstRight = (mainX + mainW).toFloat()
+                        if (mainDragBitmap == null && !mainDragCaptureInFlight && main.isAvailable && main.width > 0 && main.height > 0) {
+                            val cropX = oldMainX.coerceIn(0, (main.width - 1).coerceAtLeast(0))
+                            val cropW = oldMainW.coerceIn(1, (main.width - cropX).coerceAtLeast(1))
+                            val cropY = dragCropTopPx.coerceIn(0, (main.height - 1).coerceAtLeast(0))
+                            val cropH = dragCropHeightPx.coerceIn(1, (main.height - cropY).coerceAtLeast(1))
+                            var unwrappedCtx: android.content.Context? = container.context
+                            var activityWindow: android.view.Window? = null
+                            while (unwrappedCtx is android.content.ContextWrapper) {
+                                if (unwrappedCtx is android.app.Activity) {
+                                    activityWindow = unwrappedCtx.window
+                                    break
+                                }
+                                unwrappedCtx = unwrappedCtx.baseContext
+                            }
+                            if (activityWindow != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                                val loc = IntArray(2)
+                                main.getLocationInWindow(loc)
+                                val srcRect = android.graphics.Rect(
+                                    loc[0] + cropX,
+                                    loc[1] + cropY,
+                                    loc[0] + cropX + cropW,
+                                    loc[1] + cropY + cropH,
+                                )
+                                val dstBmp = Bitmap.createBitmap(cropW, cropH, Bitmap.Config.ARGB_8888)
+                                val gen = ++mainDragGeneration
+                                mainDragCaptureInFlight = true
+                                runCatching {
+                                    android.view.PixelCopy.request(
+                                        activityWindow,
+                                        srcRect,
+                                        dstBmp,
+                                        { copyResult ->
+                                            mainDragCaptureInFlight = false
+                                            if (gen == mainDragGeneration && currentDragging && copyResult == android.view.PixelCopy.SUCCESS) {
+                                                mainDragBitmap?.let { if (!it.isRecycled) it.recycle() }
+                                                mainDragBitmap = dstBmp
+                                                mainDragTopPx = cropY
+                                                mainDragHeightPx = cropH
+                                                mainDragOverlay.visibility = View.VISIBLE
+                                                mainDragOverlay.invalidate()
+                                            } else {
+                                                if (!dstBmp.isRecycled) dstBmp.recycle()
+                                            }
+                                        },
+                                        android.os.Handler(android.os.Looper.getMainLooper()),
+                                    )
+                                }.onFailure {
+                                    mainDragCaptureInFlight = false
+                                    if (!dstBmp.isRecycled) dstBmp.recycle()
+                                }
+                            } else {
+                                runCatching {
+                                    main.getBitmap(main.width, main.height)?.let { fullBmp ->
+                                        val cropped = Bitmap.createBitmap(fullBmp, cropX, cropY, cropW, cropH)
+                                        if (cropped !== fullBmp) fullBmp.recycle()
+                                        mainDragBitmap = cropped
+                                        mainDragTopPx = cropY
+                                        mainDragHeightPx = cropH
+                                    }
+                                }
                             }
                         }
-                        view.clipBounds = null
-                        view.visibility = if (w > 0 && streamWidthPx > 0) View.VISIBLE else View.INVISIBLE
-                        val scaleRefW = targetW.toFloat()
-                        val baseScaleX = if (streamWidthPx in 1 until SplitScreenLayout.SCREEN_WIDTH) {
-                            SplitScreenLayout.SCREEN_WIDTH.toFloat() / streamWidthPx.toFloat()
-                        } else {
-                            1f
+                        if (mainDragBitmap != null) {
+                            mainDragOverlay.visibility = View.VISIBLE
+                            mainDragOverlay.invalidate()
                         }
-                        val scaleY = if (streamHeightPx in 1 until SplitScreenLayout.SCREEN_HEIGHT) {
-                            SplitScreenLayout.SCREEN_HEIGHT.toFloat() / streamHeightPx.toFloat()
-                        } else {
-                            1f
+                    } else {
+                        mainDragGeneration++
+                        mainDragCaptureInFlight = false
+                        if (mainDragOverlay.visibility != View.GONE) {
+                            mainDragOverlay.visibility = View.GONE
                         }
-                        val (scaleX, dx) = baseScaleX to 0f
-                        if (scaleX != 1f || scaleY != 1f || dx != 0f) {
-                            val matrix = Matrix()
-                            matrix.setScale(scaleX, scaleY, 0f, 0f)
-                            if (dx != 0f) matrix.postTranslate(dx, 0f)
-                            view.setTransform(matrix)
-                        } else {
-                            view.setTransform(null)
+                        mainDragCornerRadiusPx = 0f
+                        mainDragDstLeft = 0f
+                        mainDragDstRight = 0f
+                        mainDragTopPx = 0
+                        mainDragHeightPx = 0
+                        mainDragBitmap?.let {
+                            if (!it.isRecycled) it.recycle()
                         }
-                        if (anchorEdge != 0) {
-                            splitAltScaleX = scaleX
-                            splitAltDxPx = dx
-                        }
+                        mainDragBitmap = null
                     }
 
-                    // 110 (主控): keep stretch during drag and while waiting for larger resolution frame.
-                    val effectiveMainStreamW = if (mainStreamW > 0) mainStreamW else r.mainStreamWidthPx
-                    updateChild(main, mainX, mainW, effectiveMainStreamW, r.mainHeightPx, anchorEdge = 0)
-                    // 111 (沉浸): 拖动期间使用本地实时拉伸，松手后再一次性提交目标分屏模式。
+                    // Z=1: 111 (沉浸) container — flush left/right edges, vertical inset follows「主屏样式」
+                    // with 4 Apple-style rounded corners whenever 110 is visible; fullscreen 1920x1080 otherwise.
+                    val altTopPx = if (bothVisible) (activeSafeV.top * vScale).roundToInt() else 0
+                    val altHeightPx = if (bothVisible) (activeSafeV.height * vScale).roundToInt() else parentHeight
+                    val targetRadiusPx = if (bothVisible) (SPLIT_ALT_CORNER_RADIUS_PX * vScale) else 0f
+                    if (altCornerRadiusPx != targetRadiusPx) {
+                        altCornerRadiusPx = targetRadiusPx
+                        altContainer.clipToOutline = bothVisible
+                        altContainer.invalidateOutline()
+                    }
+                    val altLp = (altContainer.layoutParams as? FrameLayout.LayoutParams)
+                        ?: FrameLayout.LayoutParams(altW.coerceAtLeast(1), altHeightPx.coerceAtLeast(1))
+                    val targetAltW = altW.coerceAtLeast(1)
+                    val targetAltH = altHeightPx.coerceAtLeast(1)
+                    val needsAltRelayout = altLp.width != targetAltW ||
+                        altLp.height != targetAltH ||
+                        altLp.leftMargin != altX ||
+                        altLp.topMargin != altTopPx
+                    if (needsAltRelayout) {
+                        altLp.width = targetAltW
+                        altLp.height = targetAltH
+                        altLp.leftMargin = altX
+                        altLp.topMargin = altTopPx
+                        altContainer.layoutParams = altLp
+                    }
+                    val altLayoutOutOfSync = altContainer.height > 0 &&
+                        (altContainer.height != targetAltH || altContainer.top != altTopPx || altContainer.width != targetAltW || altContainer.left != altX)
+                    if (needsAltRelayout || altLayoutOutOfSync) {
+                        if (altContainer.isInLayout || container.isInLayout) {
+                            altContainer.post {
+                                altContainer.requestLayout()
+                                altContainer.invalidateOutline()
+                            }
+                        } else {
+                            altContainer.requestLayout()
+                            altContainer.invalidateOutline()
+                        }
+                    }
+                    altContainer.visibility = if (altW > 0) View.VISIBLE else View.INVISIBLE
+
                     val effectiveAltStreamW = if (isDraggingNow && altW > 0 && altStreamW <= 0) 640 else altStreamW
-                    updateChild(alt, altX, altW, effectiveAltStreamW, SplitScreenLayout.SCREEN_HEIGHT, anchorEdge = 1)
+                    val effectiveAltStreamH = if (bothVisible) activeSafeV.height else SplitScreenLayout.SCREEN_HEIGHT
+                    alt.visibility = if (altW > 0 && effectiveAltStreamW > 0) View.VISIBLE else View.INVISIBLE
+                    val baseScaleX = if (effectiveAltStreamW in 1 until SplitScreenLayout.SCREEN_WIDTH) {
+                        SplitScreenLayout.SCREEN_WIDTH.toFloat() / effectiveAltStreamW.toFloat()
+                    } else {
+                        1f
+                    }
+                    val actualAltViewH = altContainer.height.takeIf { it > 0 } ?: targetAltH
+                    val scaleY = if (effectiveAltStreamH in 1 until SplitScreenLayout.SCREEN_HEIGHT) {
+                        (targetAltH.toFloat() / actualAltViewH.toFloat()) *
+                            (SplitScreenLayout.SCREEN_HEIGHT.toFloat() / effectiveAltStreamH.toFloat())
+                    } else {
+                        1f
+                    }
+                    if (baseScaleX != 1f || scaleY != 1f) {
+                        val matrix = Matrix()
+                        matrix.setScale(baseScaleX, scaleY, 0f, 0f)
+                        alt.setTransform(matrix)
+                    } else {
+                        alt.setTransform(null)
+                    }
+                    splitAltScaleX = baseScaleX
+                    splitAltDxPx = 0f
+
                     updateSwitchScrim(
                         mainX = mainX,
                         mainW = mainW,
@@ -686,6 +1061,7 @@ private fun SplitScreenVideoSurface(
                     }
 
                     override fun onSurfaceTextureUpdated(texture: SurfaceTexture) {
+                        altFrameSeq++
                         if (!altFirstFrameRendered) {
                             altFirstFrameRendered = true
                             applySplitLayout(
@@ -709,6 +1085,7 @@ private fun SplitScreenVideoSurface(
                     )
                 }
                 main.addOnLayoutChangeListener(relayoutHandler)
+                altContainer.addOnLayoutChangeListener(relayoutHandler)
                 alt.addOnLayoutChangeListener(relayoutHandler)
                 container.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
                     if (!currentIsActiveDestination) return@addOnLayoutChangeListener
@@ -727,23 +1104,41 @@ private fun SplitScreenVideoSurface(
                     applySplitLayout(container.width, container.height, r, fraction, isDraggingNow, isRenegotiatingNow, altStreamW, mainStreamW)
                 }
                 val initTotalW = totalWidthPx.roundToInt().coerceAtLeast(1)
-                val initTotalH = FrameLayout.LayoutParams.MATCH_PARENT
+                val initTotalH = totalHeightInt.coerceAtLeast(1)
                 val initLeftW = (initTotalW * resolved.leftWidthPx / SplitScreenLayout.SCREEN_WIDTH.toFloat())
                     .roundToInt().coerceIn(0, initTotalW)
                 val initRightW = initTotalW - initLeftW
                 val (initMainX, initMainW) = if (!resolved.swapped) 0 to initLeftW else initLeftW to initRightW
                 val (initAltX, initAltW) = if (!resolved.swapped) initLeftW to initRightW else 0 to initLeftW
+                val initBothVisible = initMainW > 0 && initAltW > 0
+                val initVScale = initTotalH / SplitScreenLayout.SCREEN_HEIGHT.toFloat()
+                val initAltTop = if (initBothVisible) (splitSafeVertical.top * initVScale).roundToInt() else 0
+                val initAltH = if (initBothVisible) (splitSafeVertical.height * initVScale).roundToInt() else initTotalH
+                altCornerRadiusPx = if (initBothVisible) (SPLIT_ALT_CORNER_RADIUS_PX * initVScale) else 0f
+                altContainer.clipToOutline = initBothVisible
+                altContainer.invalidateOutline()
                 container.addView(
                     main,
-                    FrameLayout.LayoutParams(initMainW.coerceAtLeast(1), initTotalH).apply { leftMargin = initMainX },
+                    FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT),
+                )
+                container.addView(
+                    mainDragOverlay,
+                    FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT),
                 )
                 container.addView(
                     mainSwitchScrim,
-                    FrameLayout.LayoutParams(initMainW.coerceAtLeast(1), initTotalH).apply { leftMargin = initMainX },
+                    FrameLayout.LayoutParams(initMainW.coerceAtLeast(1), FrameLayout.LayoutParams.MATCH_PARENT).apply { leftMargin = initMainX },
                 )
                 container.addView(
-                    alt,
-                    FrameLayout.LayoutParams(initAltW.coerceAtLeast(1), initTotalH).apply { leftMargin = initAltX },
+                    altContainer,
+                    FrameLayout.LayoutParams(initAltW.coerceAtLeast(1), initAltH.coerceAtLeast(1)).apply {
+                        leftMargin = initAltX
+                        topMargin = initAltTop
+                    },
+                )
+                container.addView(
+                    freezeOverlay,
+                    FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT),
                 )
                 container
             },
@@ -791,13 +1186,19 @@ private fun SplitScreenVideoSurface(
         }
         if (isActiveDestination && showCards && altW > 0) {
             val activeSplitBackdrop = if (needSplitBackdropBlur && splitBackdropTick > 0) splitBackdropBlurred else null
+            val vScale = totalHeightInt / SplitScreenLayout.SCREEN_HEIGHT.toFloat()
+            val bothSplitVisible = leftW > 0 && rightW > 0
+            val cardTopPx = if (bothSplitVisible) (splitSafeVertical.top * vScale).roundToInt() else 0
+            val cardHeightPx = if (bothSplitVisible) (splitSafeVertical.height * vScale).roundToInt() else totalHeightInt
+            val cardRadiusDp = with(density) { (if (bothSplitVisible) SPLIT_ALT_CORNER_RADIUS_PX * vScale else 0f).toDp() }
             ImmersiveGlassCards(
                 model = model,
                 actions = actions,
                 modifier = Modifier
-                    .offset { IntOffset(altX, 0) }
+                    .offset { IntOffset(altX, cardTopPx) }
                     .width(with(density) { altW.toDp() })
-                    .fillMaxHeight(),
+                    .height(with(density) { cardHeightPx.toDp() })
+                    .clip(RoundedCornerShape(cardRadiusDp)),
                 showMusicCard = if (dragging) {
                     altW > totalWidthInt * 0.72f
                 } else {
@@ -812,7 +1213,7 @@ private fun SplitScreenVideoSurface(
                 backdropVersion = splitBackdropTick,
                 backdropLeftPx = 0,
                 backdropWidthPx = altW,
-                backdropHeightPx = totalHeightInt,
+                backdropHeightPx = cardHeightPx,
                 backdropScaleX = splitAltScaleX,
                 backdropDxPx = splitAltDxPx,
             )
@@ -840,6 +1241,16 @@ private fun SplitScreenVideoSurface(
             animationSpec = tween(durationMillis = 350),
             label = "split_divider_idle_alpha",
         )
+        val dividerLineAlpha by animateFloatAsState(
+            targetValue = when {
+                dragging -> 1f
+                isFullscreen -> 0f
+                handleIdleDimmed -> 0f
+                else -> 1f
+            },
+            animationSpec = tween(durationMillis = 350),
+            label = "split_divider_line_alpha",
+        )
         val handleTouchWidthPx = with(density) { 36.dp.toPx() }
         val dividerCenterPx = (activeFraction * totalWidthPx).roundToInt()
         val handleX = (dividerCenterPx - handleTouchWidthPx / 2f)
@@ -852,7 +1263,7 @@ private fun SplitScreenVideoSurface(
                     .offset { IntOffset(dividerCenterPx - 1, 0) }
                     .width(2.dp)
                     .fillMaxHeight()
-                    .graphicsLayer { alpha = dividerHandleAlpha }
+                    .graphicsLayer { alpha = dividerLineAlpha }
                     .background(Color.White.copy(alpha = 0.55f)),
             )
         }
@@ -872,6 +1283,7 @@ private fun SplitScreenVideoSurface(
                         },
                         onDoubleTap = {
                             handleWakeTick++
+                            captureFreezeFn?.invoke()
                             currentActions.applySplitScreenState(currentResolved.mode, !currentResolved.swapped)
                         },
                     )
@@ -896,8 +1308,14 @@ private fun SplitScreenVideoSurface(
                                     if (startedDrag) {
                                         handleWakeTick++
                                         val snapped = SplitScreenLayout.snapMode(latestFraction)
-                                        dragging = false
-                                        currentActions.applySplitScreenState(snapped, currentResolved.swapped)
+                                        if (snapped != currentResolved.mode) {
+                                            captureFreezeFn?.invoke()
+                                            dragging = false
+                                            currentActions.applySplitScreenState(snapped, currentResolved.swapped)
+                                        } else {
+                                            dragging = false
+                                            dragFraction = currentResolved.dividerFraction
+                                        }
                                     }
                                     break
                                 }
@@ -1184,3 +1602,6 @@ private fun fastGaussianBlur(src: Bitmap, dst: Bitmap, radius: Int, passes: Int 
     }
     dst.setPixels(pixels, 0, w, 0, 0, w, h)
 }
+
+/** Apple-style rounded corner radius (on 1920x1080 baseline) matched to CarPlay 110 (RMSE 0.58px on real screen). */
+private const val SPLIT_ALT_CORNER_RADIUS_PX = 36f

@@ -26,6 +26,7 @@ class ScreenStream(private val key: ByteArray) : Closeable {
         fun onConfig(codecData: ByteArray) {}
         fun onFrame(naluBytes: ByteArray) {}
         fun onClosed(cause: Throwable?) {}
+        fun onEmptyConfigSkipped() {}
     }
 
     private var nalLengthSize = 4
@@ -105,12 +106,14 @@ class ScreenStream(private val key: ByteArray) : Closeable {
             OP_VIDEO_CONFIG -> {
                 if (body.isEmpty()) {
                     Log.w(TAG, "video codec config skipped: empty payload")
+                    listener.onEmptyConfigSkipped()
                     return
                 }
                 val (codec, codecData) = ScreenCodec.detectConfig(body)
                 Log.i(TAG, "video codec config codec=$codec body=${body.size} data=${codecData.size}")
                 if (codecData.isEmpty()) {
                     Log.w(TAG, "video codec config skipped: empty codecData codec=$codec body=${body.size}")
+                    listener.onEmptyConfigSkipped()
                     return
                 }
                 val lengthOffset = if (codec == VideoCodec.H265) 21 else 4

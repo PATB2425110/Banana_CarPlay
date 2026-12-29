@@ -1304,10 +1304,10 @@ data class CarSessionSettings(
     val immersiveNavigationCardEnabled: Boolean = false,
     /** App-local glass cards only; never changes phone capabilities or native card settings. */
     val immersiveGlassCardsEnabled: Boolean = false,
-    /** -1 retains the original gradient; otherwise a 24-bit RGB background for both cards. */
-    val immersiveGlassColor: Int = -1,
-    /** Background transparency only: 0=opaque, 100=clear. Text and controls stay legible. */
-    val immersiveGlassTransparency: Int = 15,
+    /** -1 retains the original gradient; 0xffffff is iOS style (default). */
+    val immersiveGlassColor: Int = 0xffffff,
+    /** Background transparency only: 0=opaque, 100=clear. Defaults to 20% for iOS style. */
+    val immersiveGlassTransparency: Int = 20,
     val immersiveNavigationAlignment: Int = 0,
     val immersiveNavigationMapLayout: Boolean = false,
     val immersiveNavigationSafeArea: CarSettingsSafeArea = DEFAULT_IMMERSIVE_NAVIGATION_SAFE_AREA,
@@ -1317,6 +1317,9 @@ data class CarSessionSettings(
     val splitScreenMode: Int = 0,
     val splitScreenSwapped: Boolean = false,
     val splitScreenSmoothDock: Boolean = false,
+    /** Connection-time main screen vertical safeArea style toggles (split-screen mode). */
+    val splitMainShowStatusBar: Boolean = true,
+    val splitMainReserveDock: Boolean = true,
 
     /**
      * 旧版导航自动投屏配置，仅保留序列化/导入兼容。

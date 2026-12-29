@@ -57,7 +57,7 @@ internal fun ImmersiveGlassAppearanceSettings(
                 onValueChange = { update(settings.copy(immersiveGlassTransparency = it.roundToInt().coerceIn(0, 100))) },
             )
             CarButton(text = "恢复卡片默认外观",
-                onClick = { update(settings.copy(immersiveGlassColor = -1, immersiveGlassTransparency = 15)) })
+                onClick = { update(settings.copy(immersiveGlassColor = 0xffffff, immersiveGlassTransparency = 20)) })
         }
     }
 }

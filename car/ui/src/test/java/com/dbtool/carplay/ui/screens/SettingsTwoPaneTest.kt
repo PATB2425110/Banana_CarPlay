@@ -72,6 +72,7 @@ class SettingsTwoPaneTest {
                     CarSettingsSection.VEHICLE,
                 ),
                 listOf(
+                    CarSettingsSection.SPLIT_SCREEN,
                     CarSettingsSection.CLUSTER,
                     CarSettingsSection.IMMERSIVE_NAVIGATION,
                     CarSettingsSection.HUD,
@@ -91,6 +92,7 @@ class SettingsTwoPaneTest {
             listOf(
                 CarSettingsSection.CONNECTION,
                 CarSettingsSection.DISPLAY,
+                CarSettingsSection.SPLIT_SCREEN,
                 CarSettingsSection.CLUSTER,
                 CarSettingsSection.IMMERSIVE_NAVIGATION,
                 CarSettingsSection.HUD,

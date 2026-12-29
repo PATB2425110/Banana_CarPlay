@@ -81,6 +81,7 @@ internal val SETTINGS_NAV_GROUPS: List<SettingsNavGroup> = listOf(
     ),
     SettingsNavGroup(
         sections = listOf(
+            CarSettingsSection.SPLIT_SCREEN,
             CarSettingsSection.CLUSTER,
             CarSettingsSection.IMMERSIVE_NAVIGATION,
             CarSettingsSection.HUD,
@@ -105,6 +106,7 @@ internal val SETTINGS_NAV_GROUPS: List<SettingsNavGroup> = listOf(
 internal val SETTINGS_INDEX_ORDER: List<CarSettingsSection> = listOf(
     CarSettingsSection.CONNECTION,
     CarSettingsSection.DISPLAY,
+    CarSettingsSection.SPLIT_SCREEN,
     CarSettingsSection.CLUSTER,
     CarSettingsSection.IMMERSIVE_NAVIGATION,
     CarSettingsSection.HUD,
@@ -117,6 +119,7 @@ internal val SETTINGS_INDEX_ORDER: List<CarSettingsSection> = listOf(
 internal fun settingsSectionIcon(section: CarSettingsSection): ImageVector = when (section) {
     CarSettingsSection.CONNECTION -> CarIcons.Link
     CarSettingsSection.DISPLAY -> CarIcons.Display
+    CarSettingsSection.SPLIT_SCREEN -> CarIcons.Display
     // 2026-10-22：仪表导航用「定位」图标，与仪表主题的「图片」图标拉开；
     // 原来导航与全屏模式共用 Display，左栏里两块长得一样，3 秒内分不出来。
     CarSettingsSection.CLUSTER -> CarIcons.Location
